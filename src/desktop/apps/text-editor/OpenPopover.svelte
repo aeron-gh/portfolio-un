@@ -10,7 +10,7 @@
   // EditorOpenPopover (editor-open-popover.ui, style.css): a search entry and "Open New Document" over the recently used
   // documents that are not open, newest first. Typing filters and ranks them; Enter opens the best one; Esc goes back
   // to the page. A search with no match shows the same empty page as no history.
-  let { anchor, onclose, onopen, refocus }: { anchor: HTMLElement; onclose: () => void; onopen: (path: string) => void; refocus: () => void } = $props();
+  let { anchor, onclose, onopen, onbrowse, refocus }: { anchor: HTMLElement; onclose: () => void; onopen: (path: string) => void; onbrowse: () => void; refocus: () => void } = $props();
 
   let query = $state('');
   let list = $state<HTMLElement>();
@@ -59,7 +59,7 @@
         <input bind:this={search} type="search" bind:value={query} placeholder="Search documents" aria-label="Search documents" onkeydown={onsearchkey} />
         {#if query}<button class="clear" aria-label="Clear Entry" title="Clear Entry" onclick={() => (query = '')}><span class="sym" style:--icon={`url(${icon('edit-clear-symbolic')})`}></span></button>{/if}
       </label>
-      <button class="adw-button image" aria-label="Open New Document" title="Open New Document" disabled>
+      <button class="adw-button image" aria-label="Open New Document" title="Open New Document" onclick={onbrowse}>
         <span class="sym" style:--icon={`url(${icon('document-open-symbolic')})`}></span>
       </button>
     </div>

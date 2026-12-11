@@ -334,7 +334,6 @@ test('closing a file puts it in the list; Remove takes it out; an empty list say
   await win.getByRole('button', { name: 'Open', exact: true }).click();
   const popover = page.getByRole('dialog', { name: 'Recently Used Documents' });
   await expect(popover.getByRole('option')).toHaveText([/^README\.md~\/Desktop\s*$/]);
-  await expect(popover.getByRole('button', { name: 'Open New Document' })).toBeDisabled(); // the file chooser comes with Files
   await popover.getByRole('option').getByRole('button', { name: 'Remove' }).click();
   await expect(popover).toContainText('No Recent Documents');
   await page.keyboard.press('Escape');
@@ -477,4 +476,40 @@ test('right-clicking a tab: move it, move it to a new window, close the others',
   await first.getByRole('tab').first().click({ button: 'right' });
   await page.getByRole('menu', { name: 'Tab' }).getByRole('menuitem', { name: 'Close Other Tabs' }).click();
   await expect(first.getByRole('tab')).toHaveCount(0); // one tab left: the bar hides
+});
+
+test('Ctrl+O asks Files for text files, from the visible document\'s folder, and opens each in a tab', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await page.keyboard.press('Control+o');
+  // gtk_file_dialog_open_multiple_text_files: an attached chooser, Text Files first, and the Encoding choice.
+  const chooser = page.getByRole('dialog', { name: 'Pick Files' });
+  await expect(chooser).toHaveClass(/attached/);
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Desktop']);
+  await expect(chooser.getByTitle('Visible Files Filter')).toHaveText('Text Files');
+  await chooser.getByRole('button', { name: 'Show Options' }).click();
+  await page.getByRole('menuitem', { name: 'Encoding' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Automatically Detected' })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Documents' }).click();
+  const content = chooser.getByRole('listbox', { name: 'Content' });
+  await content.getByRole('option', { name: 'about.md', exact: true }).click();
+  await content.getByRole('option', { name: 'skills.md', exact: true }).click({ modifiers: ['Control'] });
+  await chooser.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(chooser).toHaveCount(0);
+  await expect(editor(page).getByRole('tab')).toHaveText(['README.md', 'about.md', 'skills.md']);
+  await expect(editor(page).getByRole('textbox', { name: 'skills.md' })).toBeVisible();
+});
+
+test('the Open popover\'s Open New Document button closes the popover and opens the chooser', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await editor(page).getByRole('button', { name: 'Open', exact: true }).click();
+  const popover = page.getByRole('dialog', { name: 'Recently Used Documents' });
+  await popover.getByRole('button', { name: 'Open New Document' }).click();
+  await expect(popover).toHaveCount(0); // gtk_menu_button_popdown first
+  await expect(page.getByRole('dialog', { name: 'Pick Files' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Pick Files' })).toHaveCount(0);
+  await expect(editor(page).getByRole('tab')).toHaveCount(0); // nothing chosen, nothing opened
 });

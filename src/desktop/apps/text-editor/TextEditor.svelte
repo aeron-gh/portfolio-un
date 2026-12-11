@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
-  import { HOME } from '../../fs/vfs';
+  import { dirname, HOME } from '../../fs/vfs';
   import { icon } from '../../icons';
   import { useWindow } from '../../wm/window-context';
   import { close, focus, guardClose, launch } from '../../wm/wm.svelte';
@@ -247,6 +247,15 @@
   }
 
   /** The window's shortcuts (editor-window.c). A normal browser keeps Ctrl+T and Ctrl+W; the full-screen session passes them. */
+  /** win.open: Files picks text files, from the visible document's folder, and each opens in a tab. */
+  async function openFiles() {
+    openOpen = false; // gtk_menu_button_popdown
+    const [{ choose }, { encodingChoice, TEXT_FILTERS }] = await Promise.all([import('../../shell/file-chooser'), import('../text-choices')]);
+    const folder = doc?.path ? dirname(doc.path) : undefined;
+    const answer = await choose(winId, { mode: 'open-files', filters: TEXT_FILTERS, filter: 1, choices: [encodingChoice()], folder });
+    for (const path of answer?.paths ?? []) await openDocument(path, winId); // every file is UTF-8 here, whatever the Encoding
+  }
+
   function keys(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.altKey && (e.key === 'PageUp' || e.key === 'PageDown') && doc) {
       e.preventDefault();
@@ -262,6 +271,7 @@
     else if (k === 's' && doc) save(doc);
     else if (k === 't') addDraft(editor);
     else if (k === 'k') openOpen = true; // win.focus-search pops the Open menu
+    else if (k === 'o') void openFiles();
     else if (k === 'f') openSearch();
     else if (k === 'w' && doc) closeTab(doc.id);
     else return;
@@ -419,6 +429,7 @@
     anchor={openButton}
     onclose={() => (openOpen = false)}
     onopen={(path) => void openDocument(path, winId)}
+    onbrowse={() => void openFiles()}
     refocus={() => view?.focus({ preventScroll: true })}
   />
 {/if}
