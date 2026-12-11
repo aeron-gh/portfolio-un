@@ -45,7 +45,12 @@ export const APPS: AppEntry[] = [
   { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', keywords: ['documentation', 'manual'], built: false, window: NORMAL },
   { id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'configuration'], built: false, window: WIDE },
   { id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: false, window: NORMAL },
-  { id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', keywords: ['pdf'], built: false, window: NORMAL },
+  {
+    // window-width and window-height (1280): the size a document opens at, trimmed to the screen.
+    id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', keywords: ['pdf'], built: true,
+    window: { w: 1280, h: 1280, minW: 360, minH: 360 }, // pps-window: at least 360 each way
+    load: () => import('./document-viewer/DocumentViewer.svelte'),
+  },
   {
     id: 'test-window', name: 'Test Window', icon: 'application-x-executable', keywords: ['test'], built: true, testOnly: true,
     window: { w: 640, h: 420, minW: 320, minH: 200 }, load: () => import('./test-window/TestWindow.svelte'),
