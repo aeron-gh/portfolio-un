@@ -951,6 +951,12 @@
     e.stopPropagation();
   }
 
+  function tooltipIfCut(e: PointerEvent) {
+    const el = e.currentTarget as HTMLElement;
+    if (el.scrollWidth > el.clientWidth) el.title = el.textContent!.trim();
+    else el.removeAttribute('title');
+  }
+
   /** Shortcuts only a Files window has: tabs, undo, the clipboard, Open and Properties. */
   function windowOnly(e: KeyboardEvent, ctrl: boolean): boolean {
     const k = e.key.toLowerCase();
@@ -1067,7 +1073,13 @@
         </button>
       {/snippet}
       <!-- A chooser's title_widget is its window title, and it has no main menu. -->
-      {#snippet title()}<span class="title">{chooser ? w.win.title : 'Files'}</span>{/snippet}
+      {#snippet title()}
+        <!-- title_widget_query_tooltip: the whole title, only when it is cut -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <span class="title" onpointerenter={tooltipIfCut}>
+          {chooser ? w.win.title : 'Files'}
+        </span>
+      {/snippet}
       {#snippet end()}
         {#if !chooser}
           <button class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.kind === 'main'} onclick={(e) => (menu = { kind: 'main', anchor: e.currentTarget })}>

@@ -208,3 +208,20 @@ test('682px or narrower: the name has a row of its own, and the tools come down 
   await page.keyboard.press('Escape'); // from the entry too: the chooser's own Esc
   await expect(win).toHaveCount(0);
 });
+
+test('the sidebar title is cut at its end, and only a cut title has a tooltip', async ({ page }) => {
+  const title = 'Choose the Folder Where Every Exported Picture Should Go';
+  await choose(page, { mode: 'open-folder', title });
+  const label = chooser(page, title).locator('.sidebar .headerbar .title');
+  await expect(label).toHaveText(title);
+  await label.hover(); // title_widget_query_tooltip: the label, when it is ellipsized
+  await expect(label).toHaveAttribute('title', title);
+  expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+});
+
+test('a title that fits has no tooltip', async ({ page }) => {
+  await choose(page, { mode: 'open-folder' });
+  const label = chooser(page, 'Select a Folder').locator('.sidebar .headerbar .title');
+  await label.hover();
+  await expect(label).not.toHaveAttribute('title');
+});
