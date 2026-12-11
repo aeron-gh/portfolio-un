@@ -9,7 +9,9 @@
 
   // nautilus_properties_present_dialog: an AdwDialog over its window, 480px wide, whose main page has a button that
   // pops it out into a window of its own (popout_window_clicked).
-  let { paths, recent, onpopout, onclose }: {
+  let { winId, paths, recent, onpopout, onclose }: {
+    /** The Files window it is over. */
+    winId: string;
     paths: string[];
     /** Opened from Recent. */
     recent: boolean;
@@ -57,7 +59,7 @@
   <div class="dimming"></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label="Properties" tabindex="-1" use:trapFocus onkeydown={(e) => e.stopPropagation()}>
-    <Properties {paths} {recent} {bar} active={() => layer.top()} onescape={onclose} onempty={onclose} />
+    <Properties {winId} {paths} {recent} {bar} active={() => layer.top()} onescape={onclose} onempty={onclose} />
   </div>
 </div>
 

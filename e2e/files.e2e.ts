@@ -2330,3 +2330,52 @@ test('the pop-out button: Properties leaves the dialog for a Files window of its
   await page.keyboard.press('Escape');
   await expect(files(page)).toHaveCount(1);
 });
+
+const shownIcon = (page: Page, name: string) => item(page, name).locator('.icon img');
+const iconChooser = (page: Page) => page.getByRole('dialog', { name: 'Select Custom Icon' });
+
+test('Set Custom Icon: a folder picks an image from inside it, Files shows it, and Remove can be undone', async ({ page }) => {
+  await openHome(page);
+  await item(page, 'Pictures').click({ button: 'right' });
+  await menuItem(page, 'Properties').click();
+  await expect(props(page).getByRole('button', { name: 'Remove Custom Icon' })).toHaveCount(0);
+  await props(page).getByRole('button', { name: 'Set Custom Icon' }).click();
+  // select_image_button_callback: one image filter, and a folder starts inside itself.
+  const chooser = iconChooser(page);
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Pictures']);
+  await expect(chooser.getByTitle('Visible Files Filter')).toHaveText('Image');
+  await chooser.getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'abhishek.avif', exact: true }).dblclick();
+  await expect(chooser).toHaveCount(0);
+  const picture = props(page).locator('.image-frame img'); // icon_overlay: the framed picture, not the thumbnail one
+  await expect(picture).toHaveAttribute('src', /\.avif/);
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', (await picture.getAttribute('src'))!);
+  // reset_icon: the folder's own icon again, and a toast that puts it back.
+  await props(page).getByRole('button', { name: 'Remove Custom Icon' }).click();
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', /folder-pictures/);
+  await expect(props(page).getByRole('button', { name: 'Remove Custom Icon' })).toHaveCount(0);
+  await props(page).getByRole('status').filter({ hasText: 'Custom icon removed' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', /\.avif/);
+});
+
+test('a custom icon from another folder shows on the desktop too; once the image is gone, Files draws a plain file', async ({ page }) => {
+  await openHome(page);
+  await item(page, 'Desktop').dblclick();
+  await page.keyboard.press('Control+Shift+N');
+  await page.keyboard.type('Art');
+  await page.keyboard.press('Enter');
+  await item(page, 'Art').click({ button: 'right' });
+  await menuItem(page, 'Properties').click();
+  await props(page).getByRole('button', { name: 'Set Custom Icon' }).click();
+  await iconChooser(page).getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Pictures' }).click();
+  await iconChooser(page).getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'abhishek.avif', exact: true }).dblclick();
+  const onDesktop = page.locator(`.desktop-icon[data-path="${HOME}/Desktop/Art"] img`);
+  await expect(onDesktop).toHaveAttribute('src', /\.avif/); // DING reads the full path it was given
+  await page.keyboard.press('Escape');
+  await expect(props(page)).toHaveCount(0);
+  await place(page, 'Pictures').click();
+  await item(page, 'abhishek.avif').click();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(shownIcon(page, 'Art')).toHaveAttribute('src', /text-x-generic/); // nautilus_icon_info_get_fallback
+  await expect(onDesktop).toHaveAttribute('src', /folder/); // DING: no such file, so its own icon
+});

@@ -1258,6 +1258,7 @@
   {#if properties && propertiesUi}
     {#await propertiesUi then { default: PropertiesDialog }}
       <PropertiesDialog
+        {winId}
         paths={properties.paths}
         recent={properties.recent}
         onpopout={(height) => popOut(properties!, height)}

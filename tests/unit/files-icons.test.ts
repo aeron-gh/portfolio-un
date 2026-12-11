@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { HOME, TRASH, type FsNode } from '../../src/desktop/fs/vfs';
-import { iconFor } from '../../src/desktop/shell/file-icons';
+import { customIconPath, customIconValue, iconFor, imageUrl } from '../../src/desktop/shell/file-icons';
 import { fromFolder } from '../../src/desktop/apps/files/places';
 
 const dir = { name: 'x', kind: 'dir', size: 0, mtime: '' } as FsNode;
@@ -51,5 +51,25 @@ describe('fromFolder: going up selects the folder you came from (nautilus-window
   test('special places have no parents', () => {
     expect(fromFolder('recent:///', '/')).toBeNull();
     expect(fromFolder('/a', 'recent:///')).toBeNull();
+  });
+});
+
+describe('a custom icon: the image it names (get_custom_icon_metadata_uri)', () => {
+  test('a relative name is inside the folder; a full path is as it is; none is none', () => {
+    expect(customIconPath(`${HOME}/Pictures`, { ...dir, icon: 'me.png' })).toBe(`${HOME}/Pictures/me.png`);
+    expect(customIconPath(`${HOME}/Art`, { ...dir, icon: `${HOME}/Pictures/me.png` })).toBe(`${HOME}/Pictures/me.png`);
+    expect(customIconPath(`${HOME}/Art`, dir)).toBeNull();
+  });
+  test('set_icon keeps an image inside the item relative, so the two move together', () => {
+    expect(customIconValue(`${HOME}/Pictures`, `${HOME}/Pictures/me.png`)).toBe('me.png');
+    expect(customIconValue(`${HOME}/Pictures`, `${HOME}/Pictures/2026/me.png`)).toBe('2026/me.png');
+    expect(customIconValue(`${HOME}/Art`, `${HOME}/Pictures/me.png`)).toBe(`${HOME}/Pictures/me.png`);
+    expect(customIconValue(`${HOME}/Pic`, `${HOME}/Pictures/me.png`)).toBe(`${HOME}/Pictures/me.png`); // not a prefix of a name
+  });
+  test('only an image the page can load is drawn', () => {
+    expect(imageUrl({ ...file('image/png'), url: '/me.png' })).toBe('/me.png');
+    expect(imageUrl({ ...file('application/pdf'), url: '/cv.pdf' })).toBeNull();
+    expect(imageUrl(file('image/png'))).toBeNull();
+    expect(imageUrl(null)).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import { dirname, TRASH } from '../../fs/vfs';
 import { iconFor } from '../../shell/file-icons';
 import { regionsAt, THRESHOLD, type DragInfo, type Dragged, type Picture, type Region, type Spot } from './drag';
 import { chooseAction, MAX_DRAWN, preferredAction, stackLayout, type Action } from './drop';
-import { fileIcon } from './icons';
+import { customIcon, fileIcon } from './icons';
 
 /** HOVER_TIMEOUT (nautilus-dnd.h) and DROP_SWITCH_TIMEOUT (adw-tab-box.c). */
 const HOVER = 500;
@@ -30,7 +30,7 @@ function pile(paths: string[]): HTMLElement {
     const node = fs().stat(shown[i]);
     if (!node) continue;
     const img = document.createElement('img');
-    img.src = node.mime?.startsWith('image/') && node.url ? node.url : fileIcon(iconFor(shown[i], node), SIZE);
+    img.src = customIcon(shown[i], node, SIZE) ?? (node.mime?.startsWith('image/') && node.url ? node.url : fileIcon(iconFor(shown[i], node), SIZE));
     img.alt = '';
     Object.assign(img.style, {
       position: 'absolute', left: `${at[i].x}px`, top: `${at[i].y}px`, width: `${SIZE}px`, height: `${SIZE}px`,

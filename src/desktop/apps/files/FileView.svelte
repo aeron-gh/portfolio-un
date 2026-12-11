@@ -4,7 +4,7 @@
   import { uses24h } from '../../system/clock';
   import { settings } from '../../system/settings.svelte';
   import { dateText, formatSize, itemCount } from './format';
-  import { fileIcon, sym } from './icons';
+  import { customIcon, fileIcon, sym } from './icons';
   import Popover from '../adw/Popover.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';
   import emblemUnreadable from './icons/emblem-unreadable.png?url';
@@ -282,7 +282,7 @@
     {:else if thumbnail(entry)}
       <img class="thumbnail" src={thumbnail(entry)} alt="" loading="lazy" draggable="false" />
     {:else}
-      <img src={fileIcon(iconFor(entry.path, entry.node), iconSize)} alt="" width={iconSize} height={iconSize} draggable="false" />
+      <img src={customIcon(entry.path, entry.node, iconSize) ?? fileIcon(iconFor(entry.path, entry.node), iconSize)} alt="" width={iconSize} height={iconSize} draggable="false" />
     {/if}
   </span>
 {/snippet}
@@ -487,7 +487,7 @@
   .emblems .emblem { opacity: 1; }
   .hidden-file { opacity: .55; }
   .icon { display: grid; place-items: center; width: var(--icon); height: var(--icon); filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
-  .icon img { display: block; }
+  .icon img { display: block; object-fit: contain; } /* a custom icon's image fits the icon's square */
   .icon:has(.cut-mark) { filter: none; }
   .cut-mark { position: relative; display: grid; place-items: center; width: var(--icon); height: var(--icon); }
   .cut-mark svg { position: absolute; inset: 0; }

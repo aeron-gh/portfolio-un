@@ -21,6 +21,8 @@ export type FsNode = {
   /** For items in the Trash: the path they came from, and when they went. */
   origin?: string;
   trashed?: string;
+  /** metadata::custom-icon: an image's path, relative when the image is inside this folder. */
+  icon?: string;
   children?: Record<string, FsNode>;
 };
 
@@ -172,6 +174,15 @@ export class Vfs {
     this.record(p, node);
   }
 
+  /** Set or clear a custom icon: metadata, so no write access is needed and the times stay. */
+  setIcon(path: string, icon: string | null): void {
+    const p = resolvePath(path);
+    const node = this.walk(p);
+    if (!node) throw new FsError('ENOENT', p);
+    const { icon: _old, ...rest } = structuredClone(node);
+    this.recordTree(p, icon ? { ...rest, icon } : rest); // a folder's whole tree, or a reload loses what it holds
+  }
+
   mkdir(path: string): void {
     const p = resolvePath(path);
     const parent = this.writableDir(dirname(p));
@@ -217,7 +228,7 @@ export class Vfs {
     if (this.walk(dst)) throw new FsError('EEXIST', dst);
     this.writableDir(dirname(dst));
     const own = (n: FsNode): FsNode => {
-      const { readonly: _r, origin: _o, trashed: _t, children, ...rest } = n;
+      const { readonly: _r, origin: _o, trashed: _t, icon: _i, children, ...rest } = n;
       return children ? { ...rest, children: Object.fromEntries(Object.entries(children).map(([k, c]) => [k, own(c)])) } : rest;
     };
     this.recordTree(dst, { ...own(structuredClone(node)), name: basename(dst) });

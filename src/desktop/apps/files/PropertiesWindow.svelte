@@ -25,7 +25,7 @@
 {/snippet}
 
 <div bind:this={root} class="properties-window">
-  <Properties {paths} {recent} {bar} active={() => true} onescape={() => close(winId)} onempty={() => close(winId)} />
+  <Properties {winId} {paths} {recent} {bar} active={() => true} onescape={() => close(winId)} onempty={() => close(winId)} />
 </div>
 
 <style>

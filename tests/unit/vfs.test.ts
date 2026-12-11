@@ -118,6 +118,23 @@ describe('writing', () => {
     expect(() => fs.copy('/root', '~/Desktop')).toThrow('EACCES');
   });
 
+  test('a custom icon is metadata: kept through a reload and a move, not by a copy, and no change to the folder', () => {
+    const a = new Vfs(seed(), {}, now);
+    a.setIcon('~/Projects', 'logo.png');
+    const b = new Vfs(seed(), a.overlay(), now);
+    expect(b.stat('~/Projects')?.icon).toBe('logo.png');
+    expect(b.read('~/Projects/partlore/README.md')).toBe('pins'); // what the folder holds stays
+    expect(b.stat('~/Projects')?.mtime).toBe(T);
+    b.move('~/Projects', '~/Desktop');
+    expect(b.stat('~/Desktop/Projects')?.icon).toBe('logo.png');
+    b.copy('~/Desktop/Projects', '~/Documents');
+    expect(b.stat('~/Documents/Projects')?.icon).toBeUndefined(); // G_FILE_COPY_ALL_METADATA only for a move
+    b.setIcon('~/Desktop/Projects', null);
+    expect(b.stat('~/Desktop/Projects')).not.toHaveProperty('icon');
+    b.setIcon('/etc', '/usr/x.png'); // gvfs keeps metadata for what you cannot write, too
+    expect(b.stat('/etc')?.icon).toBe('/usr/x.png');
+  });
+
   test('trash and restore remember where things came from', () => {
     const fs = new Vfs(seed(), {}, now);
     const t1 = fs.trash('~/Desktop/README.md');

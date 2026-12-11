@@ -66,7 +66,8 @@ export function labels(mode: ChooserMode): { title: string; accept: string } {
 
 /** A GtkFileFilter: by MIME type (a type matches its sub-types, as g_content_type_is_a does), or every file. */
 export type Filter = { name: string; mime: string | null };
-export const passesFilter = (f: Filter, mime: string) => f.mime === null || mime === f.mime || (f.mime === 'text/plain' && isTextMime(mime));
+export const passesFilter = (f: Filter, mime: string) =>
+  f.mime === null || mime === f.mime || (f.mime === 'text/plain' && isTextMime(mime)) || (f.mime.endsWith('/*') && mime.startsWith(f.mime.slice(0, -1)));
 
 /** A choice the app adds (GtkFileChooser choices): its options, and which is picked. */
 export type Choice = { id: string; label: string; options: { id: string; label: string }[]; selected: string };

@@ -31,6 +31,16 @@ export function iconFor(path: string, node: FsNode): string {
   return TYPE_ICONS[node.mime ?? ''] ?? 'text-x-generic';
 }
 
+/** get_custom_icon_metadata_uri: the image a custom icon names, a relative one inside the folder. */
+export const customIconPath = (path: string, node: FsNode): string | null =>
+  !node.icon ? null : node.icon.startsWith('/') ? node.icon : `${path === '/' ? '' : path}/${node.icon}`;
+
+/** set_icon: g_file_get_relative_path, so an image inside the item is kept relative to it. */
+export const customIconValue = (path: string, image: string): string => (image.startsWith(`${path}/`) ? image.slice(path.length + 1) : image);
+
+/** An image file the page can draw. */
+export const imageUrl = (node: FsNode | null | undefined): string | null => (node?.mime?.startsWith('image/') && node.url ? node.url : null);
+
 /** Type names exactly as shared-mime-info words them (what GNOME shows). */
 const TYPE_NAMES: Record<string, string> = {
   'text/plain': 'Plain text document',

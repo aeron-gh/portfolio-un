@@ -81,6 +81,12 @@ describe('GtkFileDialog defaults and the text-file choices', () => {
     for (const m of ['text/plain', 'text/markdown', 'application/json', 'application/x-shellscript']) expect(passesFilter(text, m)).toBe(true);
     for (const m of ['image/png', 'application/pdf']) expect(passesFilter(text, m)).toBe(false);
   });
+
+  test('a type wildcard: Set Custom Icon\'s Image filter takes every image', () => {
+    const image = { name: 'Image', mime: 'image/*' };
+    for (const m of ['image/avif', 'image/png', 'image/svg+xml']) expect(passesFilter(image, m)).toBe(true);
+    for (const m of ['text/plain', 'application/pdf']) expect(passesFilter(image, m)).toBe(false);
+  });
 });
 
 describe('the view inside a chooser', () => {
