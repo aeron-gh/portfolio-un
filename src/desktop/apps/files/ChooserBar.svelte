@@ -77,8 +77,8 @@
         <!-- builder_list_item_image: just the funnel, and no arrow -->
         <span class="sym" style:--icon={`url(${sym('funnel-outline-symbolic')})`}></span>
       {:else}
-        <!-- width-chars: up to 12 characters, cut in the middle beyond them -->
-        <span class="filter-name" style:min-width="{Math.min(filters[filter].name.length, 12)}ch" use:fit={{ text: filters[filter].name, lines: 1 }}></span>
+        <!-- width-chars is only the least it takes: the wide bar always gives it the whole name -->
+        <span class="filter-name" style:min-width="{Math.min(filters[filter].name.length, 12)}ch">{filters[filter].name}</span>
         <span class="sym" style:--icon={`url(${sym('pan-down-symbolic')})`}></span>
       {/if}
     </button>
