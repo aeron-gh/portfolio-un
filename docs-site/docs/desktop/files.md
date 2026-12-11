@@ -27,6 +27,8 @@ Ubuntu is not the same as upstream GNOME here. These come from Ubuntu, not from 
 | `NewFolderDialog.svelte`, `RenameFilePopover.svelte`, `RenameBookmarkPopover.svelte` | Naming things |
 | `Properties.svelte`, `PropertiesDialog.svelte`, `PropertiesWindow.svelte` | Properties: its pages, in a dialog over the window or in a window of its own (loaded when first opened) |
 | `AboutFiles.svelte` | About Files (loaded when opened) |
+| `ChooserBar.svelte` | The bar at the bottom when Files is a file chooser: the name to save as, filters, choices, the accept button |
+| `EmptyTrashWindow.svelte` | The dock's **Empty Trash**: Nautilus asks first, in a window of its own |
 | `slot.svelte.ts` | One tab: its place, history, selection and search |
 | `session.svelte.ts` | What every window shares: settings, and where each window is |
 | `undo.svelte.ts` | The one operation that can be undone or redone, shared by every window |
@@ -52,19 +54,21 @@ The rules are plain TypeScript with unit tests:
 | `query.ts`, `search.ts`, `stem.ts` | What a search finds and in what order (`search.ts` and `stem.ts` load when first needed) |
 | `drop.ts` | What a drop does, and which action the keys pick |
 | `properties.ts` | What Properties says about the items, and which lines it shows |
+| `chooser.ts` | What a file chooser can pick, its labels and filters, and where Move to… and Copy to… start |
 
 ## What works, and what is greyed out
 
 | Works | Greyed out until its part exists |
 | --- | --- |
-| Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Move to…**, **Copy to…** |
-| Grid and list, sorting, zoom, hidden files, image previews | **Open With…**, **Open in Terminal**, **Compress…** |
-| Selecting: click, Ctrl, Shift, keys, rubber band | **Set as Background…**, **Captions…**, **Visible Columns…** |
-| New Folder, rename, cut, copy, paste, Paste Into Folder | **Preferences**, **Keyboard Shortcuts**, **Help** |
-| Trash, restore, delete, Empty Trash, Undo and Redo | **Search Settings**, and the filters' **Specific Type** and **Custom Date Range** |
-| Tabs, typing a path, bookmarks, Starred, Recent | **File History Settings…**, **Trash Settings…** |
-| Search, Search Everywhere and the filters; drag and drop | In Properties: changing permissions, **Set Custom Icon**, **Open in Disks** |
-| Properties, and its own window; About Files | |
+| Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Open With…**, **Open in Terminal**, **Compress…** |
+| Grid and list, sorting, zoom, hidden files, image previews | **Set as Background…**, **Captions…**, **Visible Columns…** |
+| Selecting: click, Ctrl, Shift, keys, rubber band | **Preferences**, **Keyboard Shortcuts**, **Help** |
+| New Folder, rename, cut, copy, paste, Paste Into Folder, Move to…, Copy to… | **Search Settings**, and the filters' **Specific Type** and **Custom Date Range** |
+| Trash, restore, delete, Empty Trash, Undo and Redo | **File History Settings…**, **Trash Settings…** |
+| Tabs, typing a path, bookmarks, Starred, Recent | In Properties: changing permissions, **Open in Disks** |
+| Search, Search Everywhere and the filters; drag and drop | |
+| Properties, its own window, and a folder's custom icon; About Files | |
+| The file chooser that other apps open | |
 | The narrow layout below 682 px | |
 
 Network shows its real "No Known Connections" page. **Email…** is hidden, as on a real system with no mail app.
@@ -89,9 +93,9 @@ Network shows its real "No Known Connections" page. **Email…** is hidden, as o
 - **Ctrl+0** goes to the standard zoom, 96 px: bigger than the 48 px Ubuntu starts at.
 - **A cut file's icon** becomes a dashed outline with scissors. Copying and cutting share one clipboard with the desktop.
 - **Undo** remembers one operation, shared by all windows. A Trash toast's Undo button does the same as Ctrl+Z.
-- **Names that clash when pasting or dropping** get Nautilus's "(Copy)" form, so nothing is lost. The real conflict
-  dialog comes with Move to… and Copy to…. Saving over a name in `~/Documents` from Text Editor is a different case:
-  see [Text Editor](./text-editor.md).
+- **Names that clash when pasting or dropping** get Nautilus's "(Copy)" form, so nothing is lost, until the real
+  conflict dialog is built. Saving over a name in `~/Documents` from Text Editor is a different case: see [Text
+  Editor](./text-editor.md).
 - **Tabs** open after the tab they came from, and its own tabs (AdwTabView's rule). Closing one brings up the one before
   it if that came from the same tab, or else the next. Opening a folder in a new tab leaves it behind the current one.
 - **Bookmarks** follow their folder when it is renamed or moved. A drop of one folder on the sidebar shows a **New
@@ -106,7 +110,20 @@ Network shows its real "No Known Connections" page. **Email…** is hidden, as o
   a window of its own, as tall as what it shows; desktop icons open that window directly. A folder's contents are
   counted all the way down, as `g_format_size` writes them. Free space comes from the desktop's disk: 64 GiB, of which
   Ubuntu takes 11 GB (values chosen for this desktop). Home belongs to `ubuntu`; the system and anything that cannot be
-  opened belong to `root`. **/** is shown as the computer, named Ubuntu, with its disk.
+  opened belong to `root`. **/** is shown as the computer, named Ubuntu, with its disk. Properties stays on its file
+  when the file is renamed or moved, and closes when every file it shows is gone.
+- **A custom icon** is set on a folder from its icon in Properties. The image is picked in a file chooser that starts
+  inside the folder. An image inside the folder is kept as a path relative to it, so the two move together. Files and
+  the desktop show the image in place of the icon. The desktop, like DING, only reads a full path. If the image is
+  gone, Files draws a plain file icon and the desktop the normal one. A move keeps the icon, a copy does not (Nautilus
+  copies the metadata only when it moves). **Remove Custom Icon** shows a toast with Undo.
+- **Move to…** and **Copy to…** pick the folder in a file chooser. It starts in the folder you are in; from Recent or
+  Starred, in the first item's folder; from the Trash, in the folder the item came from; from Search Everywhere, in
+  Home. Moving a file that is on the clipboard empties the clipboard, as Nautilus does.
+- **The file chooser** is Files itself, opened by another app as a dialog attached to that app's window. It picks a file
+  or several, a folder or several, or a name to save as. Its bar at the bottom has the app's filters and choices. A
+  chooser that opens always offers **Open Read-Only** first, but, as in Ubuntu, the app is never told it was ticked. Its
+  path bar only browses: no menus, no new tabs, no drops.
 - **Search Everywhere** (Ctrl+Shift+F) searches the index only: all of Home but hidden files.
 - **Dragging** moves on the same disk and copies what cannot be removed from where it is. **Shift** moves, **Ctrl**
   copies (a copy into the same folder is a duplicate), **Esc** cancels and the picture slides back. Holding a drag over a

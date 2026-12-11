@@ -6,9 +6,9 @@ title: Roadmap
 # Roadmap
 
 The shell is done: boot, login, lock, top bar, Quick Settings, dock, windows, Overview, search, notifications,
-desktop icons. **[Text Editor](./desktop/text-editor.md)** and most of **[Files](./desktop/files.md)** are built, on the
-shared [libadwaita kit](./desktop/apps.md). The next work is the last part of Files (the file chooser, which brings
-Move to… and Copy to… and Text Editor's Open and Save As, and the dock's Trash), then the other apps.
+desktop icons. **[Text Editor](./desktop/text-editor.md)** and **[Files](./desktop/files.md)** are built, on the
+shared [libadwaita kit](./desktop/apps.md). The next work is the last part of Files, the dialog for names that clash,
+then the other apps.
 
 ## Next: the apps
 
@@ -18,7 +18,7 @@ is a small change in one file.
 
 | Phase | Apps | Notes |
 | --- | --- | --- |
-| 1 | **Text Editor** (done), **Files** (browsing, managing, search, tabs, bookmarks, dragging and Properties done), **Image Viewer**, **Document Viewer** | All four work on the [file system](./desktop/file-system.md). Files comes in three parts: browse and manage (done); search, Recent, Starred, bookmarks, tabs, typing a path and dragging into folders; then Properties, Move to…, Copy to…, the name clash dialog and the file chooser that turns on Text Editor's Save As… |
+| 1 | **Text Editor** (done), **Files** (done but the name clash dialog), **Image Viewer**, **Document Viewer** | All four work on the [file system](./desktop/file-system.md). Files came in parts: browse and manage; search, Recent, Starred, bookmarks, tabs, typing a path and dragging; then Properties, the file chooser (which turns on Text Editor's Open and Save As…), Move to… and Copy to…. The name clash dialog is the last part |
 | 2 | **Terminal** | Looks like Ptyxis, the terminal Ubuntu 26.04 ships, and runs `bash`-like commands on the same file system |
 | 3 | **Firefox** | A browser window that looks like Firefox |
 | 4 | **Settings**, **Music**, **Help**, **App Center**, **About**, and the screenshot tool | Settings is a window over the settings store that already exists. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
@@ -41,6 +41,7 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Files: previews of PDF files | The file's icon | The first page, from Papers' thumbnailer |
 | Files: folder colours | Orange only | Yaru has a folder set for each accent colour; this waits for Settings |
 | Files: searching inside PDFs | Names only | `localsearch` reads a PDF's text |
+| Files: dropping an image on the icon in Properties | Nothing | Makes it the custom icon |
 | Files: search by a specific type or date range | Greyed out | Dialogs to pick a type, or a range on a calendar |
 | Text Editor: other languages | Only Markdown is coloured | GtkSourceView also colours shell scripts (`.bashrc`), `.desktop` files and more |
 | Text Editor: drafts after logout | Lost | Text Editor restores the last session, unsaved drafts included |
@@ -48,4 +49,3 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Desktop icons: rubber-band selection | Not built | Drag on empty desktop to draw a box and select the icons inside |
 | Desktop icons: Keep Stacked by type | Greyed out | Groups files of one type into a stack |
 | Drag and drop with the desktop | Between Files windows only | Desktop icons take drops from Files, and the desktop's icons can be dragged into it |
-| The dock's Trash | Shown, does nothing | Opens the Trash, shows when it is full, and offers Empty Trash |

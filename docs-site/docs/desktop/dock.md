@@ -13,6 +13,9 @@ Rules in `shell/dock.ts`, the right-click menu in `shell/dock-menu.ts` (loaded o
 - Left edge, full height under the top bar, **66px** wide (48px icons + padding), opaque `#131313`.
 - Pinned apps, then running apps that are not pinned, then a divider, Trash, and **Show Apps** (the Ubuntu logo) at
   the bottom.
+- **Trash** opens the Trash in Files, and a Files window with a tab in the Trash counts as the Trash's. Its icon shows a
+  full bin a second after the Trash gets items. When full, its menu offers **Empty Trash**, which asks first in a
+  window of its own.
 - A dot under an app for each open window (up to four).
 - A tooltip with the app name after 300 ms of hover.
 

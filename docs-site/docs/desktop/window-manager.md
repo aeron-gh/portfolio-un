@@ -19,6 +19,10 @@ The model is `wm/windows.ts` (pure, unit-tested); the live state and animations 
 | Minimise | Header button or **Super+H**. The window flies into its dock icon (400 ms). |
 | Close | Header button or **Alt+F4** (150 ms fade and shrink). |
 
+A dialog such as a file chooser is attached to its window, as in Ubuntu. It stays centred on the window, the window
+behind it is dimmed, and dragging it moves the window. It can't be tiled or minimised on its own, and it closes when
+its window does.
+
 The work area is the screen minus the 32px top bar and the 66px dock. When the browser window shrinks, every window
 is pulled back inside, and maximised or tiled windows re-fit.
 

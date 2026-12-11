@@ -49,7 +49,9 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `RenamePopover.svelte` | The "Folder name" / "File name" popover. |
 | `desktop-grid.ts`, `desktop-arrange.ts` | Icon grid maths and the sort orders. |
 | `clipboard.svelte.ts` | Files cut or copied, waiting for Paste. |
-| `file-icons.ts` | Which icon a file gets, and the "no app" dialog text. |
+| `file-icons.ts` | Which icon a file gets, its custom icon, and the "no app" dialog text. |
+| `file-chooser.ts` | Asks Files for a file chooser attached to an app's window, and hands back the answer. |
+| `file-manager.svelte.ts` | Which places each Files window shows, so the dock can tell a Trash window from Files. |
 | `panel.svelte.ts` | Which top-bar menu is open (only one at a time). |
 | `surfaces.ts` | Loads surfaces on first use and prefetches them when the browser is idle. |
 | `focus-trap.ts` | Keeps Tab inside modal dialogs. |
