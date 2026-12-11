@@ -133,7 +133,7 @@
     handle.addEventListener('pointercancel', up);
   }
 
-  // GNOME gives key focus to the window it focuses: once per focus change, when no menu or dialog is above it, back
+  // GNOME gives key focus to the window it focuses: once per focus change, unless a menu or dialog holds it, back
   // to whatever had focus inside the window last time.
   let lastFocus: HTMLElement | null = null;
   let given = false;
@@ -142,7 +142,8 @@
       given = false;
       return;
     }
-    if (given || layers.open > 0 || !el) return;
+    const lost = !document.activeElement || document.activeElement === document.body; // e.g. a closed dialog had it
+    if (given || (layers.open > 0 && !lost) || !el) return; // an open menu or dialog keeps the keyboard it holds
     given = true;
     if (!el.contains(document.activeElement)) (lastFocus?.isConnected ? lastFocus : el).focus({ preventScroll: true });
   });
