@@ -331,8 +331,6 @@
   /** win.new-tab: here. Opening a tab from something else stays behind (NAUTILUS_OPEN_FLAG_DONT_MAKE_ACTIVE). */
   const newTab = () => addSlot(startAt(searching ? HOME : location), false); // a search has no place to copy
   function openTabBehind(path: string) {
-    // ponytail: a new Files window; Nautilus adds a tab to an open one when there is one
-    if (chooser) return void launch('files', { path });
     if (!refused(path)) addSlot(startAt(path), true);
   }
   function closeTabById(id: string) {
@@ -1138,6 +1136,7 @@
             {:else}
             <PathBar
               {location}
+              browsing={!chooser}
               ongo={go}
               onedit={() => (locationEntry = { initial: null })}
               onmenu={(anchor) => (menu = { kind: 'folder', anchor })}

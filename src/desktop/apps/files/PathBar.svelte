@@ -8,7 +8,7 @@
 
   // NautilusPathBar: a linked box of the scrolling buttons and the current folder's menu. The last button is the
   // current folder: never dimmed and always in view.
-  let { location, ongo, onedit, onmenu, onbuttonmenu, onnewtab, ondrop }: {
+  let { location, browsing = true, ongo, onedit, onmenu, onbuttonmenu, onnewtab, ondrop }: {
     location: string;
     /** The current folder's button is the way into the location entry (toolbar.edit-location). */
     onedit: () => void;
@@ -16,6 +16,8 @@
     onmenu: (button: HTMLElement) => void;
     onbuttonmenu: (path: string, x: number, y: number, button: HTMLElement) => void;
     onnewtab: (path: string) => void;
+    /** NAUTILUS_MODE_BROWSE: a chooser's buttons have no menu or new tab, and reject drops. */
+    browsing?: boolean;
     ondrop: (place: string, action: Action, paths: string[]) => void;
   } = $props();
 
@@ -26,7 +28,7 @@
   const region: Region = {
     at: (x, y, drag) => {
       const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-path]');
-      if (!el || !scroller?.contains(el) || drag.dragged.kind !== 'items') return null;
+      if (!browsing || !el || !scroller?.contains(el) || drag.dragged.kind !== 'items') return null;
       const path = el.dataset.path!;
       const { paths } = drag.dragged;
       return { key: path, element: el, action: drag.preferred(path), accepts: acceptsFor(path, TRASH), open: { restart: true, run: () => ongo(path) }, drop: (a) => ondrop(path, a, paths) };
@@ -46,10 +48,10 @@
       {#if !part.icon}<span class="slash">/</span>{/if}
       <button class="path-button" class:current title={part.label} aria-current={current ? 'location' : undefined} data-path={part.path}
         onclick={() => (current ? onedit() : ongo(part.path))}
-        onauxclick={(e) => e.button === 1 && onnewtab(part.path)}
+        onauxclick={(e) => browsing && e.button === 1 && onnewtab(part.path)}
         oncontextmenu={(e) => {
           e.preventDefault();
-          onbuttonmenu(part.path, e.clientX, e.clientY, e.currentTarget);
+          if (browsing) onbuttonmenu(part.path, e.clientX, e.clientY, e.currentTarget);
         }}
       >
         {#if part.icon}<span class="sym" style:--icon={`url(${sym(part.icon)})`}></span>{/if}

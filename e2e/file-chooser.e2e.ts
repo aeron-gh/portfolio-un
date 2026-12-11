@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HOME = '/home/ubuntu';
 const DOCS = `${HOME}/Documents`;
@@ -224,4 +224,27 @@ test('a title that fits has no tooltip', async ({ page }) => {
   const label = chooser(page, 'Select a Folder').locator('.sidebar .headerbar .title');
   await label.hover();
   await expect(label).not.toHaveAttribute('title');
+});
+
+async function drag(page: Page, from: Locator, to: Locator) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 12, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+}
+
+test("a chooser's path bar has no menu, takes no drop and opens no tab (browse mode only)", async ({ page }) => {
+  await choose(page, { mode: 'open-file', folder: DOCS });
+  const win = chooser(page, 'Pick a File');
+  const home = win.getByRole('navigation', { name: 'Location' }).getByRole('button', { name: 'Home' });
+  await home.click({ button: 'right' }); // pop_up_pathbar_context_menu
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await home.click({ button: 'middle' });
+  await expect(page.locator('.window')).toHaveCount(2); // the app's window and its chooser, nothing more
+  await expect(win.getByRole('tablist')).toHaveCount(0);
+  await drag(page, item(page, 'Pick a File', 'about.md'), home); // gtk_drop_target_reject
+  await expect(item(page, 'Pick a File', 'about.md')).toBeVisible();
 });
