@@ -438,6 +438,7 @@ test('Copy to… the folder it is in names the copy apart and selects it; closin
   await item(page, 'about.md').click({ button: 'right' });
   await menuItem(page, 'Copy to…').click();
   const chooser = page.getByRole('dialog', { name: 'Select Copy Destination' });
+  await expect(chooser).toBeVisible(); // its code loads on demand: an Esc sent before it is there goes nowhere
   await page.keyboard.press('Escape');
   await expect(chooser).toHaveCount(0);
   await expect(content(page).getByRole('option')).toHaveCount(3);
@@ -1869,8 +1870,8 @@ const center = async (l: Locator) => {
 };
 /** Press on `from`, go past the drag threshold, on to `to`, and wait there `hold` ms; then release unless told not to. */
 async function drag(page: Page, from: Locator, to: Locator | { x: number; y: number }, { release = true, hold = 0 } = {}) {
+  await from.hover(); // waits until it stays put: a press on where it was a moment ago can miss it
   const a = await center(from);
-  await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 12, a.y + 12, { steps: 3 });
   const b = 'x' in to ? to : await center(to);
