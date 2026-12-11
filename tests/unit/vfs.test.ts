@@ -148,6 +148,25 @@ describe('writing', () => {
   });
 });
 
+describe('following moves', () => {
+  test('a move or rename says where it went, into a folder too; the Trash does not (what is trashed is gone)', () => {
+    const fs = new Vfs(seed(), {}, now);
+    const moves: string[][] = [];
+    const stop = fs.onMove((from, to) => moves.push([from, to]));
+    fs.move(`${HOME}/Documents/about.md`, `${HOME}/Documents/me.md`);
+    fs.move(`${HOME}/Documents/me.md`, `${HOME}/Desktop`);
+    const inTrash = fs.trash(`${HOME}/Desktop/me.md`);
+    fs.restore(inTrash);
+    stop();
+    fs.move(`${HOME}/Desktop/me.md`, `${HOME}/me.md`);
+    expect(moves).toEqual([
+      [`${HOME}/Documents/about.md`, `${HOME}/Documents/me.md`],
+      [`${HOME}/Documents/me.md`, `${HOME}/Desktop/me.md`],
+      [`${TRASH}/me.md`, `${HOME}/Desktop/me.md`],
+    ]);
+  });
+});
+
 describe('overlay (visitor changes)', () => {
   test('changes replay on a fresh copy of the seed', () => {
     const a = new Vfs(seed(), {}, now);

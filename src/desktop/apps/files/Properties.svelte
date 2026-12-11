@@ -9,6 +9,7 @@
   import { launch } from '../../wm/wm.svelte';
   import back from '../adw/assets/go-previous-symbolic.svg?url';
   import '../adw/adw.css';
+  import { followMove } from './bookmarks';
   import { stackLayout } from './drop';
   import { fileIcon, sym } from './icons';
   import { setStarred } from './operations';
@@ -31,9 +32,14 @@
     onempty: () => void;
   } = $props();
 
+  // Nautilus holds NautilusFiles, which follow their file when it is renamed or moved (file_moved in the changes
+  // queue); a trashed or deleted one is gone. So the paths follow every move, and those that went drop out below.
+  let here = $derived(paths);
+  $effect(() => fs().onMove((from, to) => (here = here.map((p) => followMove(p, from, to)))));
+
   const items = $derived.by((): Subject[] => {
     void fsState.version;
-    return paths.flatMap((path) => {
+    return here.flatMap((path) => {
       const node = fs().stat(path);
       return node ? [{ path, node }] : [];
     });

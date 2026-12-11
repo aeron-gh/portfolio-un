@@ -2235,6 +2235,30 @@ test('/ is the computer: named Ubuntu, with the disk', async ({ page }) => {
   await expect(props(page).getByRole('button', { name: 'Open in Disks' })).toBeDisabled();
 });
 
+test('a Properties window follows its file when it is renamed or moved, and goes when the file is trashed', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'about.md').click();
+  await page.keyboard.press('Control+i');
+  await props(page).getByRole('button', { name: 'Open in Window' }).click();
+  const own = files(page).last();
+  await expect(own.getByRole('heading', { name: 'about.md' })).toBeVisible();
+  // It opens centred over the file, so: back to the browsing window by its title, where about.md is still selected.
+  await files(page).first().getByText('Files', { exact: true }).click();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('me');
+  await page.keyboard.press('Enter');
+  await expect(own.getByRole('heading', { name: 'me.md' })).toBeVisible();
+  await page.keyboard.press('Control+x');
+  await place(page, 'Music').click();
+  await page.keyboard.press('Control+v');
+  await expect(own).toContainText(`${HOME}/Music/`);
+  await expect(own.getByRole('heading', { name: 'me.md' })).toBeVisible();
+  await expect(item(page, 'me.md')).toHaveAttribute('aria-selected', 'true'); // what was pasted is selected
+  await page.keyboard.press('Delete');
+  await expect(files(page)).toHaveCount(1); // trashed is gone, not moved (nautilus_file_changes_queue_file_removed)
+});
+
 test('the pop-out button: Properties leaves the dialog for a Files window of its own, as tall as it is; Esc closes it', async ({ page }) => {
   await openHome(page);
   await place(page, 'Documents').click();

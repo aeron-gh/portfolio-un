@@ -102,6 +102,7 @@ export class Vfs {
   private root: FsNode;
   private changes: Overlay = {};
   private listeners = new Set<{ path: string; fn: (changed: string) => void }>();
+  private moveListeners = new Set<(from: string, to: string) => void>();
 
   constructor(
     private seed: FsNode,
@@ -179,6 +180,12 @@ export class Vfs {
   }
 
   move(from: string, to: string): void {
+    const [src, dst] = this.relocate(from, to);
+    for (const fn of this.moveListeners) fn(src, dst);
+  }
+
+  /** Move without telling onMove: what goes to the Trash is gone, not moved. Returns where it went. */
+  private relocate(from: string, to: string): [string, string] {
     const src = resolvePath(from);
     let dst = resolvePath(to);
     const node = this.walk(src);
@@ -194,6 +201,7 @@ export class Vfs {
     moved.name = basename(dst);
     this.record(src, null);
     this.recordTree(dst, moved);
+    return [src, dst];
   }
 
   /** Copy a file or a whole folder; the copy is the visitor's own (never read-only), with the original's times. */
@@ -226,7 +234,7 @@ export class Vfs {
     let name = node.name;
     for (let i = 2; this.walk(join(TRASH, name)); i++) name = `${stem} (${i})${ext}`;
     const dst = join(TRASH, name);
-    this.move(p, dst);
+    this.relocate(p, dst);
     const trashed = this.walk(dst)!;
     this.record(dst, { ...trashed, origin: p, trashed: this.now(), children: trashed.children });
     return dst;
@@ -253,6 +261,15 @@ export class Vfs {
   }
 
   // ---- change tracking -----------------------------------------------------
+
+  /** Call `fn(from, to)` when a file or folder is moved or renamed, as NautilusFile follows it (nautilus-file-changes-queue
+   *  "moved"). Not for the Trash: what is trashed is gone. Returns a function that stops listening. */
+  onMove(fn: (from: string, to: string) => void): () => void {
+    this.moveListeners.add(fn);
+    return () => {
+      this.moveListeners.delete(fn);
+    };
+  }
 
   /** Call `fn(changedPath)` when `path` or anything inside it changes. Returns a function that stops watching. */
   watch(path: string, fn: (changed: string) => void): () => void {
