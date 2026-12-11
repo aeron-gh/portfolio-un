@@ -60,7 +60,8 @@
 .adw-button.flat[aria-pressed="true"], .adw-button.flat[aria-expanded="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
 .adw-button.flat[aria-pressed="true"]:hover, .adw-button.flat[aria-expanded="true"]:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 .adw-button.image { min-width: 34px; padding: 5px; }
-.adw-button.pill { padding: 10px 32px; border-radius: 9999px; }
+/* GTK's min-height is the content's 24px: a pill's 10px padding makes it 44px, not 34px. */
+.adw-button.pill { min-height: 44px; padding: 10px 32px; border-radius: 9999px; }
 .adw-button.circular { min-width: 34px; min-height: 34px; padding: 0; border-radius: 9999px; }
 .adw-button.suggested { color: #fff; background-color: var(--accent); }
 .adw-button.suggested:hover { background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%)); }

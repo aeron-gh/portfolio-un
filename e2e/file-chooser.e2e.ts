@@ -63,6 +63,8 @@ test("an app's Open chooser is Files attached to its window, without the window'
 
   const open = win.getByRole('button', { name: 'Open', exact: true });
   await expect(open).toBeDisabled(); // open-files takes no folder, and nothing is picked
+  expect((await open.boundingBox())!.height).toBe(44); // .pill: 24px of content, 10px above and below
+  expect((await win.locator('.bar').boundingBox())!.height).toBe(68); // with the button's 6px and the toolbar's
   await item(page, 'Pick Files', 'about.md').click();
   await item(page, 'Pick Files', 'skills.md').click({ modifiers: ['Control'] });
   await expect(open).toBeEnabled();
