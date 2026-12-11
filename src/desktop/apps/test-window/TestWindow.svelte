@@ -1,14 +1,18 @@
 <script lang="ts">
   import HeaderBar from '../adw/HeaderBar.svelte';
   import type { AppProps } from '../registry';
+  import { launch } from '../../wm/wm.svelte';
+  import TestWindow from './TestWindow.svelte';
 
   let { winId }: AppProps = $props();
+  const size = { w: 360, h: 240, minW: 300, minH: 200 };
 </script>
 
 <HeaderBar />
 <div class="test-app">
   <p class="test-title">Test Window</p>
   <input aria-label="Test input" placeholder="Type here" />
+  <button onclick={() => launch('test-window', undefined, { view: TestWindow, size, title: 'Test Dialog', parent: winId })}>Open Dialog</button>
   <small>{winId}</small>
 </div>
 

@@ -23,9 +23,9 @@ libadwaita 1.9 and GtkSourceView 5.
 
 | Works | Greyed out, and why |
 | --- | --- |
-| Opening files from the desktop or the Open ▾ list | **Save As…** and **Open New Document**: they need the file chooser, which comes with Files |
-| Markdown colours, editing, saving (Ctrl+S) | **Print…**, **Preferences**, **Keyboard Shortcuts**, **Fullscreen**, **Document Properties** |
-| Tabs, the tab menu, Move to New Window | **Troubleshooting** in About: its page lists exact package versions that are not known here |
+| Opening files from the desktop, the Open ▾ list or a file chooser | **Print…**, **Preferences**, **Keyboard Shortcuts**, **Fullscreen**, **Document Properties** |
+| Markdown colours, editing, Save (Ctrl+S) and Save As… (Shift+Ctrl+S) | **Troubleshooting** in About: its page lists exact package versions that are not known here |
+| Tabs, the tab menu, Move to New Window | |
 | Find/Replace with the three search options | |
 | "Save Changes?" when closing, Discard Changes | |
 | The theme picker, zoom, About | |
@@ -38,6 +38,13 @@ libadwaita 1.9 and GtkSourceView 5.
 - **Recent documents.** The Open ▾ list shows recently used files that are **not** open, newest first. A file leaves
   the list while its tab is open and comes back when the tab closes. Typing ranks the list the way Text Editor does: a
   prefix of the name or folder first, then any part of it, then a fuzzy match.
+- **Open.** Ctrl+O, or **Open New Document** in Open ▾, opens a file chooser from Files. It picks several files at once
+  and starts in the folder of the file in front, else the last folder saved in, else Home. Text Files is the filter at
+  first.
+- **Save As.** Saving a new document asks where, as Save As… does. The chooser starts in the file's folder, else the
+  last folder saved in, and suggests the title with `.txt` (a file keeps its own extension). **Line Ending** really
+  changes how the lines end. A file keeps the line endings it had when opened. **Encoding** can be picked, but the
+  file is always UTF-8. A save that fails, for example in a read-only folder, says why and leaves the text as it was.
 - **Theme.** The theme picker changes Text Editor's windows only. The rest of the desktop keeps its own style.
 - **Zoom.** Each step adds 1 point to the 11 pt Ubuntu Sans Mono (Ubuntu's default monospace font). Each tab keeps its
   own zoom.
@@ -69,7 +76,9 @@ The bar slides up from the bottom (Ctrl+F, or Find/Replace… in the menu). Sele
 
 | Keys | Action |
 | --- | --- |
+| Ctrl+O | Open |
 | Ctrl+S | Save |
+| Shift+Ctrl+S | Save As |
 | Ctrl+F | Find/Replace |
 | Ctrl+K | Open ▾ |
 | Ctrl+T, Ctrl+W | New tab, close tab |
@@ -82,5 +91,5 @@ session passes the keys through.
 
 ## Saved data
 
-`ubuntu.text-editor.v1` holds the theme choice and the recent documents. The files themselves live in the desktop's
-[file system](./file-system.md).
+`ubuntu.text-editor.v1` holds the theme choice, the recent documents and the last folder saved in. The files themselves
+live in the desktop's [file system](./file-system.md).

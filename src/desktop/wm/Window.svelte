@@ -1,7 +1,9 @@
 <script lang="ts">
   import { layers } from '../system/layers.svelte';
+  import { owner } from '../shell/dock';
+  import { openLocations } from '../shell/file-manager.svelte';
   import { snapFor, TOP_HOLD_MS } from './tiling';
-  import { grabFromMaximized, moveWin, resizeRect, setRect, type Edge, type Win } from './windows';
+  import { grabFromMaximized, moveWin, resizeRect, rootOf, setRect, type Edge, type Win } from './windows';
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
@@ -20,11 +22,13 @@
   // In the Overview the real window moves into its picker slot (GNOME's window picker shows live windows).
   const slot = $derived(slots.map[win.id]);
   const inOverview = $derived(overview.mode !== 'hidden');
+  // WindowDimmer: dimmed while a dialog is attached; undimming starts as soon as the dialog starts to close.
+  const dimmed = $derived(wm.wins.some((w) => w.parent === win.id && phases[w.id] !== 'closing'));
 
   // Minimise flies into the app's dock icon (GNOME uses the icon geometry; without one, it drops to the bottom).
   const target = $derived.by(() => {
     if (phase !== 'minimizing' && phase !== 'unminimizing') return '';
-    const r = dockIcons.get(win.app);
+    const r = dockIcons.get(owner(win, openLocations)); // a Trash window goes down into the Trash icon
     return r ? `--to-x: ${r.x}px; --to-y: ${r.y}px; --to-sx: ${r.width / win.rect.w}; --to-sy: ${r.height / win.rect.h};` : '';
   });
 
@@ -47,10 +51,11 @@
   function startMove(e: PointerEvent) {
     if (e.button !== 0 || (e.target as Element).closest('button')) return;
     const handle = e.currentTarget as HTMLElement;
+    const grab = rootOf(wm, win); // a drag on an attached dialog grabs its window (get_first_freefloating_window)
     handle.setPointerCapture(e.pointerId);
     let sx = e.clientX;
     let sy = e.clientY;
-    let start = { ...win.rect };
+    let start = { ...grab.rect };
     let moved = false;
     let hold: ReturnType<typeof setTimeout> | undefined;
     const move = (ev: PointerEvent) => {
@@ -58,16 +63,16 @@
       if (!moved) {
         moved = true;
         dragging = true;
-        drag.id = win.id;
-        if (win.state !== 'normal') {
-          grabFromMaximized(wm, win.id, ev.clientX);
-          start = { ...win.rect };
+        drag.id = grab.id;
+        if (grab.state !== 'normal') {
+          grabFromMaximized(wm, grab.id, ev.clientX);
+          start = { ...grab.rect };
           sx = ev.clientX;
           sy = ev.clientY;
         }
       }
-      moveWin(wm, win.id, start.x + ev.clientX - sx, start.y + ev.clientY - sy);
-      const snap = snapFor(ev.clientX, ev.clientY, win.rect, wm.area);
+      moveWin(wm, grab.id, start.x + ev.clientX - sx, start.y + ev.clientY - sy);
+      const snap = grab.alert ? null : snapFor(ev.clientX, ev.clientY, grab.rect, wm.area); // can't tile: no preview
       if (snap === 'maximize') {
         if (drag.snap !== 'maximize' && drag.snap !== 'top') {
           drag.snap = 'maximize';
@@ -91,8 +96,8 @@
       drag.snap = null;
       dragging = false;
       if (!moved || !snap) return;
-      if (snap === 'maximize') toggleMaximize(win.id);
-      else tile(win.id, snap);
+      if (snap === 'maximize') toggleMaximize(grab.id);
+      else tile(grab.id, snap);
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
@@ -115,8 +120,9 @@
     const sx = e.clientX;
     const sy = e.clientY;
     const start = { ...win.rect };
+    const k = win.parent ? 2 : 1; // an attached dialog grows on both sides, staying centred on its window
     const move = (ev: PointerEvent) =>
-      setRect(wm, win.id, resizeRect(start, edge, ev.clientX - sx, ev.clientY - sy, win.minW, win.minH, wm.area));
+      setRect(wm, win.id, resizeRect(start, edge, k * (ev.clientX - sx), k * (ev.clientY - sy), win.minW, win.minH, wm.area));
     const up = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
@@ -127,7 +133,7 @@
     handle.addEventListener('pointercancel', up);
   }
 
-  // GNOME gives key focus to the window it focuses: once per focus change, when no menu or dialog is above it, back
+  // GNOME gives key focus to the window it focuses: once per focus change, unless a menu or dialog holds it, back
   // to whatever had focus inside the window last time.
   let lastFocus: HTMLElement | null = null;
   let given = false;
@@ -136,7 +142,8 @@
       given = false;
       return;
     }
-    if (given || layers.open > 0 || !el) return;
+    const lost = !document.activeElement || document.activeElement === document.body; // e.g. a closed dialog had it
+    if (given || (layers.open > 0 && !lost) || !el) return; // an open menu or dialog keeps the keyboard it holds
     given = true;
     if (!el.contains(document.activeElement)) (lastFocus?.isConnected ? lastFocus : el).focus({ preventScroll: true });
   });
@@ -147,6 +154,9 @@
   class="window"
   class:backdrop={!focused}
   class:maximized
+  class:alert={win.alert}
+  class:attached={!!win.parent}
+  class:dimmed
   class:tiled={win.state.startsWith('tiled')}
   class:hidden
   class:opening={phase === 'opening'}
@@ -166,10 +176,12 @@
   style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {win.z}; {target}{win.style ? `--accent: ${ACCENTS[settings.accent][win.style]};` : ''}"
   onpointerdowncapture={() => focus(win.id)}
 >
-  <div class="frame">
+  <div class="frame" inert={dimmed}>
     {#if View}<View winId={win.id} args={win.args} />{/if}
   </div>
-  {#if win.state === 'normal'}
+  <!-- GTK's modal grab: the window under a dialog takes no input; a click on it focuses the dialog instead. -->
+  {#if dimmed}<div class="blocker" aria-hidden="true"></div>{/if}
+  {#if win.state === 'normal' && !win.alert && !dimmed}
     {#each EDGES as edge (edge)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="edge {edge}" aria-hidden="true" onpointerdown={(e) => startResize(e, edge)}></div>
@@ -188,9 +200,13 @@
     position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden;
     border-radius: var(--win-radius); background: var(--win-bg); color: var(--win-fg);
     box-shadow: var(--win-shadow); outline: 1px solid var(--win-outline); outline-offset: -1px;
-    transition: box-shadow 200ms ease-out;
+    transition: box-shadow 200ms ease-out, filter 250ms var(--ease);
   }
+  /* WindowDimmer: brightness -0.3 (colour x 0.7), DIM_TIME 500ms in, UNDIM_TIME 250ms out, ease-out-quad. */
+  .dimmed .frame { filter: brightness(.7); transition: box-shadow 200ms ease-out, filter 500ms var(--ease); }
+  .blocker { position: absolute; inset: 0; }
   .backdrop .frame { box-shadow: var(--win-shadow-backdrop); }
+  .alert { --win-radius: 18px; }
   .maximized .frame { border-radius: 0; box-shadow: none; outline: none; }
   .tiled .frame { border-radius: 0; outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
   .edge { position: absolute; }
@@ -208,7 +224,12 @@
   .closing { animation: win-close 150ms var(--ease) both; transform-origin: 50% 50%; pointer-events: none; }
   .minimizing { animation: win-min 400ms var(--ease-expo) both; pointer-events: none; }
   .unminimizing { animation: win-min 400ms var(--ease-expo) reverse both; }
+  /* An attached dialog opens from a line across its middle and closes back to it: 100ms ease-out-quad. */
+  .attached.opening { animation: dialog-open 100ms var(--ease) both; transform-origin: 50% 50%; }
+  .attached.closing { animation: dialog-close 100ms var(--ease) both; }
   @keyframes win-open { from { scale: .01 .05; opacity: 0; } }
+  @keyframes dialog-open { from { scale: 1 0; opacity: 0; } }
+  @keyframes dialog-close { to { scale: 1 0; } }
   @keyframes win-close { to { scale: .8; opacity: 0; } }
   @keyframes win-min {
     to { translate: var(--to-x, 50vw) var(--to-y, 100vh); scale: var(--to-sx, 0) var(--to-sy, 0); opacity: 0; }

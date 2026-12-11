@@ -1,25 +1,27 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
   import { settings } from '../../system/settings.svelte';
   import { dateText, formatSize, itemCount } from './format';
-  import { fileIcon, sym } from './icons';
+  import { customIcon, fileIcon, sym } from './icons';
   import Popover from '../adw/Popover.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';
   import emblemUnreadable from './icons/emblem-unreadable.png?url';
   import { fit } from './fit';
   import type { ViewMode } from './prefs';
-  import { dropRegion, THRESHOLD, watchPress, type Region } from './drag';
+  import { dropRegion, preloadDrag, THRESHOLD, watchPress, type Region } from './drag';
   import type { Action } from './drop';
-  import { clickItem, edgeDelta, invert, moveCursor, none, selectAll, targetIndex, type Selection } from './selection';
+  import { clickItem, edgeDelta, invert, moveCursor, none, selectAll, targetIndex, type Mods, type Selection } from './selection';
   import type { Entry, Sort, SortKey } from './sort';
 
   // NautilusGridView (a GtkGridView of NautilusGridCell) and NautilusListView (a GtkColumnView with name, size, date and
   // star columns). Clicks and keys select as GTK's list widgets do.
-  let { entries, selection = $bindable(), mode, iconSize, sort, kind, starable, isCut, isStarred, startScroll, onscrolled, onactivate, onnewtab, onsort, onstar, ondrop }: {
+  let { entries, selection = $bindable(), single = false, mode, iconSize, sort, kind, starable, isCut, isStarred, startScroll, onscrolled, onactivate, onnewtab, onsort, onstar, ondrop }: {
     entries: Entry[];
     selection: Selection;
+    /** GtkSingleSelection, in a chooser that picks one: no Ctrl or Shift extras, band or Select All. */
+    single?: boolean;
     mode: ViewMode;
     iconSize: number;
     sort: Sort;
@@ -66,6 +68,8 @@
 
   /** A plain click on something already selected waits for the release, in case it becomes a drag. */
   let collapse: string | null = null;
+  onMount(preloadDrag);
+
   /** gtk_list_base_start_rubberband: in the content's own coordinates, so it stays put when the view scrolls. */
   let band = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   let bandFrom: { x: number; y: number; id: number; keep: string[] } | null = null;
@@ -152,13 +156,13 @@
   function onpointerdown(e: PointerEvent) {
     if ((e.target as Element).closest('button')) return; // a column header, or a star
     const path = itemAt(e.target);
-    const mods = { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey };
+    const mods: Mods = single ? {} : { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey };
     collapse = null;
     if (!path) {
       // on_view_click_pressed: the background takes the focus, and only Ctrl or Shift keep the selection.
       if (!mods.ctrl && !mods.shift) selection = none;
       root?.focus({ preventScroll: true });
-      if (e.button === 0) {
+      if (e.button === 0 && !single) {
         const at = toContent(e);
         bandFrom = { ...at, id: e.pointerId, keep: mods.ctrl || mods.shift ? [...selection.selected] : [] };
         root?.setPointerCapture(e.pointerId);
@@ -204,9 +208,13 @@
   function onkeydown(e: KeyboardEvent) {
     const ctrl = e.ctrlKey || e.metaKey;
     // gtk_list_base_class_init: Ctrl+A or Ctrl+/ for all, Ctrl+Shift+A or Ctrl+\ for none.
-    if (ctrl && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === 'a' || e.key === '/')) selection = selectAll(order);
+    if (ctrl && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === 'a' || e.key === '/')) {
+      if (!single) selection = selectAll(order);
+    }
     else if (ctrl && !e.altKey && ((e.shiftKey && e.key.toLowerCase() === 'a') || e.key === '\\')) selection = none;
-    else if (ctrl && e.shiftKey && e.key.toLowerCase() === 'i') selection = invert(order, selection);
+    else if (ctrl && e.shiftKey && e.key.toLowerCase() === 'i') {
+      if (!single) selection = invert(order, selection);
+    }
     else if (e.key === 'Enter' && !ctrl && !e.altKey) onactivate(entries.filter((en) => selection.selected.includes(en.path)));
     else if (!e.altKey) return move(e);
     else return;
@@ -221,7 +229,7 @@
     const to = targetIndex(from, e.key, cols, order.length, page);
     if (to === null || !order.length) return;
     e.preventDefault();
-    selection = moveCursor(order, selection, order[to], { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+    selection = moveCursor(order, selection, order[to], single ? {} : { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
     void tick().then(() => {
       const el = elementFor(order[to]);
       el?.focus({ preventScroll: true });
@@ -274,7 +282,7 @@
     {:else if thumbnail(entry)}
       <img class="thumbnail" src={thumbnail(entry)} alt="" loading="lazy" draggable="false" />
     {:else}
-      <img src={fileIcon(iconFor(entry.path, entry.node), iconSize)} alt="" width={iconSize} height={iconSize} draggable="false" />
+      <img src={customIcon(entry.path, entry.node, iconSize) ?? fileIcon(iconFor(entry.path, entry.node), iconSize)} alt="" width={iconSize} height={iconSize} draggable="false" />
     {/if}
   </span>
 {/snippet}
@@ -479,7 +487,7 @@
   .emblems .emblem { opacity: 1; }
   .hidden-file { opacity: .55; }
   .icon { display: grid; place-items: center; width: var(--icon); height: var(--icon); filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
-  .icon img { display: block; }
+  .icon img { display: block; object-fit: contain; } /* a custom icon's image fits the icon's square */
   .icon:has(.cut-mark) { filter: none; }
   .cut-mark { position: relative; display: grid; place-items: center; width: var(--icon); height: var(--icon); }
   .cut-mark svg { position: absolute; inset: 0; }

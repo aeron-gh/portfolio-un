@@ -34,7 +34,9 @@ export type Facts = {
   executable: boolean | null;
   volume: { total: string; used: string; free: string; fraction: number } | null;
   star: boolean;
-  customIcon: boolean;
+  /** update_image_widget: Set Custom Icon (folders), and Remove Custom Icon (when there is one). */
+  selectIcon: boolean;
+  resetIcon: boolean;
 };
 
 const parentOf = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/';
@@ -194,6 +196,7 @@ export function describeItems(items: Subject[], c: Context): Facts {
       ? { total: formatSize(DISK_SIZE), used: formatSize(DISK_SIZE - c.free), free: formatSize(c.free), fraction: (DISK_SIZE - c.free) / DISK_SIZE }
       : null,
     star: single && first.path !== '/' && c.starrable(parentOf(first.path)),
-    customIcon: single && !isVolume && first.node.kind === 'dir' && !firstInTrash,
+    selectIcon: single && !isVolume && !firstInTrash && first.node.kind === 'dir',
+    resetIcon: single && !isVolume && !firstInTrash && !!first.node.icon,
   };
 }

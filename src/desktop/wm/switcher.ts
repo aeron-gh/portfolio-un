@@ -1,11 +1,12 @@
 // Alt+Tab (windows of this workspace) and Super+Tab (apps of every workspace), most recently used first.
 import type { AppId } from '../apps/registry';
-import type { Win, Wm } from './windows';
+import { rootOf, type Win, type Wm } from './windows';
 
 const recentFirst = (wins: Win[]) => [...wins].sort((a, b) => b.z - a.z);
 
+/** altTab.js: an attached dialog stands for the window it belongs to. */
 export function windowOrder(wm: Wm): Win[] {
-  return recentFirst(wm.wins.filter((w) => w.workspace === wm.workspace));
+  return [...new Set(recentFirst(wm.wins.filter((w) => w.workspace === wm.workspace)).map((w) => rootOf(wm, w)))];
 }
 
 export function appOrder(wm: Wm): AppId[] {

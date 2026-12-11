@@ -100,12 +100,23 @@ describe('the selection menu (update_selection_menu, nautilus_files_view_update_
   });
   test('what is not built yet is shown but off', () => {
     const items = selectionMenu(folder).flat();
-    for (const id of ['move-to', 'copy-to', 'compress']) expect(items.find((i) => i.id === id)?.disabled).toBe(true);
+    expect(items.find((i) => i.id === 'compress')?.disabled).toBe(true);
     expect(items.find((i) => i.id === 'properties')?.disabled).toBeFalsy();
     const sub = selectionMenu(folder)[0][0].submenu!.flat();
     for (const id of ['open-with', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBe(true);
     for (const id of ['open-tab', 'open-window']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
   });
+});
+
+test('Move to… is on where Cut is, Copy to… wherever Copy is', () => {
+  const on = (p: Picked, id: string) => !selectionMenu(p).flat().find((i) => i.id === id)?.disabled;
+  expect(on(file, 'move-to') && on(file, 'copy-to')).toBe(true);
+  for (const where of ['recent', 'starred'] as const) {
+    expect(on({ ...file, where }, 'move-to')).toBe(false);
+    expect(on({ ...file, where }, 'copy-to')).toBe(true);
+  }
+  expect(on({ ...file, canDelete: false }, 'move-to')).toBe(false);
+  expect(on({ ...file, chooser: 'open-file' }, 'copy-to')).toBe(false);
 });
 
 describe('the background menu', () => {
@@ -220,4 +231,59 @@ test('a tab\'s menu (nautilus-window.blp tab_menu_model)', () => {
 
 test('a path bar button\'s menu (nautilus-pathbar-context-menu.ui button-menu)', () => {
   expect(labels(pathButtonMenu())).toEqual([['Open in New Window', 'Open in New Tab', 'Properties']]);
+});
+
+describe('inside a file chooser (nautilus-files-view.c: most actions are for browsing only)', () => {
+  const place = { canCreate: true, canPaste: true, inTrash: false, special: false, trashHasItems: false, mode: 'list' as const };
+  const grey = (id: string, label: string) => ({ id, label, disabled: true });
+
+  test('a file: Open With its app, Cut, Copy, Move to and Copy to greyed; Rename and Move to Trash work; the rest hidden', () => {
+    const menu = selectionMenu({ ...base, app: 'Text Editor', canPaste: true, images: 1, chooser: 'open-files' });
+    expect(menu).toEqual([
+      [grey('open', 'Open With Text Editor')],
+      [grey('cut', 'Cut'), grey('copy', 'Copy'), grey('move-to', 'Move to…'), grey('copy-to', 'Copy to…')],
+      [{ id: 'rename', label: 'Rename…', disabled: false }, { id: 'trash', label: 'Move to Trash' }],
+    ]);
+  });
+
+  test('a folder keeps its Open submenu, greyed, without Open With…', () => {
+    const [open] = selectionMenu({ ...base, folders: 1, chooser: 'open-files' });
+    expect(open).toEqual([
+      {
+        id: 'open-menu',
+        label: 'Open',
+        submenu: [[grey('open', 'Open'), grey('open-tab', 'Open in New Tab'), grey('open-window', 'Open in New Window')], [grey('terminal', 'Open in Terminal')]],
+      },
+    ]);
+  });
+
+  test('Recent, Starred and Trash pages lose their own actions; Open Item Location stays', () => {
+    const ids = (p: Partial<Picked>) => selectionMenu({ ...base, chooser: 'open-files', ...p }).flat().map((i) => i.id);
+    expect(ids({ where: 'recent' })).toContain('open-location');
+    expect(ids({ where: 'recent' })).not.toContain('remove-recent');
+    expect(ids({ where: 'starred' })).not.toContain('unstar');
+    expect(ids({ inTrash: true, canTrash: false })).not.toContain('restore');
+    expect(ids({ inTrash: true, canTrash: false })).not.toContain('delete');
+  });
+
+  test('the background: New Folder only where the chooser makes folders, Paste greyed, no Properties', () => {
+    expect(backgroundMenu({ ...place, chooser: 'save-file' })).toEqual([
+      [{ id: 'new-folder', label: 'New Folder…', disabled: false }, grey('open-with', 'Open With…'), grey('terminal', 'Open in Terminal')],
+      [grey('paste', 'Paste'), grey('select-all', 'Select All'), grey('view-setup', 'Visible Columns…')],
+    ]);
+    expect(backgroundMenu({ ...place, chooser: 'open-files' })[0][0]).toEqual(grey('new-folder', 'New Folder…'));
+    expect(backgroundMenu({ ...place, chooser: 'open-files' })[1][1]).toEqual({ id: 'select-all', label: 'Select All' });
+  });
+
+  test('the current folder menu offers Open in File Manager instead of Properties', () => {
+    const menu = currentFolderMenu({ ...place, bookmark: 'add', star: null, chooser: 'save-file' });
+    expect(menu[1].map((i) => i.id)).toEqual(['reload', 'bookmark', 'copy-location', 'open-in-files']);
+    expect(menu[1].at(-1)).toEqual({ id: 'open-in-files', label: 'Open in File Manager' });
+    expect(menu.flat().map((i) => i.id)).not.toContain('folder-properties');
+  });
+
+  test('a sidebar row opens only in place', () => {
+    const menu = sidebarRowMenu({ bookmark: true, recent: false, trash: false, trashHasItems: false, properties: true, chooser: true });
+    expect(menu[0]).toEqual([{ id: 'open', label: 'Open' }]);
+  });
 });

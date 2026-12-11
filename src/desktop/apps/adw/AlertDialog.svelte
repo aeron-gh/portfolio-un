@@ -11,11 +11,13 @@
 
   // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. The buttons sit in one row
   // of equal widths, and that row decides the width (300px to 600px); the text wraps to fit. Esc gives `close`.
-  let { heading, body, responses, close = 'cancel', onresponse, children }: {
+  // `windowed`: presented with no parent, it is a window of its own (adw-dialog.c present_as_window).
+  let { heading, body, responses, close = 'cancel', windowed = false, onresponse, children }: {
     heading: string;
     body: string;
     responses: Response[];
     close?: string;
+    windowed?: boolean;
     onresponse: (id: string) => void;
     children?: Snippet;
   } = $props();
@@ -29,7 +31,7 @@
     sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
     return () => {
       layer.close();
-      if (before?.isConnected) before.focus();
+      if (!windowed && before?.isConnected) before.focus(); // a window's focus goes where the window manager says
     };
   });
 
@@ -41,8 +43,8 @@
   }
 </script>
 
-<div class="dialog-host">
-  <div class="dimming"></div>
+<div class="dialog-host" class:windowed>
+  {#if !windowed}<div class="dimming"></div>{/if}
   <div bind:this={sheet} class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
     <div class="message-area">
       <h2 id="{id}-heading" class="heading">{heading}</h2>
@@ -64,6 +66,9 @@
     border-radius: 18px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg);
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
+  /* window.dialog-window.alert: the sheet is the whole window; the window draws the frame and its shadow. */
+  .windowed { position: static; display: block; padding: 0; }
+  .windowed .sheet { box-shadow: none; }
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
   .heading { margin: 0; font-size: 136%; font-weight: 800; }

@@ -396,9 +396,57 @@ test('right-clicking a file: its real menu, at the pointer', async ({ page }) =>
   await item(page, 'about.md').click({ button: 'right' });
   await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'true');
   expect(await labels(page)).toEqual(['Open With Text Editor', 'Open With…', 'Cut', 'Copy', 'Move to…', 'Copy to…', 'Rename…', 'Compress…', 'Move to Trash', 'Properties']);
-  await expect(menuItem(page, 'Move to…')).toBeDisabled();
+  await expect(menuItem(page, 'Move to…')).toBeEnabled();
   await menuItem(page, 'Open With Text Editor').click();
   await expect(page.getByRole('dialog', { name: 'about.md (~/Documents) - Text Editor' })).toBeVisible();
+});
+
+const desktopIcon = (page: Page, name: string) => page.locator(`.desktop-icon[data-path="${HOME}/Desktop/${name}"]`);
+
+test('Move to… picks a folder in a chooser that starts here, moves the items there, and Undo brings them back', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'contact.md').click();
+  await item(page, 'about.md').click({ modifiers: ['Control'] });
+  await page.keyboard.press('Control+x');
+  await expect(item(page, 'contact.md').locator('.cut-mark')).toBeVisible();
+  await item(page, 'about.md').click();
+  await item(page, 'skills.md').click({ modifiers: ['Control'] });
+  await item(page, 'skills.md').click({ button: 'right' });
+  await menuItem(page, 'Move to…').click();
+  // copy_or_move_selection: a folder dialog titled for the move, with a Select button.
+  const chooser = page.getByRole('dialog', { name: 'Select Move Destination' });
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Documents']);
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Home' }).click();
+  await chooser.getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'Desktop', exact: true }).click(); // a picked folder is the answer
+  await chooser.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(chooser).toHaveCount(0);
+  await expect(item(page, 'about.md')).toHaveCount(0);
+  await expect(desktopIcon(page, 'about.md')).toBeVisible();
+  await expect(desktopIcon(page, 'skills.md')).toBeVisible();
+  // nautilus_clipboard_clear_if_colliding_uris: moving a cut item empties the whole clipboard.
+  await expect(item(page, 'contact.md').locator('.cut-mark')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(item(page, 'about.md')).toBeVisible();
+  await expect(item(page, 'skills.md')).toBeVisible();
+  await expect(desktopIcon(page, 'about.md')).toHaveCount(0);
+});
+
+test('Copy to… the folder it is in names the copy apart and selects it; closing the chooser changes nothing', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'about.md').click({ button: 'right' });
+  await menuItem(page, 'Copy to…').click();
+  const chooser = page.getByRole('dialog', { name: 'Select Copy Destination' });
+  await expect(chooser).toBeVisible(); // its code loads on demand: an Esc sent before it is there goes nowhere
+  await page.keyboard.press('Escape');
+  await expect(chooser).toHaveCount(0);
+  await expect(content(page).getByRole('option')).toHaveCount(3);
+  await item(page, 'about.md').click({ button: 'right' });
+  await menuItem(page, 'Copy to…').click();
+  await chooser.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(item(page, 'about (Copy).md')).toHaveAttribute('aria-selected', 'true');
+  await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'false');
 });
 
 test('right-clicking a folder: Open is a submenu that slides in, with a way back', async ({ page }) => {
@@ -1396,6 +1444,8 @@ test('Recent: Open Item Location goes there with it selected; Remove From Recent
   await place(page, 'Recent').click();
   await item(page, 'about.md').click({ button: 'right' });
   expect(await labels(page)).toEqual(['Open With Text Editor', 'Open With…', 'Open Item Location', 'Cut', 'Copy', 'Move to…', 'Copy to…', 'Rename…', 'Remove From Recent', 'Properties']);
+  await expect(menuItem(page, 'Move to…')).toBeDisabled(); // nothing moves out of Recent
+  await expect(menuItem(page, 'Copy to…')).toBeEnabled();
   await menuItem(page, 'Open Item Location').click();
   await expect(path(page).getByRole('button')).toHaveText(['Home', 'Documents']);
   await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'true');
@@ -1820,8 +1870,8 @@ const center = async (l: Locator) => {
 };
 /** Press on `from`, go past the drag threshold, on to `to`, and wait there `hold` ms; then release unless told not to. */
 async function drag(page: Page, from: Locator, to: Locator | { x: number; y: number }, { release = true, hold = 0 } = {}) {
+  await from.hover(); // waits until it stays put: a press on where it was a moment ago can miss it
   const a = await center(from);
-  await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 12, a.y + 12, { steps: 3 });
   const b = 'x' in to ? to : await center(to);
@@ -2006,6 +2056,7 @@ test('a drop on a tab goes to the folder it shows; held there, the tab comes to 
   await place(page, 'Music').click();
   await tabs(page).nth(0).click();
   await drag(page, item(page, 'about.md'), tabs(page).nth(1));
+  await tabs(page).nth(0).click(); // a slow release may have held long enough to bring the tab forward
   await expect(item(page, 'about.md')).toHaveCount(0);
   await drag(page, item(page, 'skills.md'), tabs(page).nth(1), { release: false, hold: 800 });
   await expect(tabs(page).nth(1)).toHaveAttribute('aria-selected', 'true');
@@ -2235,6 +2286,30 @@ test('/ is the computer: named Ubuntu, with the disk', async ({ page }) => {
   await expect(props(page).getByRole('button', { name: 'Open in Disks' })).toBeDisabled();
 });
 
+test('a Properties window follows its file when it is renamed or moved, and goes when the file is trashed', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'about.md').click();
+  await page.keyboard.press('Control+i');
+  await props(page).getByRole('button', { name: 'Open in Window' }).click();
+  const own = files(page).last();
+  await expect(own.getByRole('heading', { name: 'about.md' })).toBeVisible();
+  // It opens centred over the file, so: back to the browsing window by its title, where about.md is still selected.
+  await files(page).first().getByText('Files', { exact: true }).click();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('me');
+  await page.keyboard.press('Enter');
+  await expect(own.getByRole('heading', { name: 'me.md' })).toBeVisible();
+  await page.keyboard.press('Control+x');
+  await place(page, 'Music').click();
+  await page.keyboard.press('Control+v');
+  await expect(own).toContainText(`${HOME}/Music/`);
+  await expect(own.getByRole('heading', { name: 'me.md' })).toBeVisible();
+  await expect(item(page, 'me.md')).toHaveAttribute('aria-selected', 'true'); // what was pasted is selected
+  await page.keyboard.press('Delete');
+  await expect(files(page)).toHaveCount(1); // trashed is gone, not moved (nautilus_file_changes_queue_file_removed)
+});
+
 test('the pop-out button: Properties leaves the dialog for a Files window of its own, as tall as it is; Esc closes it', async ({ page }) => {
   await openHome(page);
   await place(page, 'Documents').click();
@@ -2255,4 +2330,53 @@ test('the pop-out button: Properties leaves the dialog for a Files window of its
   await expect(own.getByRole('heading', { name: 'about.md' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(files(page)).toHaveCount(1);
+});
+
+const shownIcon = (page: Page, name: string) => item(page, name).locator('.icon img');
+const iconChooser = (page: Page) => page.getByRole('dialog', { name: 'Select Custom Icon' });
+
+test('Set Custom Icon: a folder picks an image from inside it, Files shows it, and Remove can be undone', async ({ page }) => {
+  await openHome(page);
+  await item(page, 'Pictures').click({ button: 'right' });
+  await menuItem(page, 'Properties').click();
+  await expect(props(page).getByRole('button', { name: 'Remove Custom Icon' })).toHaveCount(0);
+  await props(page).getByRole('button', { name: 'Set Custom Icon' }).click();
+  // select_image_button_callback: one image filter, and a folder starts inside itself.
+  const chooser = iconChooser(page);
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Pictures']);
+  await expect(chooser.getByTitle('Visible Files Filter')).toHaveText('Image');
+  await chooser.getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'abhishek.avif', exact: true }).dblclick();
+  await expect(chooser).toHaveCount(0);
+  const picture = props(page).locator('.image-frame img'); // icon_overlay: the framed picture, not the thumbnail one
+  await expect(picture).toHaveAttribute('src', /\.avif/);
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', (await picture.getAttribute('src'))!);
+  // reset_icon: the folder's own icon again, and a toast that puts it back.
+  await props(page).getByRole('button', { name: 'Remove Custom Icon' }).click();
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', /folder-pictures/);
+  await expect(props(page).getByRole('button', { name: 'Remove Custom Icon' })).toHaveCount(0);
+  await props(page).getByRole('status').filter({ hasText: 'Custom icon removed' }).getByRole('button', { name: 'Undo' }).click();
+  await expect(shownIcon(page, 'Pictures')).toHaveAttribute('src', /\.avif/);
+});
+
+test('a custom icon from another folder shows on the desktop too; once the image is gone, Files draws a plain file', async ({ page }) => {
+  await openHome(page);
+  await item(page, 'Desktop').dblclick();
+  await page.keyboard.press('Control+Shift+N');
+  await page.keyboard.type('Art');
+  await page.keyboard.press('Enter');
+  await item(page, 'Art').click({ button: 'right' });
+  await menuItem(page, 'Properties').click();
+  await props(page).getByRole('button', { name: 'Set Custom Icon' }).click();
+  await iconChooser(page).getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Pictures' }).click();
+  await iconChooser(page).getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'abhishek.avif', exact: true }).dblclick();
+  const onDesktop = page.locator(`.desktop-icon[data-path="${HOME}/Desktop/Art"] img`);
+  await expect(onDesktop).toHaveAttribute('src', /\.avif/); // DING reads the full path it was given
+  await page.keyboard.press('Escape');
+  await expect(props(page)).toHaveCount(0);
+  await place(page, 'Pictures').click();
+  await item(page, 'abhishek.avif').click();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(shownIcon(page, 'Art')).toHaveAttribute('src', /text-x-generic/); // nautilus_icon_info_get_fallback
+  await expect(onDesktop).toHaveAttribute('src', /folder/); // DING: no such file, so its own icon
 });

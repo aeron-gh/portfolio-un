@@ -42,5 +42,5 @@ export function freeTile(tile: Tile): Tile | null {
 
 /** The other visible windows of this workspace, most recently used first. */
 export function popupCandidates(wm: Wm, tiledId: string): Win[] {
-  return visibleWins(wm).filter((w) => w.id !== tiledId).reverse();
+  return visibleWins(wm).filter((w) => w.id !== tiledId && !w.parent).reverse(); // a dialog can't be tiled
 }

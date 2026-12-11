@@ -3,11 +3,14 @@
   import type { dockMenu as DockMenu } from './dock-menu';
   import { loadDockMenu, loadPopupMenu } from './surfaces';
   import { appById, isAvailable, type AppId } from '../apps/registry';
+  import { fs, fsState } from '../fs/fs.svelte';
+  import { TRASH } from '../fs/vfs';
   import { icon } from '../icons';
   import { safeStorage } from '../system/settings';
-  import { appWindows, runningApps, switchWorkspace } from '../wm/windows';
+  import { switchWorkspace } from '../wm/windows';
   import { close, dockIcons, focus, launch, wm } from '../wm/wm.svelte';
-  import { clickAction, dockItems, loadPins, pinApp, savePins, unpinApp } from './dock';
+  import { clickAction, dockItems, loadPins, owner, pinApp, savePins, unpinApp, type Owner } from './dock';
+  import { openLocations } from './file-manager.svelte';
   import { hideOverview, overview, showAppsClicked, spread } from './overview.svelte';
   // The menu and its items load on first use (prefetched when the browser is idle after login).
   let PopupMenu = $state.raw<typeof PopupMenuView | null>(null);
@@ -16,29 +19,48 @@
   const store = safeStorage();
   let pins = $state(loadPins(store));
   let nav = $state<HTMLElement>();
-  let menu = $state<{ app: AppId; anchor: DOMRect } | null>(null);
+  let menu = $state<{ app: Owner; anchor: DOMRect } | null>(null);
   let tip = $state<{ text: string; y: number } | null>(null);
   let tipTimer: ReturnType<typeof setTimeout> | undefined;
   let lastScroll = 0;
 
-  const focusedApp = $derived(wm.wins.find((w) => w.id === wm.focused)?.app ?? null);
+  /** The windows a dock icon stands for, the one used last first. */
+  // An attached dialog is skip-taskbar (Mutter), and the dock leaves those out (appIcons.js getInterestingWindows).
+  const windowsOf = (o: Owner) => wm.wins.filter((w) => !w.parent && owner(w, openLocations) === o).sort((a, b) => b.z - a.z);
+  const focusedWin = $derived(wm.wins.find((w) => w.id === wm.focused));
+  const focusedApp = $derived(focusedWin ? owner(focusedWin, openLocations) : null);
+
+  // The Trash icon (locations.js TrashAppInfo): full or empty from the Trash's item count, read again
+  // UPDATE_TRASH_DELAY after the last change.
+  const UPDATE_TRASH_DELAY = 1000;
+  const trashHasItems = () => fs().list(TRASH, { hidden: true }).length > 0;
+  let trashFull = $state(trashHasItems());
+  $effect(() => {
+    void fsState.version;
+    const t = setTimeout(() => (trashFull = trashHasItems()), UPDATE_TRASH_DELAY);
+    return () => clearTimeout(t);
+  });
+
   const items = $derived(
     dockItems({
       pins,
-      running: runningApps(wm),
+      running: [...new Set(wm.wins.map((w) => owner(w, openLocations)))].filter((o): o is AppId => o !== 'trash'),
       focusedApp,
-      windows: (a) => appWindows(wm, a).length,
+      windows: (o) => windowsOf(o).length,
       available: (a) => isAvailable(appById(a)),
-      trash: { show: appById('files').built, full: false },
+      trash: { show: appById('files').built, full: trashFull },
     }),
   );
+  const nameOf = (o: Owner) => (o === 'trash' ? 'Trash' : appById(o).name);
+  // The Trash opens trash:/// in Files (LocationAppInfo.launch).
+  const open = (o: Owner) => (o === 'trash' ? launch('files', { path: TRASH }) : launch(o));
 
   // Minimise targets: each app tile's place on screen.
   $effect(() => {
     void items;
     const update = () => {
       for (const el of nav?.querySelectorAll<HTMLElement>('.tile[data-app]') ?? []) {
-        dockIcons.set(el.dataset.app as AppId, el.querySelector('.icon-box')!.getBoundingClientRect());
+        dockIcons.set(el.dataset.app as Owner, el.querySelector('.icon-box')!.getBoundingClientRect());
       }
     };
     update();
@@ -46,14 +68,14 @@
     return () => removeEventListener('resize', update);
   });
 
-  function activate(app: AppId) {
+  function activate(app: Owner) {
     if (overview.spread === app) {
       hideOverview();
       return;
     }
-    const wins = appWindows(wm, app);
+    const wins = windowsOf(app);
     const action = clickAction(wins.length, focusedApp === app && overview.mode === 'hidden');
-    if (action === 'launch') launch(app);
+    if (action === 'launch') open(app);
     else if (action === 'spread') spread(app);
     else {
       focus(wins[0].id);
@@ -61,22 +83,30 @@
     }
   }
 
-  function onMenu(app: AppId, id: string) {
+  function onMenu(app: Owner, id: string) {
     if (id.startsWith('win:')) {
       focus(id.slice(4));
       hideOverview();
-    } else if (id === 'new-window') launch(app);
-    else if (id === 'pin' || id === 'unpin') {
+    } else if (id === 'new-window') open(app);
+    else if ((id === 'pin' || id === 'unpin') && app !== 'trash') {
       pins = id === 'pin' ? pinApp(pins, app) : unpinApp(pins, app);
       savePins(store, pins);
-    } else if (id === 'quit') for (const w of appWindows(wm, app)) close(w.id);
+    } else if (id === 'quit') for (const w of windowsOf(app)) close(w.id);
+    else if (id === 'empty-trash') emptyTrash();
   }
 
-  function hover(app: AppId, el: HTMLElement) {
+  /** FileOperations2.EmptyTrash(ask_confirmation): Nautilus asks first, in a window of its own. */
+  async function emptyTrash() {
+    const { default: view } = await import('../apps/files/EmptyTrashWindow.svelte');
+    // Opened as wide as an alert can be (600px), so it can measure its natural size before shrinking to it.
+    await launch('files', undefined, { view, size: { w: 600, h: 160, minW: 300, minH: 100 }, title: '', alert: true });
+  }
+
+  function hover(app: Owner, el: HTMLElement) {
     clearTimeout(tipTimer);
-    appById(app).load?.(); // prefetch the app's code
+    appById(app === 'trash' ? 'files' : app).load?.(); // prefetch the app's code
     const r = el.getBoundingClientRect();
-    tipTimer = setTimeout(() => (tip = { text: appById(app).name, y: r.top + r.height / 2 }), 300);
+    tipTimer = setTimeout(() => (tip = { text: nameOf(app), y: r.top + r.height / 2 }), 300);
   }
   function leave() {
     clearTimeout(tipTimer);
@@ -130,8 +160,26 @@
       {:else if item.kind === 'separator'}
         <div class="separator" role="separator"></div>
       {:else}
-        <button class="tile" aria-label="Trash">
-          <span class="icon-box"><img src={icon(item.full ? 'user-trash-full' : 'user-trash')} alt="" width="48" height="48" /></span>
+        <button
+          class="tile"
+          class:focused={item.focused}
+          class:running={item.windows > 0}
+          data-app="trash"
+          aria-label="Trash"
+          onclick={(e) => (e.shiftKey ? open('trash') : activate('trash'))}
+          onauxclick={(e) => e.button === 1 && open('trash')}
+          oncontextmenu={(e) => {
+            e.preventDefault();
+            leave();
+            menu = { app: 'trash', anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
+          }}
+          onpointerenter={(e) => hover('trash', e.currentTarget as HTMLElement)}
+          onpointerleave={leave}
+        >
+          <span class="icon-box"><img src={icon(item.full ? 'user-trash-full' : 'user-trash')} alt="" width="48" height="48" draggable="false" /></span>
+          {#if item.windows > 0}
+            <span class="dots" aria-hidden="true">{#each { length: Math.min(item.windows, 4) } as _, d (d)}<i></i>{/each}</span>
+          {/if}
         </button>
       {/if}
     {/each}
@@ -145,11 +193,16 @@
 {#if menu && PopupMenu && dockMenu}
   {@const m = menu}
   <PopupMenu
-    items={dockMenu(appById(m.app).name, pins.includes(m.app), appWindows(wm, m.app).map((w) => ({ id: w.id, title: w.title })))}
+    items={dockMenu(
+      nameOf(m.app),
+      m.app === 'trash' ? null : pins.includes(m.app),
+      windowsOf(m.app).map((w) => ({ id: w.id, title: w.title })),
+      m.app === 'trash' && trashFull ? [{ id: 'empty-trash', label: 'Empty Trash' }] : [],
+    )}
     anchor={m.anchor}
     side="right"
     app
-    label={appById(m.app).name}
+    label={nameOf(m.app)}
     onactivate={(id) => onMenu(m.app, id)}
     onclose={() => (menu = null)}
   />

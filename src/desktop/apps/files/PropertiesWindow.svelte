@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { close, fitHeight } from '../../wm/wm.svelte';
+  import { close, fitToContent } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import type { AppProps } from '../registry';
   import Properties from './Properties.svelte';
@@ -15,7 +15,7 @@
     // default-width 480 and no default height: as tall as its header and page, before it is first painted.
     const bar = root?.querySelector<HTMLElement>('.headerbar');
     const scroll = root?.querySelector<HTMLElement>('.scroll');
-    fitHeight(winId, (bar?.offsetHeight ?? 0) + (scroll?.scrollHeight ?? 0));
+    fitToContent(winId, (bar?.offsetHeight ?? 0) + (scroll?.scrollHeight ?? 0));
     root?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
   });
 </script>
@@ -25,7 +25,7 @@
 {/snippet}
 
 <div bind:this={root} class="properties-window">
-  <Properties {paths} {recent} {bar} active={() => true} onescape={() => close(winId)} onempty={() => close(winId)} />
+  <Properties {winId} {paths} {recent} {bar} active={() => true} onescape={() => close(winId)} onempty={() => close(winId)} />
 </div>
 
 <style>

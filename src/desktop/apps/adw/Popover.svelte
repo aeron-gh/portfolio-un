@@ -61,7 +61,11 @@
       onclose();
     };
     addEventListener('pointerdown', away, true);
+    // gdk_popup_present on each new size: a submenu that grows it is placed (and flipped) again.
+    const resized = new ResizeObserver(place);
+    resized.observe(box!);
     return () => {
+      resized.disconnect();
       layer.close();
       removeEventListener('pointerdown', away, true);
       // gtk_popover_unmap: the keyboard goes back to where it was, unless something has taken it since.

@@ -21,6 +21,8 @@ export type FsNode = {
   /** For items in the Trash: the path they came from, and when they went. */
   origin?: string;
   trashed?: string;
+  /** metadata::custom-icon: an image's path, relative when the image is inside this folder. */
+  icon?: string;
   children?: Record<string, FsNode>;
 };
 
@@ -102,6 +104,7 @@ export class Vfs {
   private root: FsNode;
   private changes: Overlay = {};
   private listeners = new Set<{ path: string; fn: (changed: string) => void }>();
+  private moveListeners = new Set<(from: string, to: string) => void>();
 
   constructor(
     private seed: FsNode,
@@ -171,6 +174,15 @@ export class Vfs {
     this.record(p, node);
   }
 
+  /** Set or clear a custom icon: metadata, so no write access is needed and the times stay. */
+  setIcon(path: string, icon: string | null): void {
+    const p = resolvePath(path);
+    const node = this.walk(p);
+    if (!node) throw new FsError('ENOENT', p);
+    const { icon: _old, ...rest } = structuredClone(node);
+    this.recordTree(p, icon ? { ...rest, icon } : rest); // a folder's whole tree, or a reload loses what it holds
+  }
+
   mkdir(path: string): void {
     const p = resolvePath(path);
     const parent = this.writableDir(dirname(p));
@@ -179,6 +191,12 @@ export class Vfs {
   }
 
   move(from: string, to: string): void {
+    const [src, dst] = this.relocate(from, to);
+    for (const fn of this.moveListeners) fn(src, dst);
+  }
+
+  /** Move without telling onMove: what goes to the Trash is gone, not moved. Returns where it went. */
+  private relocate(from: string, to: string): [string, string] {
     const src = resolvePath(from);
     let dst = resolvePath(to);
     const node = this.walk(src);
@@ -194,6 +212,7 @@ export class Vfs {
     moved.name = basename(dst);
     this.record(src, null);
     this.recordTree(dst, moved);
+    return [src, dst];
   }
 
   /** Copy a file or a whole folder; the copy is the visitor's own (never read-only), with the original's times. */
@@ -209,7 +228,7 @@ export class Vfs {
     if (this.walk(dst)) throw new FsError('EEXIST', dst);
     this.writableDir(dirname(dst));
     const own = (n: FsNode): FsNode => {
-      const { readonly: _r, origin: _o, trashed: _t, children, ...rest } = n;
+      const { readonly: _r, origin: _o, trashed: _t, icon: _i, children, ...rest } = n;
       return children ? { ...rest, children: Object.fromEntries(Object.entries(children).map(([k, c]) => [k, own(c)])) } : rest;
     };
     this.recordTree(dst, { ...own(structuredClone(node)), name: basename(dst) });
@@ -226,7 +245,7 @@ export class Vfs {
     let name = node.name;
     for (let i = 2; this.walk(join(TRASH, name)); i++) name = `${stem} (${i})${ext}`;
     const dst = join(TRASH, name);
-    this.move(p, dst);
+    this.relocate(p, dst);
     const trashed = this.walk(dst)!;
     this.record(dst, { ...trashed, origin: p, trashed: this.now(), children: trashed.children });
     return dst;
@@ -253,6 +272,15 @@ export class Vfs {
   }
 
   // ---- change tracking -----------------------------------------------------
+
+  /** Call `fn(from, to)` when a file or folder is moved or renamed, as NautilusFile follows it (nautilus-file-changes-queue
+   *  "moved"). Not for the Trash: what is trashed is gone. Returns a function that stops listening. */
+  onMove(fn: (from: string, to: string) => void): () => void {
+    this.moveListeners.add(fn);
+    return () => {
+      this.moveListeners.delete(fn);
+    };
+  }
 
   /** Call `fn(changedPath)` when `path` or anything inside it changes. Returns a function that stops watching. */
   watch(path: string, fn: (changed: string) => void): () => void {

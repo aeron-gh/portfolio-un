@@ -111,7 +111,10 @@ describe('one folder', () => {
     expect(f.accessed).toBeNull();
   });
   test('your own folder: create and delete files', () => expect(f.permissions?.summary).toBe('Create and Delete Files'));
-  test('the pencil to set a custom icon', () => expect(f.customIcon).toBe(true));
+  test('a button to set a custom icon, and none to remove one it does not have', () => {
+    expect(f.selectIcon).toBe(true);
+    expect(f.resetIcon).toBe(false);
+  });
   test('an empty folder; one with a folder you may not open', () => {
     expect(describeItems(at(`${HOME}/Empty`), ctx).contents?.text).toBe('Empty folder');
     expect(describeItems(at(`${HOME}/Mixed`), ctx).contents?.text).toBe('2 items, totalling 6.1 kB\n(some contents unreadable)');
@@ -141,8 +144,26 @@ describe('the computer itself: /', () => {
     expect(f.contents).toBeNull();
     expect(f.free).toBeNull();
     expect(f.parent).toBeNull();
-    expect(f.customIcon).toBe(false);
+    expect(f.selectIcon || f.resetIcon).toBe(false);
     expect(f.volume).toEqual({ total: '68.7 GB', used: '11.7 GB', free: '57.0 GB', fraction: (DISK_SIZE - 57_000_000_000) / DISK_SIZE });
+  });
+});
+
+describe('a custom icon (update_image_widget)', () => {
+  const withIcon = (path: string): Subject[] => [{ path, node: { ...vfs.stat(path)!, icon: '/home/ubuntu/Pictures/p.png' } }];
+  test('a folder that has one can change it or remove it', () => {
+    const f = describeItems(withIcon(docs), ctx);
+    expect([f.selectIcon, f.resetIcon]).toEqual([true, true]);
+  });
+  test('a file only removes one it has', () => {
+    expect([describeItems(withIcon(`${docs}/a.txt`), ctx)].map((f) => [f.selectIcon, f.resetIcon])).toEqual([[false, true]]);
+    expect(describeItems(at(`${docs}/a.txt`), ctx).resetIcon).toBe(false);
+  });
+  test('neither for several items, or in the Trash', () => {
+    const two = describeItems([...withIcon(docs), ...at(`${HOME}/Empty`)], ctx);
+    expect(two.selectIcon || two.resetIcon).toBe(false);
+    const trashed = describeItems(withIcon(`${TRASH}/old.txt`), ctx);
+    expect(trashed.selectIcon || trashed.resetIcon).toBe(false);
   });
 });
 

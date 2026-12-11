@@ -116,3 +116,67 @@ test('desktop icons now start right of the dock', async ({ page }) => {
     expect(b.x).toBeGreaterThanOrEqual(66);
   }
 });
+
+const trash = (page: Page) => page.locator('.dock .tile[data-app="trash"]');
+const filesWin = (page: Page) => page.locator('.window[data-app="files"]');
+
+test('the Trash opens in Files, and that window belongs to the Trash icon until it leaves the Trash', async ({ page }) => {
+  await session(page, false);
+  await trash(page).click({ button: 'right' });
+  const menu = page.getByRole('menu', { name: 'Trash' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['New Window']); // empty: no Empty Trash; a location: no Pin
+  await page.keyboard.press('Escape');
+  await trash(page).click();
+  await expect(filesWin(page)).toHaveAttribute('aria-label', 'Trash');
+  await expect(trash(page).locator('.dots i')).toHaveCount(1);
+  await expect(tile(page, 'files').locator('.dots i')).toHaveCount(0);
+  await trash(page).click(); // focused with one window: stays as it is
+  await expect(filesWin(page)).toHaveCount(1);
+  await filesWin(page).getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Home', exact: true }).click();
+  await expect(tile(page, 'files').locator('.dots i')).toHaveCount(1);
+  await expect(trash(page).locator('.dots i')).toHaveCount(0);
+});
+
+test('the Trash icon fills a second after the last change', async ({ page }) => {
+  await session(page, false);
+  await launch(page, 'files');
+  await filesWin(page).getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'Templates', exact: true }).click();
+  // Measured in the page from the key press, so a slow machine cannot blur the second it waits (UPDATE_TRASH_DELAY).
+  await page.evaluate(() => {
+    let pressed = 0;
+    addEventListener('keydown', (e) => (e as KeyboardEvent).key === 'Delete' && (pressed = performance.now()), { capture: true });
+    const img = document.querySelector('.dock .tile[data-app="trash"] img')!;
+    Object.assign(window, {
+      filled: new Promise<number>((done) => new MutationObserver(() => done(performance.now() - pressed)).observe(img, { attributeFilter: ['src'] })),
+    });
+  });
+  await page.keyboard.press('Delete');
+  expect(await page.evaluate(() => (window as unknown as { filled: Promise<number> }).filled)).toBeGreaterThanOrEqual(990);
+  await expect(trash(page).locator('img')).toHaveAttribute('src', /user-trash-full/);
+});
+
+test('Empty Trash from the dock asks in a window of its own', async ({ page }) => {
+  await session(page, false);
+  await launch(page, 'files');
+  await filesWin(page).getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'Templates', exact: true }).click();
+  await page.keyboard.press('Delete');
+  await expect(trash(page).locator('img')).toHaveAttribute('src', /user-trash-full/);
+  const ask = async () => {
+    await trash(page).click({ button: 'right' });
+    await page.getByRole('menu', { name: 'Trash' }).getByRole('menuitem', { name: 'Empty Trash' }).click();
+  };
+  const alertWin = page.locator('.window.alert[data-app="files"]');
+  await ask();
+  await expect(alertWin.getByRole('alertdialog', { name: 'Empty Trash?' })).toBeVisible();
+  expect((await alertWin.boundingBox())!.width).toBeGreaterThanOrEqual(300);
+  expect((await alertWin.getByRole('button', { name: 'Empty Trash' }).boundingBox())!.height).toBe(44); // labels never wrap
+  await expect(alertWin.locator('.dimming')).toHaveCount(0);
+  await expect(alertWin.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(alertWin).toHaveCount(0);
+  await expect(trash(page).locator('img')).toHaveAttribute('src', /user-trash-full/);
+  await ask();
+  await alertWin.getByRole('button', { name: 'Empty Trash' }).click();
+  await expect(alertWin).toHaveCount(0);
+  await expect(trash(page).locator('img')).not.toHaveAttribute('src', /user-trash-full/);
+});

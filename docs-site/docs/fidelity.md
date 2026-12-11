@@ -98,7 +98,8 @@ Then look at every changed image before you commit it.
 | Who owns what in Properties: files 644, folders 755, Home 750; the system belongs to root | The desktop keeps no real permissions; these are Ubuntu's usual values |
 | The disk in Properties is 64 GiB, with 11 GB used by Ubuntu | There is no real disk; the values are chosen for this desktop |
 | Properties of the Trash folder itself is not offered | What Nautilus shows for `trash:///` is not confirmed |
-| **Set Custom Icon** in Properties is greyed out | It needs the file chooser, which comes next |
 | When two search engines find the same file, the order of who answers first is fixed | In Ubuntu it depends on which engine is quicker that time |
 | Dragging stays inside the page, and files from your own computer cannot be dropped in | The desktop has no access to your files, and the drag looks like GNOME's whatever the system |
 | Ctrl over the Trash still trashes | What the real Trash does with a copy dropped on it is not confirmed |
+| The **Encoding** choice in Open and Save As changes nothing: every file is UTF-8 | The file system keeps text, not bytes |
+| Text Editor shows `[Read-Only]` for a file the visitor can't write | Text Editor asks if the whole disk is read-only. Here only some folders are, so the file's own permission stands in |

@@ -198,7 +198,7 @@ test('the main menu: theme picker, zoom, the real items with their shortcuts, un
     /^Find\/Replace…Ctrl\+F$/, /^Print…Ctrl\+P$/, /^FullscreenF11$/,
     /^PreferencesCtrl\+,$/, /^Keyboard Shortcuts$/, /^About Text Editor$/,
   ]);
-  for (const name of ['Save As…', 'Print…', 'Fullscreen', 'Preferences', 'Keyboard Shortcuts', 'Discard Changes…']) {
+  for (const name of ['Print…', 'Fullscreen', 'Preferences', 'Keyboard Shortcuts', 'Discard Changes…']) {
     await expect(menu.getByRole('menuitem', { name })).toBeDisabled();
   }
   await page.keyboard.press('Escape');
@@ -334,7 +334,6 @@ test('closing a file puts it in the list; Remove takes it out; an empty list say
   await win.getByRole('button', { name: 'Open', exact: true }).click();
   const popover = page.getByRole('dialog', { name: 'Recently Used Documents' });
   await expect(popover.getByRole('option')).toHaveText([/^README\.md~\/Desktop\s*$/]);
-  await expect(popover.getByRole('button', { name: 'Open New Document' })).toBeDisabled(); // the file chooser comes with Files
   await popover.getByRole('option').getByRole('button', { name: 'Remove' }).click();
   await expect(popover).toContainText('No Recent Documents');
   await page.keyboard.press('Escape');
@@ -477,4 +476,106 @@ test('right-clicking a tab: move it, move it to a new window, close the others',
   await first.getByRole('tab').first().click({ button: 'right' });
   await page.getByRole('menu', { name: 'Tab' }).getByRole('menuitem', { name: 'Close Other Tabs' }).click();
   await expect(first.getByRole('tab')).toHaveCount(0); // one tab left: the bar hides
+});
+
+test('Ctrl+O asks Files for text files, from the visible document\'s folder, and opens each in a tab', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await page.keyboard.press('Control+o');
+  // gtk_file_dialog_open_multiple_text_files: an attached chooser, Text Files first, and the Encoding choice.
+  const chooser = page.getByRole('dialog', { name: 'Pick Files' });
+  await expect(chooser).toHaveClass(/attached/);
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Desktop']);
+  await expect(chooser.getByTitle('Visible Files Filter')).toHaveText('Text Files');
+  await chooser.getByRole('button', { name: 'Show Options' }).click();
+  await page.getByRole('menuitem', { name: 'Encoding' }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Automatically Detected' })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Documents' }).click();
+  const content = chooser.getByRole('listbox', { name: 'Content' });
+  await content.getByRole('option', { name: 'about.md', exact: true }).click();
+  await content.getByRole('option', { name: 'skills.md', exact: true }).click({ modifiers: ['Control'] });
+  await chooser.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(chooser).toHaveCount(0);
+  await expect(editor(page).getByRole('tab')).toHaveText(['README.md', 'about.md', 'skills.md']);
+  await expect(editor(page).getByRole('textbox', { name: 'skills.md' })).toBeVisible();
+});
+
+test('the Open popover\'s Open New Document button closes the popover and opens the chooser', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await editor(page).getByRole('button', { name: 'Open', exact: true }).click();
+  const popover = page.getByRole('dialog', { name: 'Recently Used Documents' });
+  await popover.getByRole('button', { name: 'Open New Document' }).click();
+  await expect(popover).toHaveCount(0); // gtk_menu_button_popdown first
+  await expect(page.getByRole('dialog', { name: 'Pick Files' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Pick Files' })).toHaveCount(0);
+  await expect(editor(page).getByRole('tab')).toHaveCount(0); // nothing chosen, nothing opened
+});
+
+const readFile = (page: Page, path: string) => page.evaluate((p) => (window as unknown as { ubuntu: { read: (p: string) => string } }).ubuntu.read(p), path);
+
+test('Save As asks Files where, from the document\'s folder and name, and writes the line ending chosen', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const before = await readFile(page, README);
+  await editor(page).getByRole('button', { name: 'Main Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Save As…' }).click();
+  // gtk_file_dialog_save_text_file: "Save a File", with Encoding and Line Ending choices.
+  const chooser = page.getByRole('dialog', { name: 'Save a File' });
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Desktop']);
+  const entry = chooser.getByRole('textbox', { name: 'File Name' });
+  await expect(entry).toHaveValue('README.md');
+  await page.keyboard.type('notes');
+  await chooser.getByRole('button', { name: 'Show Options' }).click();
+  await page.getByRole('menuitem', { name: 'Line Ending' }).click();
+  await page.getByRole('menuitemradio', { name: 'Windows' }).click();
+  await chooser.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(chooser).toHaveCount(0);
+  await expect(editor(page).locator('.headerbar .title')).toHaveText('notes.md');
+  await expect(editor(page).locator('.headerbar .subtitle')).toHaveText('~/Desktop');
+  expect(await readFile(page, '/home/ubuntu/Desktop/notes.md')).toBe(before.replaceAll('\n', '\r\n'));
+  expect(await readFile(page, README)).toBe(before); // Save As leaves the old file as it was
+});
+
+test('Save on a draft is Save As, and the next one starts where the last save went', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await page.keyboard.press('Control+t');
+  await page.keyboard.type('Shopping list');
+  await page.keyboard.press('Control+s');
+  const chooser = page.getByRole('dialog', { name: 'Save a File' });
+  await expect(chooser.getByRole('textbox', { name: 'File Name' })).toHaveValue('Shopping list.txt');
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home']);
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Documents' }).click();
+  await chooser.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor(page).locator('.headerbar .title')).toHaveText('Shopping list.txt');
+  expect(await readFile(page, '/home/ubuntu/Documents/Shopping list.txt')).toBe('Shopping list');
+  await page.keyboard.press('Control+t');
+  await page.keyboard.press('Shift+Control+s');
+  // last-save-directory: a draft's Save As starts in the folder saved to last.
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Documents']);
+});
+
+test('a save that fails says why, in GIO\'s words, and the document keeps its file', async ({ page }) => {
+  await session(page);
+  await page.evaluate(() => (window as unknown as { ubuntu: { launch: (a: string, args: unknown) => Promise<string> } }).ubuntu.launch('text-editor', { path: '/etc/hostname' }));
+  await expect(editor(page).getByRole('textbox')).toBeFocused();
+  await page.keyboard.type('x');
+  await page.keyboard.press('Control+s');
+  // editor_page_save_cb: AdwAlertDialog "Failed to save document", the GError message, one Close button.
+  const alert = page.getByRole('alertdialog', { name: 'Failed to save document' });
+  await expect(alert).toHaveAccessibleDescription('Error opening file “/etc/hostname”: Permission denied');
+  await alert.getByRole('button', { name: 'Close' }).click();
+  await expect(alert).toHaveCount(0);
+  // Save As starts in /etc too, and a new file there cannot be made either.
+  await page.keyboard.press('Shift+Control+s');
+  const chooser = page.getByRole('dialog', { name: 'Save a File' });
+  await expect(chooser.getByRole('textbox', { name: 'File Name' })).toHaveValue('hostname.txt');
+  await chooser.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(alert).toHaveAccessibleDescription('Error opening file “/etc/hostname.txt”: Permission denied');
+  await alert.getByRole('button', { name: 'Close' }).click();
+  await expect(editor(page).locator('.headerbar .subtitle')).toHaveText('/etc');
+  expect(await readFile(page, '/etc/hostname')).toBe('aeron\n');
 });

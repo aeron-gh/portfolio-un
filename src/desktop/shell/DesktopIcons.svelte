@@ -7,7 +7,7 @@
   import { arrangeOrder, loadArrange, saveArrange, type Arrange, type SortOrder } from './desktop-arrange';
   import type { GtkItem } from './desktop-menu';
   import { openPath } from '../apps/opener';
-  import { iconFor, noAppDialog } from './file-icons';
+  import { iconFor, imageUrl, noAppDialog } from './file-icons';
   import { clipboard } from './clipboard.svelte';
   import { fs, fsState } from '../fs/fs.svelte';
   import { basename, HOME, type FsNode } from '../fs/vfs';
@@ -17,6 +17,11 @@
 
   const KEY = 'ubuntu.desktop-icons.v1';
   const DESKTOP = `${HOME}/Desktop`;
+  /** DING _updateIcon reads it as a URI: only a full path to an image that is there counts. */
+  const customIcon = (node: FsNode) => {
+    void fsState.version;
+    return node.icon?.startsWith('/') ? imageUrl(fs().stat(node.icon)) : null;
+  };
   const store = safeStorage();
 
   type Item = { path: string; label: string; node: FsNode };
@@ -307,7 +312,7 @@
           }
         }}
       >
-        <img src={icon(iconFor(item.path, item.node))} alt="" width="64" height="64" draggable="false" />
+        <img src={customIcon(item.node) ?? icon(iconFor(item.path, item.node))} alt="" width="64" height="64" draggable="false" />
         <span>{item.label}</span>
       </div>
     {/if}
@@ -341,6 +346,7 @@
   }
   .desktop-icon:hover { background: var(--icon-hover); }
   .desktop-icon[aria-selected='true'] { background: var(--icon-select); box-shadow: 0 0 0 1px var(--icon-ring); }
+  .desktop-icon img { object-fit: contain; } /* a custom icon's image, scaled to fit */
   .desktop-icon.cut img { opacity: .5; }
   .desktop-icon.dragging { opacity: .8; z-index: 2; }
   .desktop-icon span { max-width: 88px; padding: 0 2px; overflow-wrap: anywhere; line-height: 1.25; }

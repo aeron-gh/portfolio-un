@@ -118,6 +118,23 @@ describe('writing', () => {
     expect(() => fs.copy('/root', '~/Desktop')).toThrow('EACCES');
   });
 
+  test('a custom icon is metadata: kept through a reload and a move, not by a copy, and no change to the folder', () => {
+    const a = new Vfs(seed(), {}, now);
+    a.setIcon('~/Projects', 'logo.png');
+    const b = new Vfs(seed(), a.overlay(), now);
+    expect(b.stat('~/Projects')?.icon).toBe('logo.png');
+    expect(b.read('~/Projects/partlore/README.md')).toBe('pins'); // what the folder holds stays
+    expect(b.stat('~/Projects')?.mtime).toBe(T);
+    b.move('~/Projects', '~/Desktop');
+    expect(b.stat('~/Desktop/Projects')?.icon).toBe('logo.png');
+    b.copy('~/Desktop/Projects', '~/Documents');
+    expect(b.stat('~/Documents/Projects')?.icon).toBeUndefined(); // G_FILE_COPY_ALL_METADATA only for a move
+    b.setIcon('~/Desktop/Projects', null);
+    expect(b.stat('~/Desktop/Projects')).not.toHaveProperty('icon');
+    b.setIcon('/etc', '/usr/x.png'); // gvfs keeps metadata for what you cannot write, too
+    expect(b.stat('/etc')?.icon).toBe('/usr/x.png');
+  });
+
   test('trash and restore remember where things came from', () => {
     const fs = new Vfs(seed(), {}, now);
     const t1 = fs.trash('~/Desktop/README.md');
@@ -145,6 +162,25 @@ describe('writing', () => {
     expect(docs).toEqual([`${HOME}/Documents/b.txt`]);
     fs.reset();
     expect(docs.at(-1)).toBe('/');
+  });
+});
+
+describe('following moves', () => {
+  test('a move or rename says where it went, into a folder too; the Trash does not (what is trashed is gone)', () => {
+    const fs = new Vfs(seed(), {}, now);
+    const moves: string[][] = [];
+    const stop = fs.onMove((from, to) => moves.push([from, to]));
+    fs.move(`${HOME}/Documents/about.md`, `${HOME}/Documents/me.md`);
+    fs.move(`${HOME}/Documents/me.md`, `${HOME}/Desktop`);
+    const inTrash = fs.trash(`${HOME}/Desktop/me.md`);
+    fs.restore(inTrash);
+    stop();
+    fs.move(`${HOME}/Desktop/me.md`, `${HOME}/me.md`);
+    expect(moves).toEqual([
+      [`${HOME}/Documents/about.md`, `${HOME}/Documents/me.md`],
+      [`${HOME}/Documents/me.md`, `${HOME}/Desktop/me.md`],
+      [`${TRASH}/me.md`, `${HOME}/Desktop/me.md`],
+    ]);
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from '../../src/desktop/apps/text-editor/document';
+import { asEdited, asWritten, detectNewline, draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from '../../src/desktop/apps/text-editor/document';
 
-const doc = (over: Partial<Doc> = {}): Doc => ({ id: 'd1', path: null, text: '', saved: '', readonly: false, ...over });
+const doc = (over: Partial<Doc> = {}): Doc => ({ id: 'd1', path: null, text: '', saved: '', readonly: false, newline: '\n', ...over });
 
 describe('draft titles (editor_document_dup_title)', () => {
   test('an empty draft has no title of its own', () => {
@@ -62,5 +62,28 @@ describe('titles and subtitles', () => {
     expect(suggestedName(doc())).toBe('New Document.txt');
     expect(suggestedName(doc({ text: 'Shopping list' }))).toBe('Shopping list.txt');
     expect(suggestedName(doc({ text: 'notes.txt' }))).toBe('notes txt.txt');
+  });
+
+  test('a file is saved as its own name, with the suffix its language suggests', () => {
+    expect(suggestedName(doc({ path: '/home/ubuntu/Desktop/README.md' }))).toBe('README.md'); // markdown.lang: .md
+    expect(suggestedName(doc({ path: '/home/ubuntu/notes.txt' }))).toBe('notes.txt');
+    expect(suggestedName(doc({ path: '/home/ubuntu/Makefile' }))).toBe('Makefile.txt'); // no language known here
+    expect(suggestedName(doc({ path: '/home/ubuntu/README.md', readonly: true }))).toBe('README.md'); // not its tab title
+  });
+});
+
+describe('line endings (GtkSourceFile newline-type)', () => {
+  test('the first line decides; a text with no line end is Linux\'s', () => {
+    expect(detectNewline('a\r\nb\nc')).toBe('\r\n');
+    expect(detectNewline('a\rb\r\n')).toBe('\r');
+    expect(detectNewline('a\nb\r\n')).toBe('\n');
+    expect(detectNewline('one line')).toBe('\n');
+  });
+
+  test('edited with \\n only, and written back with the document\'s own ending', () => {
+    expect(asEdited('a\r\nb\rc\nd')).toBe('a\nb\nc\nd');
+    expect(asWritten(doc({ text: 'a\nb\n', newline: '\r\n' }))).toBe('a\r\nb\r\n');
+    expect(asWritten(doc({ text: 'a\nb', newline: '\r' }))).toBe('a\rb');
+    expect(asWritten(doc({ text: 'a\nb' }))).toBe('a\nb');
   });
 });

@@ -39,6 +39,14 @@ shares its window and its drag handler, and the header bar picks them up.
 
 If that app is not built yet, the caller shows GNOME's "no app" dialog.
 
+## Picking a file
+
+An app asks for a file the way a GTK app does through the portal: `choose(winId, request)` in
+`shell/file-chooser.ts`. Files opens as a file chooser attached to that window, and the promise gives back the chosen
+paths and choices, or `null` if the chooser was closed. The request says what to pick (a file, files, a folder or a
+name to save as), and may set a title, a button label, a folder to start in, filters and choices.
+`apps/text-choices.ts` has the **Encoding** and **Line Ending** choices and Text Editor's filters.
+
 ## The kit
 
 | Component | libadwaita / GTK original | Notes |

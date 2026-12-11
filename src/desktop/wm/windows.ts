@@ -26,6 +26,12 @@ export type Win = {
   minW: number;
   minH: number;
   args?: unknown;
+  /** An AdwAlertDialog shown as a window of its own (window.dialog-window.alert): not resizable, so Mutter offers no
+   *  maximise or tiling either. */
+  alert?: boolean;
+  /** A modal dialog attached to this window (Ubuntu turns on attach-modal-dialogs). Mutter keeps it centred on that
+   *  window and moves, hides and closes it with it; the dock and Alt+Tab count only that window. */
+  parent?: string;
 };
 
 export type Wm = { wins: Win[]; focused: string | null; z: number; seq: number; workspace: number; area: Rect };
@@ -54,7 +60,10 @@ function refocus(wm: Wm): void {
   wm.focused = topmost(wm)?.id ?? null;
 }
 
-export function openWin(wm: Wm, app: AppId, size: { w: number; h: number; minW: number; minH: number }, title: string, args?: unknown): string {
+export function openWin(
+  wm: Wm, app: AppId, size: { w: number; h: number; minW: number; minH: number }, title: string, args?: unknown,
+  opts: { alert?: boolean; parent?: string } = {},
+): string {
   const a = wm.area;
   const w = Math.min(size.w, a.w);
   const h = Math.min(size.h, a.h);
@@ -67,37 +76,80 @@ export function openWin(wm: Wm, app: AppId, size: { w: number; h: number; minW: 
     y += CASCADE;
   }
   const id = `w${++wm.seq}`;
+  const parent = opts.parent ? find(wm, opts.parent) : undefined;
   wm.wins.push({
-    id, app, title, rect: { x, y, w, h }, state: 'normal', minimized: false, restore: null,
+    // shell-window-tracker: a dialog belongs to its window's app
+    id, app: parent?.app ?? app, title, rect: { x, y, w, h }, state: 'normal', minimized: false, restore: null,
     workspace: wm.workspace, z: ++wm.z, minW: size.minW, minH: size.minH, args,
+    ...(opts.alert && { alert: true }), ...(parent && { parent: parent.id }),
   });
   wm.focused = id;
+  if (parent) {
+    settle(wm, parent);
+    focusWin(wm, parent.id);
+  }
   return id;
 }
 
+/** get_first_freefloating_window: the window an attached dialog belongs to, all the way up (a window is its own). */
+export function rootOf(wm: Wm, win: Win): Win {
+  const parent = win.parent ? find(wm, win.parent) : undefined;
+  return parent ? rootOf(wm, parent) : win;
+}
+
+const dialogsOf = (wm: Wm, id: string) => wm.wins.filter((w) => w.parent === id);
+
+/** constrain_modal_dialog: a window's attached dialogs sit centred on it (Mutter's integer halves), kept on screen,
+ *  on its workspace. Run after anything that changes a window's frame. */
+function settle(wm: Wm, win: Win): void {
+  const a = wm.area;
+  const p = win.rect;
+  for (const d of dialogsOf(wm, win.id)) {
+    d.rect.x = clamp(p.x + Math.trunc(p.w / 2) - Math.trunc(d.rect.w / 2), a.x, a.x + a.w - d.rect.w);
+    d.rect.y = clamp(p.y + Math.trunc(p.h / 2) - Math.trunc(d.rect.h / 2), a.y, a.y + a.h - d.rect.h);
+    d.workspace = win.workspace;
+    settle(wm, d);
+  }
+}
+
+/** Raises the window and, above it, its attached dialogs. Focus lands on the last dialog (get_modal_transient). */
 export function focusWin(wm: Wm, id: string): void {
-  const win = find(wm, id);
-  if (!win) return;
-  win.minimized = false;
-  win.z = ++wm.z;
-  wm.focused = id;
+  const found = find(wm, id);
+  if (!found) return;
+  const win = rootOf(wm, found);
+  const raise = (w: Win) => {
+    w.minimized = false;
+    w.z = ++wm.z;
+    wm.focused = w.id;
+    for (const d of dialogsOf(wm, w.id).sort((a, b) => a.z - b.z)) raise(d);
+  };
+  raise(win);
   if (win.workspace !== wm.workspace) {
     wm.workspace = win.workspace;
     normalizeWorkspaces(wm);
   }
 }
 
-export function closeWin(wm: Wm, id: string): void {
-  wm.wins = wm.wins.filter((w) => w.id !== id);
-  if (wm.focused === id || !find(wm, wm.focused ?? '')) refocus(wm);
+/** Closes the window and its attached dialogs (Mutter unmanages them with it). Returns every id that went. */
+export function closeWin(wm: Wm, id: string): string[] {
+  const gone = [id];
+  for (let i = 0; i < gone.length; i++) gone.push(...dialogsOf(wm, gone[i]).map((d) => d.id));
+  wm.wins = wm.wins.filter((w) => !gone.includes(w.id));
+  if (!find(wm, wm.focused ?? '')) refocus(wm);
   normalizeWorkspaces(wm);
+  return gone;
 }
 
+/** A dialog can't be minimised itself (Mutter: only normal windows can); it hides with its window. */
 export function minimizeWin(wm: Wm, id: string): void {
   const win = find(wm, id);
-  if (!win || win.minimized) return;
-  win.minimized = true;
-  if (wm.focused === id) refocus(wm);
+  if (!win || win.minimized || win.parent) return;
+  const hide = (w: Win) => {
+    w.minimized = true;
+    for (const d of dialogsOf(wm, w.id)) hide(d);
+  };
+  hide(win);
+  if (find(wm, wm.focused ?? '')?.minimized) refocus(wm);
 }
 
 export function tileRect(area: Rect, tile: Tile): Rect {
@@ -116,7 +168,7 @@ function rememberNormal(win: Win): void {
 
 export function toggleMaximize(wm: Wm, id: string): void {
   const win = find(wm, id);
-  if (!win) return;
+  if (!win || win.alert || win.parent) return;
   if (win.state === 'maximized') {
     unmaximizeWin(wm, id);
     return;
@@ -124,12 +176,13 @@ export function toggleMaximize(wm: Wm, id: string): void {
   rememberNormal(win);
   win.state = 'maximized';
   win.rect = { ...wm.area };
+  settle(wm, win);
   focusWin(wm, id);
 }
 
 export function tileWin(wm: Wm, id: string, tile: Tile): void {
   const win = find(wm, id);
-  if (!win) return;
+  if (!win || win.alert || win.parent) return;
   if (win.state === `tiled-${tile}`) {
     unmaximizeWin(wm, id);
     return;
@@ -137,6 +190,7 @@ export function tileWin(wm: Wm, id: string, tile: Tile): void {
   rememberNormal(win);
   win.state = `tiled-${tile}`;
   win.rect = tileRect(wm.area, tile);
+  settle(wm, win);
   focusWin(wm, id);
 }
 
@@ -150,21 +204,29 @@ export function unmaximizeWin(wm: Wm, id: string): void {
   moveWin(wm, id, win.rect.x, win.rect.y);
 }
 
-/** A window just opened takes the height its content wants, and is centred again as openWin would place it. */
-export function fitWin(wm: Wm, id: string, h: number): void {
+/** A window just opened takes the size its content wants (the height, and the width if given), and is centred again
+ *  as openWin would place it. */
+export function fitWin(wm: Wm, id: string, h: number, w?: number): void {
   const win = find(wm, id);
   if (!win) return;
   const a = wm.area;
   win.rect.h = Math.min(Math.max(Math.round(h), win.minH), a.h);
   win.rect.y = Math.round(a.y + (a.h - win.rect.h) / 2);
+  if (w !== undefined) {
+    win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
+    win.rect.x = Math.round(a.x + (a.w - win.rect.w) / 2);
+  }
+  settle(wm, rootOf(wm, win)); // a dialog is centred on its window, not on the screen
 }
 
+/** An attached dialog never moves alone: a drag on it grabs its window (Window.svelte uses rootOf). */
 export function moveWin(wm: Wm, id: string, x: number, y: number): void {
   const win = find(wm, id);
-  if (!win || win.state !== 'normal') return;
+  if (!win || win.state !== 'normal' || win.parent) return;
   const a = wm.area;
   win.rect.x = Math.round(clamp(x, a.x - win.rect.w + HEADER_KEEP, a.x + a.w - HEADER_KEEP));
   win.rect.y = Math.round(clamp(y, a.y, a.y + a.h - HEADER_KEEP));
+  settle(wm, win);
 }
 
 /** The frame after dragging one edge by (dx, dy), respecting the minimum size and the top of the work area. */
@@ -188,6 +250,7 @@ export function setRect(wm: Wm, id: string, rect: Rect): void {
   const win = find(wm, id);
   if (!win || win.state !== 'normal') return;
   win.rect = { ...rect };
+  settle(wm, rootOf(wm, win)); // a dialog resized from one side stays centred on its window
 }
 
 /** Dragging a maximised or tiled window: give back its normal size, keeping the pointer at the same spot across the header. */
@@ -199,6 +262,7 @@ export function grabFromMaximized(wm: Wm, id: string, px: number): void {
   win.rect = { x: Math.round(px - back.w * ratio), y: win.rect.y, w: back.w, h: back.h };
   win.state = 'normal';
   win.restore = null;
+  settle(wm, win);
 }
 
 /** The browser size changed: re-fit maximised and tiled windows, pull normal ones back inside. */
@@ -218,6 +282,7 @@ export function setArea(wm: Wm, area: Rect): void {
       moveWin(wm, win.id, win.rect.x, win.rect.y);
     }
   }
+  for (const win of wm.wins) if (!win.parent) settle(wm, win);
 }
 
 export function appWindows(wm: Wm, app: AppId): Win[] {
@@ -251,10 +316,14 @@ export function switchWorkspace(wm: Wm, n: number): void {
   refocus(wm);
 }
 
+/** A window takes its attached dialogs along (a dialog sent alone takes its window). */
 export function moveToWorkspace(wm: Wm, id: string, n: number): void {
-  const win = find(wm, id);
-  if (!win) return;
+  const found = find(wm, id);
+  if (!found) return;
+  const win = rootOf(wm, found);
   win.workspace = clamp(Math.round(n), 0, workspaceCount(wm) - 1);
+  settle(wm, win);
   normalizeWorkspaces(wm);
-  if (win.workspace !== wm.workspace && wm.focused === id) refocus(wm);
+  const focused = find(wm, wm.focused ?? '');
+  if (focused && focused.workspace !== wm.workspace) refocus(wm);
 }

@@ -3,14 +3,16 @@
   import { fs, fsState } from '../../fs/fs.svelte';
   import { freeSpace } from '../../fs/disk';
   import { dirname } from '../../fs/vfs';
-  import { iconFor } from '../../shell/file-icons';
+  import { customIconValue, iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
   import { settings } from '../../system/settings.svelte';
   import { launch } from '../../wm/wm.svelte';
   import back from '../adw/assets/go-previous-symbolic.svg?url';
   import '../adw/adw.css';
+  import { followMove } from './bookmarks';
   import { stackLayout } from './drop';
-  import { fileIcon, sym } from './icons';
+  import Toast from '../adw/Toast.svelte';
+  import { customIcon, fileIcon, sym } from './icons';
   import { setStarred } from './operations';
   import { describeItems, type Subject } from './properties';
   import { canHoldStars, prefs, starredList } from './session.svelte';
@@ -19,7 +21,9 @@
   // AdwNavigationView has the main page and Set Custom Permissions; Esc or Alt+Left goes back, Esc on the main page is
   // the container's. What it says comes from properties.ts, read again whenever the files change. `bar` draws the
   // header around the page's own start and title.
-  let { paths, recent, bar, active, onescape, onempty }: {
+  let { winId, paths, recent, bar, active, onescape, onempty }: {
+    /** The window it is in, which the icon chooser is attached to. */
+    winId: string;
     paths: string[];
     /** Opened from Recent. */
     recent: boolean;
@@ -31,9 +35,14 @@
     onempty: () => void;
   } = $props();
 
+  // Nautilus holds NautilusFiles, which follow their file when it is renamed or moved (file_moved in the changes
+  // queue); a trashed or deleted one is gone. So the paths follow every move, and those that went drop out below.
+  let here = $derived(paths);
+  $effect(() => fs().onMove((from, to) => (here = here.map((p) => followMove(p, from, to)))));
+
   const items = $derived.by((): Subject[] => {
     void fsState.version;
-    return paths.flatMap((path) => {
+    return here.flatMap((path) => {
       const node = fs().stat(path);
       return node ? [{ path, node }] : [];
     });
@@ -88,8 +97,32 @@
   const SIZE = 96;
   const SHADOW = 10; // STACK_SHADOW_RADIUS
   const thumbnail = (s: Subject) => (s.node.mime?.startsWith('image/') && s.node.url ? s.node.url : null);
-  const pictures = $derived([...new Set(items.map((s) => thumbnail(s) ?? fileIcon(iconFor(s.path, s.node), SIZE)))].slice(0, 5));
+  const pictures = $derived([...new Set(items.map((s) => customIcon(s.path, s.node, SIZE) ?? thumbnail(s) ?? fileIcon(iconFor(s.path, s.node), SIZE)))].slice(0, 5));
   const pile = $derived(stackLayout(pictures.length));
+
+  /** select_image_button_callback: Files picks one image, and a folder's chooser starts inside it. */
+  async function pickIcon() {
+    const { path, node } = items[0];
+    const { choose } = await import('../../shell/file-chooser');
+    const filters = [{ name: 'Image', mime: 'image/*' }]; // gtk_file_filter_add_pixbuf_formats, unnamed
+    const answer = await choose(winId, { mode: 'open-file', title: 'Select Custom Icon', accept: 'Select', filters, folder: node.kind === 'dir' ? path : undefined });
+    const image = answer?.paths[0];
+    const target = items[0]?.path; // set_icon: the file as it is now, if it is still there
+    if (!image || !target) return;
+    fs().setIcon(target, customIconValue(target, image));
+  }
+
+  // reset_icon: a toast whose Undo puts the icon back.
+  let removed = $state<{ icon: string; id: number } | null>(null);
+  function removeIcon() {
+    const { path, node } = items[0];
+    removed = { icon: node.icon!, id: Date.now() };
+    fs().setIcon(path, null);
+  }
+  function undoRemove() {
+    if (removed && items[0]) fs().setIcon(items[0].path, removed.icon);
+    removed = null;
+  }
   // The pile's box holds every icon with its shadow; GTK measures the drawing, this adds up the same parts.
   const pileSize = $derived(Math.max(...pile.map((p) => Math.max(p.x, p.y))) + SIZE + SHADOW);
 </script>
@@ -116,18 +149,28 @@
       <div class="page">
         <div class="top">
           <div class="picture">
-            {#if items.length === 1}
+            {#if items.length === 1 && (facts.selectIcon || facts.resetIcon)}
+              <!-- icon_overlay: the picture in a frame, with a button cut into a corner for each thing it can do. -->
+              <span class="image-frame"><img class="icon" src={pictures[0]} alt="" width={SIZE} height={SIZE} /></span>
+              {#if facts.resetIcon}
+                <span class="cutout top">
+                  <button class="adw-button circular" aria-label="Remove Custom Icon" title="Remove Custom Icon" onclick={removeIcon}>
+                    <span class="sym" style:--icon={`url(${sym('remove-custom-icon-symbolic')})`}></span>
+                  </button>
+                </span>
+              {/if}
+              {#if facts.selectIcon}
+                <span class="cutout">
+                  <button class="adw-button circular" aria-label="Set Custom Icon" title="Set Custom Icon" onclick={() => void pickIcon()}>
+                    <span class="sym" style:--icon={`url(${sym('document-edit-symbolic')})`}></span>
+                  </button>
+                </span>
+              {/if}
+            {:else if items.length === 1}
               {#if thumbnail(items[0])}
                 <img class="thumbnail" src={thumbnail(items[0])} alt="" />
               {:else}
                 <img class="icon" src={pictures[0]} alt="" width={SIZE} height={SIZE} />
-              {/if}
-              {#if facts.customIcon}
-                <span class="cutout">
-                  <button class="adw-button circular pencil" aria-label="Set Custom Icon" title="Set Custom Icon" disabled>
-                    <span class="sym" style:--icon={`url(${sym('document-edit-symbolic')})`}></span>
-                  </button>
-                </span>
               {/if}
             {:else}
               <span class="pile" style:width="{pileSize}px" style:height="{pileSize}px">
@@ -246,6 +289,9 @@
     {/if}
   </div>
   <span class="announce" aria-live="polite">{announced}</span>
+  {#if removed}
+    {#key removed.id}<Toast title="Custom icon removed" button="Undo" onbutton={undoRemove} ondismiss={() => (removed = null)} />{/key}
+  {/if}
 {/if}
 
 <style>
@@ -268,9 +314,12 @@
   }
   .pile { position: relative; display: block; filter: drop-shadow(0 2px 10px rgb(0 0 0 / 15%)); }
   .pile .icon { position: absolute; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 30%)); }
-  /* .cutout.background holds the circular button, cut out of the icon's corner */
-  .cutout { position: absolute; right: -6px; bottom: -6px; padding: 3px; border-radius: 50%; background: var(--properties-bg); }
-  .pencil { min-width: 34px; min-height: 34px; }
+  /* .image-frame on a GtkFrame: libadwaita's 1px border at 15%, with 4px corners and 8px around. */
+  .image-frame { display: grid; margin: 8px; border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
+  .image-frame .icon { object-fit: contain; }
+  /* .cutout.background: a round bubble in the window's colour, at the frame's corner. */
+  .cutout { position: absolute; right: 0; bottom: 0; padding: 2px; border-radius: 9999px; background: var(--properties-bg); }
+  .cutout.top { top: 0; bottom: auto; }
   .labels { display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
   .labels p, .name { margin: 0; user-select: text; overflow-wrap: anywhere; }
   .title-3 { font-size: 136%; font-weight: 700; }
