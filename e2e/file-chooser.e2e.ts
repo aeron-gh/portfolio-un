@@ -57,7 +57,7 @@ test("an app's Open chooser is Files attached to its window, without the window'
   await expect(win.getByRole('button', { name: 'Main Menu' })).toHaveCount(0);
   await expect(win.getByRole('button', { name: 'Back' })).toBeVisible();
   await expect(win.getByRole('button', { name: 'New Folder' })).toHaveCount(0); // not when opening files
-  await expect(win.getByRole('button', { name: 'Show Options' })).toHaveCount(0); // no choices asked for
+  await expect(win.getByRole('button', { name: 'Show Options' })).toBeVisible(); // Open Read-Only, below
   await expect(win.getByRole('textbox', { name: 'File Name' })).toHaveCount(0);
   await expect(win.getByTitle('Visible Files Filter')).toHaveText('Text Files');
 
@@ -179,10 +179,29 @@ test('saving: picking a file takes its name, and Reset File Name brings the sugg
   await expect(win.getByRole('button', { name: 'Reset File Name' })).toHaveCount(0);
 });
 
+test('a chooser that opens offers Open Read-Only before the app\'s choices, and the app is not told', async ({ page }) => {
+  await choose(page, { mode: 'open-files', folder: DOCS, choices: [LINE_ENDING] });
+  const win = chooser(page, 'Pick Files');
+  const options = win.getByRole('button', { name: 'Show Options' });
+  await options.click();
+  // nautilus-portal.c: an OpenFile request gets x-nautilus-is-read-only, prepended to the choices menu.
+  expect((await page.locator('.popover .modelbutton .label').allTextContents()).map((t) => t.trim())).toEqual(['Open Read-Only', 'Line Ending']);
+  const readOnly = page.getByRole('menuitemcheckbox', { name: 'Open Read-Only' });
+  await expect(readOnly).toHaveAttribute('aria-checked', 'false');
+  await readOnly.click();
+  await expect(readOnly).toHaveCount(0); // a click closes the menu
+  await options.click();
+  await expect(readOnly).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await item(page, 'Pick Files', 'about.md').dblclick();
+  await expect.poll(() => answer(page)).toEqual({ paths: [`${DOCS}/about.md`], choices: { 'line-ending': 'as-is' } }); // GTK drops "writable"
+});
+
 test("the app's choices are submenus of radio items, and the answer carries them", async ({ page }) => {
   await choose(page, { mode: 'save-file', folder: DOCS, name: 'notes.txt', choices: [LINE_ENDING] });
   const win = chooser(page, 'Save a File');
   await win.getByRole('button', { name: 'Show Options' }).click();
+  await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0); // SaveFile: no Open Read-Only
   await page.getByRole('menuitem', { name: 'Line Ending' }).click();
   await expect(page.getByRole('menuitemradio')).toHaveText(['Unchanged', 'Unix/Linux', 'Windows']);
   await expect(page.getByRole('menuitemradio', { name: 'Unchanged' })).toHaveAttribute('aria-checked', 'true');

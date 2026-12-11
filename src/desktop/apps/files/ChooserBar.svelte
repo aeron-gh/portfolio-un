@@ -50,11 +50,16 @@
     if (to && entry?.closest('.window')?.contains(to)) editing = false;
   }
 
+  // x-nautilus-is-read-only: every OpenFile request has it, and GtkFileDialog drops the answer.
+  let readOnly = $state(false);
   const choiceSections = $derived([
-    choices.map((c) => ({
-      label: c.label,
-      submenu: [c.options.map((o) => ({ label: o.label, radio: true, checked: c.selected === o.id, onactivate: () => (c.selected = o.id) }))],
-    })),
+    [
+      ...(saving ? [] : [{ label: 'Open Read-Only', checked: readOnly, onactivate: () => (readOnly = !readOnly) }]),
+      ...choices.map((c) => ({
+        label: c.label,
+        submenu: [c.options.map((o) => ({ label: o.label, radio: true, checked: c.selected === o.id, onactivate: () => (c.selected = o.id) }))],
+      })),
+    ],
   ]);
 </script>
 
@@ -81,7 +86,7 @@
 {/snippet}
 
 {#snippet choicesButton()}
-  {#if choices.length}
+  {#if !saving || choices.length}
     <button
       class="adw-button flat image"
       title="Show Options"
