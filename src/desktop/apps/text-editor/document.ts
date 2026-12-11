@@ -9,7 +9,17 @@ export type Doc = {
   /** The text as last saved or loaded. */
   saved: string;
   readonly: boolean;
+  /** GtkSourceFile newline-type: how the file's lines end, kept for when it is written. */
+  newline: Newline;
 };
+export type Newline = '\n' | '\r\n' | '\r';
+
+/** gtk_source_buffer_output_stream_detect_newline_type: how the first line ends, else \n. */
+export const detectNewline = (raw: string): Newline => (/\r\n|\r|\n/.exec(raw)?.[0] as Newline | undefined) ?? '\n';
+/** The text as edited: every line ends in \n, as a text box keeps it. */
+export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n');
+/** GtkSourceBufferInputStream: each line written with the document's own ending. */
+export const asWritten = (doc: Doc) => (doc.newline === '\n' ? doc.text : doc.text.replaceAll('\n', doc.newline));
 
 const TITLE_MAX_LEN = 100;
 const TITLE_LAST_WORD_POS = 20;
@@ -66,8 +76,11 @@ export function windowTitle(doc: Doc): string {
   return `${titleOf(doc)} (${subtitleOf(doc)}) - Text Editor`;
 }
 
-/** The file name a draft is saved under (in ~/Documents) from the "Save Changes?" dialog. */
+/** _editor_document_suggest_filename: the title, with its language's suffix or else .txt. */
 export function suggestedName(doc: Doc): string {
-  const title = draftTitle(doc.text) ?? 'New Document';
-  return title.endsWith('.txt') ? title : `${title}.txt`;
+  const title = doc.path ? basename(doc.path) : (draftTitle(doc.text) ?? 'New Document');
+  const dot = title.lastIndexOf('.');
+  // A file keeps its own suffix, as if its language suggested it (no .lang files here).
+  const suffix = doc.path && dot > 0 ? title.slice(dot) : '.txt';
+  return dot >= 0 && title.slice(dot) === suffix ? title : `${title}${suffix}`;
 }

@@ -15,7 +15,7 @@
   import StatusPage from '../adw/StatusPage.svelte';
   import TabBar from '../adw/TabBar.svelte';
   import type { AppProps } from '../registry';
-  import { draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from './document';
+  import { asEdited, detectNewline, draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from './document';
   import modifiedIcon from './icons/document-modified-symbolic.svg?url';
   import appIcon from './icons/org.gnome.TextEditor-symbolic.svg?url';
   import appIconLarge from './icons/org.gnome.TextEditor.png?url';
@@ -24,7 +24,7 @@
   import { highlight, type Style } from './markdown';
   import SearchBar, { type Search } from './SearchBar.svelte';
   import OpenPopover from './OpenPopover.svelte';
-  import { addDraft, attach, detach, openDocument, prefs, remember, removeDoc, save, saveTo } from './session.svelte';
+  import { addDraft, attach, detach, openDocument, prefs, remember, removeDoc, saveTo, setLastSaveDir } from './session.svelte';
   import ThemeSelector from './ThemeSelector.svelte';
 
   // GNOME Text Editor 50 (editor-window.ui): a flat header bar and a tab bar over the pages of an AdwTabView;
@@ -174,13 +174,16 @@
   let openButton = $state<HTMLButtonElement>();
   let menuButton = $state<HTMLButtonElement>();
   let discarding = $state(false);
+  /** editor_page_save_cb: why the last save failed, shown until closed. */
+  let failure = $state<string | null>(null);
   let about = $state(false);
 
   /** page.discard-changes: back to the text on disk. */
   function discard() {
     if (!doc?.path) return;
-    const text = fs().read(doc.path);
-    Object.assign(doc, { text, saved: text });
+    const raw = fs().read(doc.path);
+    const text = asEdited(raw);
+    Object.assign(doc, { text, saved: text, newline: detectNewline(raw) });
   }
   // Each tab keeps its caret and scroll position while another is in front, as every AdwTabView page is its own view.
   // (Not its undo history: the browser keeps one undo list for the whole page.) The place is noted before the old
@@ -240,7 +243,10 @@
     asking = null;
     if (response === 'cancel') return;
     if (response === 'save') {
-      for (const d of keep) if (!(d.path ? save(d) : saveTo(d, `${HOME}/Documents/${suggestedName(d)}`))) return; // stay open
+      for (const d of keep) {
+        failure = saveTo(d, d.path ?? `${HOME}/Documents/${suggestedName(d)}`);
+        if (failure) return; // stay open
+      }
     }
     if (ask.tabs) for (const id of ask.tabs) dropTab(id);
     else close(winId, true);
@@ -251,9 +257,26 @@
   async function openFiles() {
     openOpen = false; // gtk_menu_button_popdown
     const [{ choose }, { encodingChoice, TEXT_FILTERS }] = await Promise.all([import('../../shell/file-chooser'), import('../text-choices')]);
-    const folder = doc?.path ? dirname(doc.path) : undefined;
+    const folder = doc?.path ? dirname(doc.path) : prefs.lastSaveDir || undefined;
     const answer = await choose(winId, { mode: 'open-files', filters: TEXT_FILTERS, filter: 1, choices: [encodingChoice()], folder });
     for (const path of answer?.paths ?? []) await openDocument(path, winId); // every file is UTF-8 here, whatever the Encoding
+  }
+
+  /** _editor_page_save: a draft has no file yet, so it asks where. */
+  function saveDoc(d: Doc) {
+    if (d.path) failure = saveTo(d, d.path);
+    else void saveAs(d);
+  }
+
+  /** _editor_page_save_as: Files asks where, from the file's folder or the last one saved to. */
+  async function saveAs(d: Doc) {
+    const [{ choose }, { encodingChoice, lineEndingChoice, lineEndingFrom }] = await Promise.all([import('../../shell/file-chooser'), import('../text-choices')]);
+    const folder = d.path ? dirname(d.path) : prefs.lastSaveDir || undefined;
+    const answer = await choose(winId, { mode: 'save-file', name: suggestedName(d), folder, choices: [encodingChoice(), lineEndingChoice()] });
+    const path = answer?.paths[0];
+    if (!path) return;
+    setLastSaveDir(dirname(path));
+    failure = saveTo(d, path, lineEndingFrom(answer.choices.line_ending) || d.newline); // written as UTF-8, whatever the Encoding
   }
 
   function keys(e: KeyboardEvent) {
@@ -264,11 +287,12 @@
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     if (e.shiftKey && k === 'n' && doc) toNewWindow(doc.id);
+    else if (e.shiftKey && k === 's' && doc) void saveAs(doc);
     else if (k === '+' || k === '=') zoom(1);
     else if (k === '-') zoom(-1);
     else if (k === '0') zoom(0);
     else if (e.shiftKey) return;
-    else if (k === 's' && doc) save(doc);
+    else if (k === 's' && doc) saveDoc(doc);
     else if (k === 't') addDraft(editor);
     else if (k === 'k') openOpen = true; // win.focus-search pops the Open menu
     else if (k === 'o') void openFiles();
@@ -285,8 +309,8 @@
     zoomRow,
     [{ label: 'New Window', accel: 'Ctrl+N', onactivate: () => void launch('text-editor') }],
     [
-      { label: 'Save', accel: 'Ctrl+S', disabled: !doc?.path || doc.readonly, onactivate: () => doc && save(doc) },
-      { label: 'Save As…', accel: 'Shift+Ctrl+S', disabled: true },
+      { label: 'Save', accel: 'Ctrl+S', disabled: !doc, onactivate: () => doc && saveDoc(doc) },
+      { label: 'Save As…', accel: 'Shift+Ctrl+S', disabled: !doc, onactivate: () => doc && void saveAs(doc) },
       { label: 'Discard Changes…', disabled: !(doc?.path && isModified(doc)), onactivate: () => (discarding = true) },
     ],
     [
@@ -403,6 +427,9 @@
         if (id === 'discard') discard();
       }}
     />
+  {/if}
+  {#if failure}
+    <AlertDialog heading="Failed to save document" body={failure} close="close" responses={[{ id: 'close', label: 'Close' }]} onresponse={() => (failure = null)} />
   {/if}
   {#if about}
     <!-- editor-application-actions.c: adw_show_about_dialog. Ubuntu builds it with Launchpad as the bug tracker (debian/rules). -->

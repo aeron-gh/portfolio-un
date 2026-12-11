@@ -1,5 +1,6 @@
 // The Encoding and Line Ending choices (gtktextencoding.c), and Text Editor's Open filters.
 import type { Choice, Filter } from './files/chooser';
+import type { Newline } from './text-editor/document';
 
 /** editor-window-actions.c, less application/x-zerosize: a GIO type this file system never gives. */
 export const TEXT_FILTERS: Filter[] = [
@@ -32,12 +33,14 @@ export const ENCODINGS = (
 ).map(([id, name], i) => ({ id, label: i ? `${name} (${id})` : name }));
 
 /** gtk_line_ending_get_labels */
-export const LINE_ENDINGS = [
-  { id: 'as-is', label: 'Unchanged' },
-  { id: 'unix', label: 'Unix/Linux' },
-  { id: 'windows', label: 'Windows' },
-  { id: 'mac', label: 'Mac OS Classic' },
+export const LINE_ENDINGS: { id: string; label: string; chars: Newline | '' }[] = [
+  { id: 'as-is', label: 'Unchanged', chars: '' },
+  { id: 'unix', label: 'Unix/Linux', chars: '\n' },
+  { id: 'windows', label: 'Windows', chars: '\r\n' },
+  { id: 'mac', label: 'Mac OS Classic', chars: '\r' },
 ];
+/** gtk_line_ending_from_name: the characters, or "" to keep the document's own. */
+export const lineEndingFrom = (name: string) => LINE_ENDINGS.find((l) => l.id === name)?.chars ?? '';
 
 /** gtk_file_dialog_open_text_file / save_text_file add these, set to "automatic" and "as-is". */
 export const encodingChoice = (): Choice => ({ id: 'encoding', label: 'Encoding', options: ENCODINGS, selected: 'automatic' });

@@ -1,8 +1,9 @@
 // The open Text Editor windows and their documents. Shared by every window, so a file opened from anywhere
 // (the desktop, later Files and search) lands in the right place: its own tab if it is already open.
 import { fs } from '../../fs/fs.svelte';
+import { FsError } from '../../fs/vfs';
 import { focus, launch, wm } from '../../wm/wm.svelte';
-import type { Doc } from './document';
+import { asEdited, asWritten, detectNewline, type Doc } from './document';
 import { safeStorage } from '../../system/settings';
 import { forget, parseRecents, touch, type Recent } from './recents';
 
@@ -11,15 +12,17 @@ export type StyleVariant = 'follow' | 'light' | 'dark';
 const PREFS_KEY = 'ubuntu.text-editor.v1';
 const store = safeStorage();
 
-type Prefs = { style: StyleVariant; recents: Recent[] };
+// last-save-directory: where a draft's Save As starts.
+type Prefs = { style: StyleVariant; recents: Recent[]; lastSaveDir: string };
 
 function loadPrefs(): Prefs {
   try {
-    const raw = JSON.parse(store?.getItem(PREFS_KEY) ?? 'null') as { style?: unknown; recents?: unknown } | null;
+    const raw = JSON.parse(store?.getItem(PREFS_KEY) ?? 'null') as { style?: unknown; recents?: unknown; lastSaveDir?: unknown } | null;
     const style = raw?.style;
-    return { style: style === 'light' || style === 'dark' ? style : 'follow', recents: parseRecents(raw?.recents) };
+    const lastSaveDir = typeof raw?.lastSaveDir === 'string' ? raw.lastSaveDir : '';
+    return { style: style === 'light' || style === 'dark' ? style : 'follow', recents: parseRecents(raw?.recents), lastSaveDir };
   } catch {
-    return { style: 'follow', recents: [] };
+    return { style: 'follow', recents: [], lastSaveDir: '' };
   }
 }
 
@@ -45,6 +48,12 @@ export function remember(paths: string[]): void {
   savePrefs();
 }
 
+/** editor_page_save_as_cb notes the folder before it saves. */
+export function setLastSaveDir(dir: string): void {
+  prefs.lastSaveDir = dir;
+  savePrefs();
+}
+
 /** The Open popover's Remove button. */
 export function forgetRecent(path: string): void {
   prefs.recents = forget(prefs.recents, path);
@@ -59,12 +68,13 @@ export const editors: Record<string, Editor> = $state({});
 let seq = 0;
 
 export function draft(): Doc {
-  return { id: `d${++seq}`, path: null, text: '', saved: '', readonly: false };
+  return { id: `d${++seq}`, path: null, text: '', saved: '', readonly: false, newline: '\n' };
 }
 
 export function load(path: string): Doc {
-  const text = fs().read(path);
-  return { id: `d${++seq}`, path, text, saved: text, readonly: !!fs().stat(path)?.readonly };
+  const raw = fs().read(path);
+  const text = asEdited(raw);
+  return { id: `d${++seq}`, path, text, saved: text, readonly: !!fs().stat(path)?.readonly, newline: detectNewline(raw) };
 }
 
 /** A new window's documents: a document moved from another window, the file it was opened for, or an empty draft. */
@@ -98,28 +108,23 @@ export function removeDoc(editor: Editor, id: string): void {
   if (editor.active === id) editor.active = editor.docs[Math.min(i, editor.docs.length - 1)]?.id ?? '';
 }
 
-/** Write a document back to its file. False when it has no file yet, or the file cannot be written. */
-export function save(doc: Doc): boolean {
-  if (!doc.path || doc.readonly) return false;
-  try {
-    fs().write(doc.path, doc.text);
-  } catch {
-    return false;
-  }
-  doc.saved = doc.text;
-  return true;
+const STRERROR: Partial<Record<string, string>> = { EACCES: 'Permission denied', ENOENT: 'No such file or directory', ENOTDIR: 'Not a directory' };
+
+/** _g_local_file_output_stream_replace: why a file could not be written, in GIO's words. */
+function whyNot(e: unknown, path: string): string {
+  if (!(e instanceof FsError)) throw e;
+  return e.code === 'EISDIR' ? 'Target file is a directory' : `Error opening file “${path}”: ${STRERROR[e.code] ?? e.code}`;
 }
 
-/** Save to a file it does not have yet (the "Save Changes?" dialog saves a draft in ~/Documents). A file of that name
- *  is replaced without asking, as _editor_document_suggest_file and GtkSourceFileSaver do. */
-export function saveTo(doc: Doc, path: string): boolean {
+/** GtkSourceFileSaver: write `doc` to `path`, replacing any file there. Null, or why it failed. */
+export function saveTo(doc: Doc, path: string, newline = doc.newline): string | null {
   try {
-    fs().write(path, doc.text);
-  } catch {
-    return false;
+    fs().write(path, asWritten({ ...doc, newline }));
+  } catch (e) {
+    return whyNot(e, path);
   }
-  Object.assign(doc, { path, saved: doc.text, readonly: false });
-  return true;
+  Object.assign(doc, { path, saved: doc.text, readonly: false, newline });
+  return null;
 }
 
 /** Open a file: its tab if it is open somewhere, else a new tab in `winId` (or the Text Editor window used last), else

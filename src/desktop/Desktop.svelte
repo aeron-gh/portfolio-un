@@ -8,7 +8,7 @@
   import ScreenFilters from './shell/ScreenFilters.svelte';
   import SuspendScreen from './shell/SuspendScreen.svelte';
   import { endSession } from './system/end-session.svelte';
-  import { initFs } from './fs/fs.svelte';
+  import { fs, initFs } from './fs/fs.svelte';
   import { ACCENTS } from './system/settings';
   import { currentStyle, settings } from './system/settings.svelte';
   import { dispatch, session } from './system/session.svelte';
@@ -35,13 +35,14 @@
       logout: () => dispatch('logout'),
       powerOff: () => dispatch('powerOff'),
       restart: () => dispatch('restart'),
-      launch: (app: AppId) => launch(app),
+      launch: (app: AppId, args?: unknown) => launch(app, args),
       close: (id: string) => close(id),
       windows: () => $state.snapshot(wm.wins),
       overview: () => $state.snapshot(overview),
       panel: () => $state.snapshot(panel),
       notify: (n: Parameters<typeof notify>[0]) => notify(n),
       notifications: () => $state.snapshot(notifications),
+      read: (path: string) => fs().read(path),
       choose: (parent: string, request: ChooserRequest) => import('./shell/file-chooser').then((m) => m.choose(parent, request)),
     };
     notifyParent('desktop:ready');
