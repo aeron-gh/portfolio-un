@@ -26,6 +26,9 @@ export type Win = {
   minW: number;
   minH: number;
   args?: unknown;
+  /** An AdwAlertDialog shown as a window of its own (window.dialog-window.alert): not resizable, so Mutter offers no
+   *  maximise or tiling either. */
+  alert?: boolean;
 };
 
 export type Wm = { wins: Win[]; focused: string | null; z: number; seq: number; workspace: number; area: Rect };
@@ -54,7 +57,7 @@ function refocus(wm: Wm): void {
   wm.focused = topmost(wm)?.id ?? null;
 }
 
-export function openWin(wm: Wm, app: AppId, size: { w: number; h: number; minW: number; minH: number }, title: string, args?: unknown): string {
+export function openWin(wm: Wm, app: AppId, size: { w: number; h: number; minW: number; minH: number }, title: string, args?: unknown, alert?: boolean): string {
   const a = wm.area;
   const w = Math.min(size.w, a.w);
   const h = Math.min(size.h, a.h);
@@ -69,7 +72,7 @@ export function openWin(wm: Wm, app: AppId, size: { w: number; h: number; minW: 
   const id = `w${++wm.seq}`;
   wm.wins.push({
     id, app, title, rect: { x, y, w, h }, state: 'normal', minimized: false, restore: null,
-    workspace: wm.workspace, z: ++wm.z, minW: size.minW, minH: size.minH, args,
+    workspace: wm.workspace, z: ++wm.z, minW: size.minW, minH: size.minH, args, ...(alert && { alert }),
   });
   wm.focused = id;
   return id;
@@ -116,7 +119,7 @@ function rememberNormal(win: Win): void {
 
 export function toggleMaximize(wm: Wm, id: string): void {
   const win = find(wm, id);
-  if (!win) return;
+  if (!win || win.alert) return;
   if (win.state === 'maximized') {
     unmaximizeWin(wm, id);
     return;
@@ -129,7 +132,7 @@ export function toggleMaximize(wm: Wm, id: string): void {
 
 export function tileWin(wm: Wm, id: string, tile: Tile): void {
   const win = find(wm, id);
-  if (!win) return;
+  if (!win || win.alert) return;
   if (win.state === `tiled-${tile}`) {
     unmaximizeWin(wm, id);
     return;
@@ -150,13 +153,17 @@ export function unmaximizeWin(wm: Wm, id: string): void {
   moveWin(wm, id, win.rect.x, win.rect.y);
 }
 
-/** A window just opened takes the height its content wants, and is centred again as openWin would place it. */
-export function fitWin(wm: Wm, id: string, h: number): void {
+/** A window just opened takes the size its content wants (the height, and the width if given), and is centred again
+ *  as openWin would place it. */
+export function fitWin(wm: Wm, id: string, h: number, w?: number): void {
   const win = find(wm, id);
   if (!win) return;
   const a = wm.area;
   win.rect.h = Math.min(Math.max(Math.round(h), win.minH), a.h);
   win.rect.y = Math.round(a.y + (a.h - win.rect.h) / 2);
+  if (w === undefined) return;
+  win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
+  win.rect.x = Math.round(a.x + (a.w - win.rect.w) / 2);
 }
 
 export function moveWin(wm: Wm, id: string, x: number, y: number): void {

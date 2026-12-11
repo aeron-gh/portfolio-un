@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { PINNED_DEFAULT, type AppId } from '../../src/desktop/apps/registry';
-import { PINS_KEY, clickAction, dockItems, hotkeyApp, loadPins, pinApp, savePins, unpinApp } from '../../src/desktop/shell/dock';
+import { TRASH } from '../../src/desktop/fs/vfs';
+import { PINS_KEY, clickAction, dockItems, hotkeyApp, loadPins, owner, pinApp, savePins, unpinApp } from '../../src/desktop/shell/dock';
 import { dockMenu } from '../../src/desktop/shell/dock-menu';
 
 const memory = (initial: Record<string, string> = {}) => {
@@ -35,8 +36,13 @@ describe('dock items', () => {
       { kind: 'app', app: 'test-utility', pinned: true, windows: 0, focused: false },
       { kind: 'app', app: 'test-window', pinned: false, windows: 2, focused: true },
       { kind: 'separator' },
-      { kind: 'trash', full: false },
+      { kind: 'trash', full: false, windows: 0, focused: false },
     ]);
+  });
+
+  test('the trash shows its own windows and focus', () => {
+    const items = dockItems(input({ focusedApp: 'trash', windows: (o) => (o === 'trash' ? 2 : 0), trash: { show: true, full: true } }));
+    expect(items.at(-1)).toEqual({ kind: 'trash', full: true, windows: 2, focused: true });
   });
 
   test('focus-or-appspread: launch, focus, or spread', () => {
@@ -51,6 +57,24 @@ describe('dock items', () => {
     const items = dockItems(input({ pins: ['test-window', 'test-utility'], available: () => true, trash: { show: true, full: true } }));
     expect(hotkeyApp(items, 2)).toBe('test-utility');
     expect(hotkeyApp(items, 3)).toBeNull();
+  });
+});
+
+describe('window owner (isolate-locations)', () => {
+  const places = { a: ['/home/ubuntu', `${TRASH}/old`], b: ['/home/ubuntu/Documents'], c: [TRASH] };
+  test('a Files window with any tab in the Trash belongs to the Trash icon', () => {
+    expect(owner({ id: 'a', app: 'files' }, places)).toBe('trash');
+    expect(owner({ id: 'c', app: 'files' }, places)).toBe('trash');
+  });
+  test('other Files windows, and windows with no tabs, stay with Files', () => {
+    expect(owner({ id: 'b', app: 'files' }, places)).toBe('files');
+    expect(owner({ id: 'dialog', app: 'files' }, places)).toBe('files');
+  });
+  test('a folder whose name only starts like the Trash is not in it', () => {
+    expect(owner({ id: 'x', app: 'files' }, { x: [`${TRASH}-not`] })).toBe('files');
+  });
+  test('other apps keep their own', () => {
+    expect(owner({ id: 'a', app: 'text-editor' }, places)).toBe('text-editor');
   });
 });
 
@@ -103,5 +127,23 @@ describe('dock right-click menu (ubuntu-dock)', () => {
 
   test('one window says just Quit', () => {
     expect(dockMenu('Test Window', false, [{ id: 'w1', title: 'One' }]).at(-1)).toEqual({ kind: 'item', id: 'quit', label: 'Quit' });
+  });
+
+  test('the Trash cannot be pinned, and offers Empty Trash only when full', () => {
+    expect(dockMenu('Trash', null, [])).toEqual([
+      { kind: 'separator', label: 'Trash' },
+      { kind: 'item', id: 'new-window', label: 'New Window' },
+    ]);
+    expect(dockMenu('Trash', null, [{ id: 'w1', title: 'Trash' }], [{ id: 'empty-trash', label: 'Empty Trash' }])).toEqual([
+      { kind: 'separator', label: 'Trash' },
+      { kind: 'separator', label: 'Open Windows' },
+      { kind: 'item', id: 'win:w1', label: 'Trash' },
+      { kind: 'separator' },
+      { kind: 'item', id: 'new-window', label: 'New Window' },
+      { kind: 'separator' },
+      { kind: 'item', id: 'empty-trash', label: 'Empty Trash' },
+      { kind: 'separator' },
+      { kind: 'item', id: 'quit', label: 'Quit' },
+    ]);
   });
 });

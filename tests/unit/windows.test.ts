@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, focusWin, grabFromMaximized, minimizeWin, moveToWorkspace,
+  CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, minimizeWin, moveToWorkspace,
   moveWin, openWin, resizeRect, runningApps, setArea, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
   visibleWins, workspaceCount, type Wm,
 } from '../../src/desktop/wm/windows';
@@ -70,7 +70,37 @@ describe('opening and focus', () => {
   });
 });
 
+describe('fitting a window to its content', () => {
+  test('it takes the measured height, and width when given, and is centred again', () => {
+    const wm = fresh();
+    const id = openWin(wm, 'files', { w: 480, h: 294, minW: 300, minH: 100 }, '');
+    fitWin(wm, id, 500.4);
+    expect(win(wm, id).rect).toEqual({ x: 66 + 367, y: 32 + 134, w: 480, h: 500 });
+    fitWin(wm, id, 162, 300);
+    expect(win(wm, id).rect).toEqual({ x: 66 + 457, y: 32 + 303, w: 300, h: 162 });
+  });
+
+  test('never below its minimum, never beyond the work area', () => {
+    const wm = fresh();
+    const id = openWin(wm, 'files', { w: 480, h: 294, minW: 300, minH: 100 }, '');
+    fitWin(wm, id, 50, 100);
+    expect(win(wm, id).rect).toMatchObject({ w: 300, h: 100 });
+    fitWin(wm, id, 5000, 5000);
+    expect(win(wm, id).rect).toEqual({ ...AREA });
+  });
+});
+
 describe('maximise, tile, restore', () => {
+  test('an alert shown as its own window cannot be resized, so it cannot be maximised or tiled either', () => {
+    const wm = fresh();
+    const id = openWin(wm, 'files', { w: 300, h: 160, minW: 300, minH: 160 }, '', undefined, true);
+    expect(win(wm, id).alert).toBe(true);
+    toggleMaximize(wm, id);
+    expect(win(wm, id).state).toBe('normal');
+    tileWin(wm, id, 'left');
+    expect(win(wm, id).state).toBe('normal');
+  });
+
   test('maximise fills the work area and restores the previous frame', () => {
     const wm = fresh();
     const a = openWin(wm, 'test-window', SIZE, 'A');

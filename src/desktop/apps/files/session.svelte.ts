@@ -1,6 +1,7 @@
 // What every Files window shares: the settings, and where each window is, so opening a folder from outside can reuse a
 // window already showing it (NAUTILUS_OPEN_FLAG_REUSE_EXISTING).
 import { dirname, HOME, TRASH } from '../../fs/vfs';
+import { openLocations as locations } from '../../shell/file-manager.svelte';
 import { safeStorage } from '../../system/settings';
 import { focus, launch, wm } from '../../wm/wm.svelte';
 import { parsePrefs, type Prefs } from './prefs';
@@ -40,7 +41,7 @@ export const starredList = {
 export const canHoldStars = (path: string) => (path === HOME || path.startsWith(`${HOME}/`)) && path !== TRASH && !path.startsWith(`${TRASH}/`);
 
 /** By window id: where each of its tabs is, and how to bring one to the front. */
-export const locations: Record<string, string[]> = $state({});
+export { locations };
 export const showTab: Record<string, (path: string, select?: string[]) => void> = {};
 
 /** NAUTILUS_OPEN_FLAG_REUSE_EXISTING, get_window_with_location: the window in front first. `select`: what to select. */

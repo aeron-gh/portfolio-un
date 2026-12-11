@@ -1,5 +1,7 @@
 <script lang="ts">
   import { layers } from '../system/layers.svelte';
+  import { owner } from '../shell/dock';
+  import { openLocations } from '../shell/file-manager.svelte';
   import { snapFor, TOP_HOLD_MS } from './tiling';
   import { grabFromMaximized, moveWin, resizeRect, setRect, type Edge, type Win } from './windows';
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
@@ -24,7 +26,7 @@
   // Minimise flies into the app's dock icon (GNOME uses the icon geometry; without one, it drops to the bottom).
   const target = $derived.by(() => {
     if (phase !== 'minimizing' && phase !== 'unminimizing') return '';
-    const r = dockIcons.get(win.app);
+    const r = dockIcons.get(owner(win, openLocations)); // a Trash window goes down into the Trash icon
     return r ? `--to-x: ${r.x}px; --to-y: ${r.y}px; --to-sx: ${r.width / win.rect.w}; --to-sy: ${r.height / win.rect.h};` : '';
   });
 
@@ -67,7 +69,7 @@
         }
       }
       moveWin(wm, win.id, start.x + ev.clientX - sx, start.y + ev.clientY - sy);
-      const snap = snapFor(ev.clientX, ev.clientY, win.rect, wm.area);
+      const snap = win.alert ? null : snapFor(ev.clientX, ev.clientY, win.rect, wm.area); // can't tile: no preview
       if (snap === 'maximize') {
         if (drag.snap !== 'maximize' && drag.snap !== 'top') {
           drag.snap = 'maximize';
@@ -147,6 +149,7 @@
   class="window"
   class:backdrop={!focused}
   class:maximized
+  class:alert={win.alert}
   class:tiled={win.state.startsWith('tiled')}
   class:hidden
   class:opening={phase === 'opening'}
@@ -169,7 +172,7 @@
   <div class="frame">
     {#if View}<View winId={win.id} args={win.args} />{/if}
   </div>
-  {#if win.state === 'normal'}
+  {#if win.state === 'normal' && !win.alert}
     {#each EDGES as edge (edge)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="edge {edge}" aria-hidden="true" onpointerdown={(e) => startResize(e, edge)}></div>
@@ -191,6 +194,7 @@
     transition: box-shadow 200ms ease-out;
   }
   .backdrop .frame { box-shadow: var(--win-shadow-backdrop); }
+  .alert { --win-radius: 18px; }
   .maximized .frame { border-radius: 0; box-shadow: none; outline: none; }
   .tiled .frame { border-radius: 0; outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
   .edge { position: absolute; }

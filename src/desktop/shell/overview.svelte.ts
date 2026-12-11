@@ -1,12 +1,12 @@
 // Overview state shared by the dock, the top bar, the keyboard, the window layer and the Overview itself.
-import type { AppId } from '../apps/registry';
+import type { Owner } from './dock';
 import type { Slot } from './overview';
 
 export type OverviewMode = 'hidden' | 'windows' | 'apps';
 
 export const overview: {
   mode: OverviewMode;
-  spread: AppId | null;
+  spread: Owner | null;
   query: string;
   fromDesktop: boolean;
   folder: 'Utilities' | null;
@@ -65,7 +65,7 @@ export function showAppsClicked(): void {
 }
 
 /** The dock's app spread: the Overview showing one app's windows; asking again closes it. */
-export function spread(app: AppId): void {
+export function spread(app: Owner): void {
   if (overview.spread === app) {
     hideOverview();
     return;

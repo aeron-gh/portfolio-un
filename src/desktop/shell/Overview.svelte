@@ -8,6 +8,8 @@
   import { currentStyle } from '../system/settings.svelte';
   import { moveToWorkspace, switchWorkspace, visibleWins, workspaceCount } from '../wm/windows';
   import { close, focus, wm } from '../wm/wm.svelte';
+  import { owner } from './dock';
+  import { openLocations } from './file-manager.svelte';
   import { CARD_GAP, THUMB_SCALE, cardRect, pickerSlots, showThumbnails } from './overview';
   import { hideOverview, overview, slots } from './overview.svelte';
   import type { Env } from '../env';
@@ -22,7 +24,7 @@
   const picking = $derived(overview.mode === 'windows' && !overview.query);
   const thumbs = $derived(picking && showThumbnails(count));
   const card = $derived(cardRect(wm.area, thumbs));
-  const wins = $derived(visibleWins(wm).filter((w) => !overview.spread || w.app === overview.spread));
+  const wins = $derived(visibleWins(wm).filter((w) => !overview.spread || owner(w, openLocations) === overview.spread));
   const wallpaper = $derived(currentStyle() === 'dark' ? env.wallpaperDark : env.wallpaperLight);
   const box = $derived(`left: ${wm.area.x}px; top: ${wm.area.y}px; width: ${wm.area.w}px; height: ${wm.area.h}px`);
   const cx = $derived(card.x - wm.area.x);

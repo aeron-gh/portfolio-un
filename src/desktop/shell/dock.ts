@@ -1,27 +1,36 @@
 // The Ubuntu Dock's rules (ubuntu-dock 26.04 defaults): which items show, what a click does, pins.
 // The app menu is in dock-menu.ts, loaded on first right-click.
 import { APPS, PINNED_DEFAULT, type AppId } from '../apps/registry';
+import { TRASH } from '../fs/vfs';
 
 export type DockItem =
   | { kind: 'app'; app: AppId; pinned: boolean; windows: number; focused: boolean }
   | { kind: 'separator' }
-  | { kind: 'trash'; full: boolean };
+  | { kind: 'trash'; full: boolean; windows: number; focused: boolean };
 
 export type DockInput = {
   pins: AppId[];
   running: AppId[];
-  focusedApp: AppId | null;
-  windows: (app: AppId) => number;
+  focusedApp: Owner | null;
+  windows: (owner: Owner) => number;
   available: (app: AppId) => boolean;
   trash: { show: boolean; full: boolean };
 };
+
+/** A dock icon that windows belong to: an app, or the Trash. */
+export type Owner = AppId | 'trash';
+
+/** isolate-locations (on in 26.04): a Files window with any tab in the Trash belongs to the Trash icon
+ *  (fileManager1API.js getWindows, over every tab's location). */
+export const owner = (win: { id: string; app: AppId }, places: Record<string, string[]>): Owner =>
+  win.app === 'files' && places[win.id]?.some((p) => p === TRASH || p.startsWith(`${TRASH}/`)) ? 'trash' : win.app;
 
 export function dockItems(i: DockInput): DockItem[] {
   const apps = [...i.pins.filter(i.available), ...i.running.filter((a) => !i.pins.includes(a) && i.available(a))];
   const items: DockItem[] = apps.map((app) => ({ kind: 'app', app, pinned: i.pins.includes(app), windows: i.windows(app), focused: app === i.focusedApp }));
   if (i.trash.show) {
     if (items.length) items.push({ kind: 'separator' });
-    items.push({ kind: 'trash', full: i.trash.full });
+    items.push({ kind: 'trash', full: i.trash.full, windows: i.windows('trash'), focused: i.focusedApp === 'trash' });
   }
   return items;
 }
