@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { fs, fsState } from '../../fs/fs.svelte';
   import { basename, dirname, HOME, TRASH, type FsNode } from '../../fs/vfs';
   import { clipboard } from '../../shell/clipboard.svelte';
   import { noAppDialog } from '../../shell/file-icons';
+  import { answer as reply, type ChooserRequest } from '../../shell/file-chooser';
+  import { layers } from '../../system/layers.svelte';
   import { close, launch } from '../../wm/wm.svelte';
   import { useWindow } from '../../wm/window-context';
   import AlertDialog from '../adw/AlertDialog.svelte';
@@ -18,6 +20,7 @@
   import { appById, isAvailable, type AppProps } from '../registry';
   import FileView from './FileView.svelte';
   import FloatingBar from './FloatingBar.svelte';
+  import { accepted, acceptsFiles, canAccept, labels, makesFolders, passesFilter, saveName, singleSelection } from './chooser';
   import { back, forward, goTo, startAt, type History } from './history';
   import { sym } from './icons';
   import { addBookmark, canBookmark, followMove, insertBookmark, moveBookmark, nameClash, removeBookmark, renameBookmark, bookmarkPlace } from './bookmarks';
@@ -49,7 +52,16 @@
 
   const w = useWindow();
   /** `select`: what to select there, as Open Parent Folder and Show in Files ask. */
-  const opening = args as { path?: string; history?: History; saved?: SavedSearch; select?: string[] } | undefined;
+  const opening = args as { path?: string; history?: History; saved?: SavedSearch; select?: string[]; chooser?: ChooserRequest } | undefined;
+  /** Set when an app opened Files as its file chooser (shell/file-chooser.ts). */
+  const chooser = opening?.chooser;
+  const barUi = chooser ? import('./ChooserBar.svelte') : null;
+  let bar = $state<{ edit: () => Promise<void> }>();
+  let filterIndex = $state(chooser?.filter ?? 0);
+  const filter = $derived(chooser?.filters?.[filterIndex]);
+  let fileName = $state(chooser?.name ?? '');
+  let choices = $state(chooser?.choices?.map((c) => ({ ...c })) ?? []);
+  const pick = (e: Entry) => ({ path: e.path, folder: e.node.kind === 'dir' });
 
   // The tabs (an AdwTabView of NautilusWindowSlot). Most of this window works on the slot in front.
   const firstSlot = new Slot(opening?.history ?? startAt(opening?.path ?? HOME), opening?.saved);
@@ -87,10 +99,11 @@
   const savedFrom = (s: Slot): SavedSearch | undefined => (isEmptyQuery(s.search) ? undefined : { search: s.search, global: s.searchGlobal });
 
   $effect(() => {
+    if (chooser) return; // the app keeps its title, and Show in Files never finds a chooser
     locations[winId] = tabs.map((t) => slotById.get(t.id)!.history.current);
     w.win.title = titleOf(slot);
   });
-  showTab[winId] = (path, select) => {
+  if (!chooser) showTab[winId] = (path, select) => {
     const tab = tabs.find((t) => slotById.get(t.id)!.history.current === path);
     if (!tab) return;
     show(tab.id);
@@ -102,6 +115,7 @@
   onDestroy(() => {
     delete locations[winId];
     delete showTab[winId];
+    if (chooser) reply(winId, null); // closed without choosing: the app gets null
   });
   // A new window's keyboard goes to its view, as a GtkWindow's default focus does.
   onMount(() => void tick().then(() => (fileView ?? page)?.focus({ preventScroll: true })));
@@ -160,7 +174,9 @@
   }
   const entries = $derived.by((): Entry[] => {
     void fsState.version;
-    return engine && results ? sortEntries(searchResults(engine), sort, false) : sortEntries(pageItems(), sort, location !== RECENT);
+    const all = engine && results ? sortEntries(searchResults(engine), sort, false) : sortEntries(pageItems(), sort, location !== RECENT);
+    // nautilus_view_item_filter_match: the chooser's filter never hides folders.
+    return filter ? all.filter((e) => e.node.kind === 'dir' || passesFilter(filter, e.node.mime ?? '')) : all;
   });
   const inTrash = $derived(location === TRASH);
   const kind = $derived(results ? 'folder' : inTrash ? 'trash' : location === RECENT ? 'recent' : location === STARRED ? 'starred' : 'folder');
@@ -315,6 +331,8 @@
   /** win.new-tab: here. Opening a tab from something else stays behind (NAUTILUS_OPEN_FLAG_DONT_MAKE_ACTIVE). */
   const newTab = () => addSlot(startAt(searching ? HOME : location), false); // a search has no place to copy
   function openTabBehind(path: string) {
+    // ponytail: a new Files window; Nautilus adds a tab to an open one when there is one
+    if (chooser) return void launch('files', { path });
     if (!refused(path)) addSlot(startAt(path), true);
   }
   function closeTabById(id: string) {
@@ -376,6 +394,12 @@
   }
 
   function activate(picked: Entry[]) {
+    if (chooser) {
+      // on_slot_activate_files: a lone folder opens here, and anything else is accepted if it can be.
+      if (picked.length === 1 && picked[0].node.kind === 'dir') go(picked[0].path);
+      else if (acceptable && acceptsFiles(chooser.mode, picked.map(pick))) accept();
+      return;
+    }
     for (const e of picked) {
       if (e.node.kind === 'dir' && picked.length === 1) go(e.path);
       else if (e.node.kind === 'dir') {
@@ -521,7 +545,7 @@
   let toast = $state<{ id: number; title: string } | null>(null);
   let creating = $state(false);
   let renaming = $state<{ entry: Entry; anchor: HTMLElement } | null>(null);
-  let asking = $state<{ heading: string; body: string; yes: string; run: () => void } | null>(null);
+  let asking = $state<{ heading: string; body: string; yes: string; run: () => void; no?: () => void } | null>(null);
   type OpenMenu = { kind: 'selection' | 'background' | 'folder' | 'main'; anchor: HTMLElement; point?: { x: number; y: number } };
   type RowMenu = { kind: 'row'; place: SidebarPlace; bookmark: boolean; anchor: HTMLElement; point: { x: number; y: number } };
   type HistoryMenu = { kind: 'history'; backwards: boolean; anchor: HTMLElement };
@@ -542,7 +566,7 @@
     void fsState.version;
     return fs().list(TRASH, { hidden: true }).length > 0;
   });
-  const place = $derived<Place>({ canCreate, canPaste, inTrash, special: searching || isSpecial(location), trashHasItems, mode: prefs.view });
+  const place = $derived<Place>({ canCreate, canPaste, inTrash, special: searching || isSpecial(location), trashHasItems, mode: prefs.view, chooser: chooser?.mode });
 
   /** The default app, by name, even when it is not built yet. */
   function defaultApp(items: Entry[]): { name: string; ready: boolean } | null {
@@ -570,6 +594,7 @@
       inTrash,
       canCreate,
       canPaste,
+      chooser: chooser?.mode,
     };
   });
 
@@ -619,6 +644,57 @@
   }
 
   const nameTaken = (name: string) => fs().exists(`${location === '/' ? '' : location}/${name}`);
+
+  // NautilusFilenameValidator with allow-overwrite: a taken name means Replace, and warns after 500ms.
+  const nameCheck = $derived.by(() => {
+    void fsState.version;
+    return saveName(fileName, nameTaken);
+  });
+  let clash = $state(false);
+  $effect(() => {
+    clash = false;
+    if (!nameCheck.replace) return;
+    const timer = setTimeout(() => (clash = true), 500);
+    return () => clearTimeout(timer);
+  });
+  const acceptable = $derived(!!chooser && canAccept(chooser.mode, chosen.map(pick), location, searching || slot.searchGlobal, nameCheck.passed));
+  // on_slot_selection_notify: picking a file to save over puts its name in the entry.
+  $effect(() => {
+    const { selected } = slot.selection;
+    if (chooser?.mode !== 'save-file' || selected.length !== 1) return;
+    untrack(() => {
+      if (fs().stat(selected[0])?.kind !== 'dir') fileName = basename(selected[0]);
+    });
+  });
+  // nautilus_file_chooser_grab_focus: a save starts in the name entry, once.
+  let named = false;
+  $effect(() => {
+    if (!bar || named || chooser?.mode !== 'save-file') return;
+    named = true;
+    void bar.edit();
+  });
+
+  /** action_accept: a taken name asks first. */
+  function accept() {
+    if (!chooser || !acceptable) return;
+    if (chooser.mode !== 'save-file' || !nameCheck.replace) return finish();
+    asking = {
+      heading: 'Replace When Saving?',
+      body: `“${fileName.trim()}” already exists in “${titleFor(location)}”. Saving will replace or overwrite its contents.`,
+      yes: 'Replace',
+      run: finish,
+      no: () => void bar?.edit(), // they probably want another name
+    };
+  }
+  function finish() {
+    reply(winId, { paths: accepted(chooser!.mode, chosen.map(pick), location, fileName), choices: Object.fromEntries(choices.map((c) => [c.id, c.selected])) });
+    close(winId);
+  }
+  /** on_filename_undo_button_clicked: the suggestion back, and nothing selected. */
+  function undoName() {
+    fileName = chooser?.name ?? '';
+    selectOnly([]);
+  }
   /** For a rename, in the folder the item is in: on the Starred page that is not where you are. */
   const takenBeside = (path: string) => (name: string) => fs().exists(`${dirname(path) === '/' ? '' : dirname(path)}/${name}`);
 
@@ -644,6 +720,7 @@
     else if (id === 'properties') showProperties(paths);
     else if (id === 'folder-properties') showProperties([location]);
     else if (id === 'copy-location') void navigator.clipboard?.writeText(location).catch(() => {});
+    else if (id === 'open-in-files') void launch('files', { path: location });
     else if (id === 'open-location' && paths[0]) {
       // action_open_item_location: its folder, with it selected.
       const target = paths[0];
@@ -675,6 +752,7 @@
     const ask = asking;
     asking = null;
     if (id === 'yes') ask?.run();
+    else if (ask?.no) return ask.no();
     refocus();
   }
 
@@ -728,7 +806,10 @@
     if (menu?.kind === 'main') return mainSections;
     if (menu?.kind === 'row') {
       const { place, anchor } = menu; // choosing a row closes the menu first
-      const items = sidebarRowMenu({ bookmark: menu.bookmark, recent: place.path === RECENT, trash: place.path === TRASH, trashHasItems, properties: !isSpecial(place.path) && place.path !== TRASH });
+      const items = sidebarRowMenu({
+        bookmark: menu.bookmark, recent: place.path === RECENT, trash: place.path === TRASH, trashHasItems,
+        properties: !isSpecial(place.path) && place.path !== TRASH, chooser: !!chooser,
+      });
       return items.map((section) => section.map((i): MenuItem => ({ label: i.label, disabled: i.disabled, onactivate: () => actOnRow(i.id, place, anchor) })));
     }
     if (menu?.kind === 'history') {
@@ -792,6 +873,10 @@
       return e.preventDefault();
     }
     const ctrl = e.ctrlKey || e.metaKey;
+    if (chooser && windowOnly(e, ctrl)) {
+      if (!typing) e.preventDefault();
+      return;
+    }
     if (e.key === 'Escape' && slot.searchOpen) closeSearch(); // nautilus_window_slot_handle_event
     else if (ctrl && !e.altKey && e.key.toLowerCase() === 'f') {
       if (e.shiftKey) toggleSearchGlobal();
@@ -834,7 +919,7 @@
     else if ((e.ctrlKey || e.metaKey) && !e.altKey && !typing) {
       const k = e.key.toLowerCase();
       if (e.shiftKey && k === 'n') {
-        if (canCreate) creating = true;
+        if (canCreate && (!chooser || makesFolders(chooser.mode))) creating = true;
       } else if (e.shiftKey && k === 'z') doRedo();
       else if (e.shiftKey) return;
       else if (k === 'n') void launch('files', { path: location });
@@ -860,9 +945,18 @@
       else return;
     } else if (!typing && !modal && e.key.length === 1 && e.key !== ' ' && !e.altKey) {
       typeIntoSearch(slot.search.text + e.key); // nautilus_query_editor_handle_event: not a space, an arrow or a shortcut
-    } else return;
+    } else if (chooser && e.key === 'Escape' && !layers.open) close(winId); // the chooser's own Esc: window.close
+    else return;
     e.preventDefault();
     e.stopPropagation();
+  }
+
+  /** Shortcuts only a Files window has: tabs, undo, the clipboard, Open and Properties. */
+  function windowOnly(e: KeyboardEvent, ctrl: boolean): boolean {
+    const k = e.key.toLowerCase();
+    if (ctrl && !e.altKey) return k.startsWith('page') || k === 't' || k === 'w' || (e.shiftKey ? k === 'z' : 'nzxcvio'.includes(k) && k.length === 1);
+    if (e.altKey && !ctrl && !e.shiftKey) return /^[1-9]$/.test(k) || k === 'enter';
+    return e.key === 'Delete' && e.shiftKey;
   }
 
   /** A dialog over the window has the keyboard. */
@@ -934,6 +1028,19 @@
       <span class="sym" style:--icon={`url(${sym('go-next-symbolic')})`}></span>
     </button>
   {/snippet}
+  {#snippet sidebarToggle()}
+    <button class="adw-button flat image" aria-label="Show Sidebar" title="Show Sidebar" aria-pressed={sidebarOpen} onclick={() => (sidebarOpen = !sidebarOpen)}>
+      <span class="sym" style:--icon={`url(${sym('sidebar-show-symbolic')})`}></span>
+    </button>
+  {/snippet}
+  <!-- nautilus-file-chooser.c: New Folder when saving or picking folders, left of the view controls. -->
+  {#snippet newFolder()}
+    {#if chooser && makesFolders(chooser.mode)}
+      <button class="adw-button flat image" aria-label="New Folder" title="New Folder" disabled={!canCreate} onclick={() => act('new-folder')}>
+        <span class="sym" style:--icon={`url(${sym('folder-new-symbolic')})`}></span>
+      </button>
+    {/if}
+  {/snippet}
   {#snippet viewControls()}
     <ViewControls
       mode={prefs.view}
@@ -959,16 +1066,20 @@
           <span class="sym" style:--icon={`url(${sym('edit-find-symbolic')})`}></span>
         </button>
       {/snippet}
-      {#snippet title()}<span class="title">Files</span>{/snippet}
+      <!-- A chooser's title_widget is its window title, and it has no main menu. -->
+      {#snippet title()}<span class="title">{chooser ? w.win.title : 'Files'}</span>{/snippet}
       {#snippet end()}
-        <button class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.kind === 'main'} onclick={(e) => (menu = { kind: 'main', anchor: e.currentTarget })}>
-          <span class="sym" style:--icon={`url(${sym('open-menu-symbolic')})`}></span>
-        </button>
+        {#if !chooser}
+          <button class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.kind === 'main'} onclick={(e) => (menu = { kind: 'main', anchor: e.currentTarget })}>
+            <span class="sym" style:--icon={`url(${sym('open-menu-symbolic')})`}></span>
+          </button>
+        {/if}
       {/snippet}
     </HeaderBar>
     <Sidebar
       location={searching || slot.searchGlobal ? '' : location}
       bookmarks={prefs.bookmarks}
+      trash={!chooser}
       ongo={go}
       popupFor={menu?.kind === 'row' ? menu.place.path : null}
       oncontext={(place, kind, x, y, anchor) => (menu = { kind: 'row', place, bookmark: kind === 'bookmark', anchor, point: { x, y } })}
@@ -980,10 +1091,8 @@
   <section class="content">
     <HeaderBar flat fill>
       {#snippet start()}
-        {#if collapsed}
-          <button class="adw-button flat image" aria-label="Show Sidebar" title="Show Sidebar" aria-pressed={sidebarOpen} onclick={() => (sidebarOpen = !sidebarOpen)}>
-            <span class="sym" style:--icon={`url(${sym('sidebar-show-symbolic')})`}></span>
-          </button>
+        {#if collapsed && !chooser}
+          {@render sidebarToggle()}
         {:else}
           {@render historyControls()}
         {/if}
@@ -1039,7 +1148,7 @@
         </div>
       {/snippet}
       {#snippet end()}
-        {#if !collapsed}{@render viewControls()}{/if}
+        {#if !collapsed}{@render newFolder()}{@render viewControls()}{/if}
       {/snippet}
     </HeaderBar>
     {#if tabs.length > 1}
@@ -1069,6 +1178,7 @@
             bind:this={fileView}
             {entries}
             bind:selection={slot.selection}
+            single={!!chooser && singleSelection(chooser.mode)}
             mode={prefs.view}
             {iconSize}
             {sort}
@@ -1080,7 +1190,7 @@
             startScroll={slot.scrollTop}
             onscrolled={(top) => (slot.scrollTop = top)}
             onactivate={activate}
-            onnewtab={(picked) => picked.forEach((e) => (e.node.kind === 'dir' ? openTabBehind(e.path) : activate([e])))}
+            onnewtab={(picked) => chooser || picked.forEach((e) => (e.node.kind === 'dir' ? openTabBehind(e.path) : activate([e])))}
             onsort={setSort}
             ondrop={(place, action, paths) => dropOn(place, action, paths, slot)}
           />
@@ -1088,14 +1198,34 @@
         <FloatingBar {picked} />
       {/if}
     </div>
-    {#if collapsed}
+    {#if chooser && barUi}
+      {#await barUi then { default: ChooserBar }}
+        <ChooserBar
+          bind:this={bar}
+          narrow={collapsed}
+          filters={chooser.filters ?? []}
+          bind:filter={filterIndex}
+          bind:choices
+          saving={chooser.mode === 'save-file'}
+          bind:name={fileName}
+          suggested={chooser.name}
+          warning={!!nameCheck.feedback || clash}
+          label={chooser.accept ?? labels(chooser.mode).accept}
+          replace={chooser.mode === 'save-file' && nameCheck.replace}
+          disabled={!acceptable}
+          onaccept={accept}
+          onundo={undoName}
+          tools={{ start: sidebarToggle, newFolder, end: viewControls }}
+        />
+      {/await}
+    {:else if collapsed}
       <div class="action-bar">
         <div class="history">{@render historyControls()}</div>
         {@render viewControls()}
       </div>
     {/if}
   </section>
-  {#if toast}
+  {#if toast && !chooser}
     {#key toast.id}
       <Toast title={toast.title} button="Undo" onbutton={doUndo} ondismiss={() => (toast = null)} />
     {/key}

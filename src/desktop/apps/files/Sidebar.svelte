@@ -11,8 +11,10 @@
 
   // NautilusSidebar: .navigation-sidebar rows in sections with a separator between them. Only the row that is exactly
   // the current location is selected. The Trash shows whether it holds anything (nautilus_trash_monitor).
-  let { location, bookmarks, ongo, oncontext, popupFor, ondrop, onbookmark, onreorder }: {
+  let { location, bookmarks, trash = true, ongo, oncontext, popupFor, ondrop, onbookmark, onreorder }: {
     location: string;
+    /** A file chooser's sidebar has no Trash (nautilus_sidebar_set_show_trash). */
+    trash?: boolean;
     bookmarks: Bookmark[];
     ongo: (path: string) => void;
     oncontext: (place: Place, kind: 'bookmark' | 'location', x: number, y: number, anchor: HTMLElement) => void;
@@ -113,7 +115,7 @@
 
 <div class="scroll" use:dropRegion={region}>
   <div bind:this={list} class="places" role="listbox" aria-label="Places">
-    {#each LOCATIONS as p (p.path)}{@render row(p, 'location')}{/each}
+    {#each LOCATIONS.filter((p) => trash || p.path !== TRASH) as p (p.path)}{@render row(p, 'location')}{/each}
     <div class="separator" role="separator"></div>
     {#if drag?.dragged.kind === 'items' && drag.dragged.folder}
       <!-- NAUTILUS_SIDEBAR_ROW_NEW_BOOKMARK sorts before the bookmarks; its GtkRevealer slides it down. -->

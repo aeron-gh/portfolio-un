@@ -1,5 +1,8 @@
 // What the right-click menus hold (nautilus-files-view-context-menus.ui, nautilus-pathbar-context-menu.ui), with the rules
 // of update_selection_menu and nautilus_files_view_update_actions_state. Items whose parts are not built yet are off.
+// In a file chooser (`chooser` set) most view actions are off, as they are for every mode but browsing: an item whose
+// menu hides it when disabled goes, the others stay greyed.
+import { makesFolders, singleSelection, type ChooserMode } from './chooser';
 import type { ViewMode } from './prefs';
 
 export type Item = { id: string; label: string; accel?: string; disabled?: boolean; submenu?: Item[][] };
@@ -19,15 +22,20 @@ export type Picked = {
   inTrash: boolean;
   canCreate: boolean;
   canPaste: boolean;
+  chooser?: ChooserMode;
 };
 
-export type Place = { canCreate: boolean; canPaste: boolean; inTrash: boolean; special: boolean; trashHasItems: boolean; mode: ViewMode };
+export type Place = {
+  canCreate: boolean; canPaste: boolean; inTrash: boolean; special: boolean; trashHasItems: boolean; mode: ViewMode; chooser?: ChooserMode;
+};
 
 const off = (id: string, label: string): Item => ({ id, label, disabled: true });
 
 export function selectionMenu(p: Picked): Item[][] {
+  const browse = !p.chooser;
+  const openWith = browse ? [off('open-with', 'Open With…')] : []; // open-with-other-application, hidden when off
   const sections: Item[][] = [];
-  if (p.count > 1 && p.canCreate && p.canDelete && !p.where) sections.push([off('new-folder-with-selection', `New Folder with Selection (${p.count} Items)`)]);
+  if (browse && p.count > 1 && p.canCreate && p.canDelete && !p.where) sections.push([off('new-folder-with-selection', `New Folder with Selection (${p.count} Items)`)]);
 
   const locate: Item[] = p.where && p.count === 1 ? [{ id: 'open-location', label: 'Open Item Location' }] : [];
   const onlyFolders = p.folders === p.count;
@@ -37,47 +45,53 @@ export function selectionMenu(p: Picked): Item[][] {
         id: 'open-menu',
         label: 'Open',
         submenu: [
-          [{ id: 'open', label: 'Open' }, { id: 'open-tab', label: 'Open in New Tab' }, { id: 'open-window', label: 'Open in New Window' }],
-          [off('open-with', 'Open With…'), off('terminal', 'Open in Terminal')],
+          [
+            { id: 'open', label: 'Open', ...(!browse && { disabled: true }) },
+            { id: 'open-tab', label: 'Open in New Tab', ...(!browse && { disabled: true }) },
+            { id: 'open-window', label: 'Open in New Window', ...(!browse && { disabled: true }) },
+          ],
+          [...openWith, off('terminal', 'Open in Terminal')],
         ],
       },
       ...locate,
     ]);
   } else if (!p.folders && p.app) {
-    sections.push([{ id: 'open', label: `Open With ${p.app}`, disabled: !p.appReady }, off('open-with', 'Open With…'), ...locate]);
+    sections.push([{ id: 'open', label: `Open With ${p.app}`, disabled: !p.appReady || !browse }, ...openWith, ...locate]);
   } else if (locate.length) sections.push(locate);
 
-  sections.push([{ id: 'cut', label: 'Cut', disabled: !p.canDelete || p.where === 'recent' || p.where === 'starred' }, { id: 'copy', label: 'Copy' }, off('move-to', 'Move to…'), off('copy-to', 'Copy to…')]);
+  const cut = !browse || !p.canDelete || p.where === 'recent' || p.where === 'starred';
+  sections.push([{ id: 'cut', label: 'Cut', disabled: cut }, { id: 'copy', label: 'Copy', ...(!browse && { disabled: true }) }, off('move-to', 'Move to…'), off('copy-to', 'Copy to…')]);
 
   const actions: Item[] = [{ id: 'rename', label: 'Rename…', disabled: !p.canRename }];
-  if (p.count === 1 && p.folders === 1 && p.canPaste) actions.push({ id: 'paste-into', label: 'Paste Into Folder' });
-  if (p.canCreate) actions.push(off('compress', 'Compress…'));
-  if (p.count === 1 && p.images === 1) actions.push(off('set-as-wallpaper', 'Set as Background…'));
+  if (browse && p.count === 1 && p.folders === 1 && p.canPaste) actions.push({ id: 'paste-into', label: 'Paste Into Folder' });
+  if (browse && p.canCreate) actions.push(off('compress', 'Compress…'));
+  if (browse && p.count === 1 && p.images === 1) actions.push(off('set-as-wallpaper', 'Set as Background…'));
   if (p.canTrash) actions.push({ id: 'trash', label: 'Move to Trash' });
-  if (p.inTrash && p.canDelete) actions.push({ id: 'delete', label: 'Delete From Trash…' });
-  if (p.inTrash) actions.push({ id: 'restore', label: 'Restore From Trash' });
-  if (p.where === 'recent') actions.push({ id: 'remove-recent', label: 'Remove From Recent' });
-  if (p.where === 'starred') actions.push({ id: 'unstar', label: 'Unstar' });
+  if (browse && p.inTrash && p.canDelete) actions.push({ id: 'delete', label: 'Delete From Trash…' });
+  if (browse && p.inTrash) actions.push({ id: 'restore', label: 'Restore From Trash' });
+  if (browse && p.where === 'recent') actions.push({ id: 'remove-recent', label: 'Remove From Recent' });
+  if (browse && p.where === 'starred') actions.push({ id: 'unstar', label: 'Unstar' });
   sections.push(actions);
 
-  sections.push([{ id: 'properties', label: 'Properties' }]);
+  if (browse) sections.push([{ id: 'properties', label: 'Properties' }]);
   return sections;
 }
 
 const creating = (p: Place): Item[] => {
-  const items = [{ id: 'new-folder', label: 'New Folder…', disabled: !p.canCreate }, off('open-with', 'Open With…')];
+  const items = [{ id: 'new-folder', label: 'New Folder…', disabled: !p.canCreate || (!!p.chooser && !makesFolders(p.chooser)) }, off('open-with', 'Open With…')];
   return p.inTrash || p.special ? items : [...items, off('terminal', 'Open in Terminal')];
 };
-const paste = (p: Place): Item => ({ id: 'paste', label: 'Paste', disabled: !p.canPaste || !p.canCreate });
+const paste = (p: Place): Item => ({ id: 'paste', label: 'Paste', disabled: !p.canPaste || !p.canCreate || !!p.chooser });
+const selectAll = (p: Place): Item => ({ id: 'select-all', label: 'Select All', ...(p.chooser && singleSelection(p.chooser) && { disabled: true }) });
 /** current-directory-properties: the folder itself, whatever is selected. Not for the Trash itself here: what it
  *  says about trash:/// is not confirmed. */
-const properties = (p: Place): Item[][] => (p.special || p.inTrash ? [] : [[{ id: 'folder-properties', label: 'Properties' }]]);
+const properties = (p: Place): Item[][] => (p.special || p.inTrash || p.chooser ? [] : [[{ id: 'folder-properties', label: 'Properties' }]]);
 const emptyTrash = (p: Place): Item[][] => (p.inTrash ? [[{ id: 'empty-trash', label: 'Empty Trash…', disabled: !p.trashHasItems }]] : []);
 
 export function backgroundMenu(p: Place): Item[][] {
   return [
     creating(p),
-    [paste(p), { id: 'select-all', label: 'Select All' }, off('view-setup', p.mode === 'list' ? 'Visible Columns…' : 'Captions…')],
+    [paste(p), selectAll(p), off('view-setup', p.mode === 'list' ? 'Visible Columns…' : 'Captions…')],
     ...emptyTrash(p),
     ...properties(p),
   ];
@@ -91,11 +105,15 @@ export function currentFolderMenu(p: Place & { bookmark: 'add' | 'remove' | null
   if (p.star === 'star') here.push({ id: 'star-folder', label: 'Star Folder' });
   if (p.star === 'unstar') here.push({ id: 'unstar-folder', label: 'Unstar Folder' });
   here.push({ id: 'copy-location', label: 'Copy Location', disabled: p.special });
-  return [creating(p), here, [paste(p), { id: 'select-all', label: 'Select All' }], ...emptyTrash(p), ...properties(p)];
+  if (p.chooser) here.push({ id: 'open-in-files', label: 'Open in File Manager' }); // open-current-directory-with-files
+  return [creating(p), here, [paste(p), selectAll(p)], ...emptyTrash(p), ...properties(p)];
 }
 
-export function sidebarRowMenu(r: { bookmark: boolean; recent: boolean; trash: boolean; trashHasItems: boolean; properties: boolean }): Item[][] {
-  const sections: Item[][] = [[{ id: 'open', label: 'Open' }, { id: 'open-tab', label: 'Open in New Tab' }, { id: 'open-window', label: 'Open in New Window' }]];
+/** `chooser`: the sidebar of a file chooser opens rows only in place (its open flags are just NORMAL). */
+export function sidebarRowMenu(r: { bookmark: boolean; recent: boolean; trash: boolean; trashHasItems: boolean; properties: boolean; chooser?: boolean }): Item[][] {
+  const open: Item[] = [{ id: 'open', label: 'Open' }];
+  if (!r.chooser) open.push({ id: 'open-tab', label: 'Open in New Tab' }, { id: 'open-window', label: 'Open in New Window' });
+  const sections: Item[][] = [open];
   if (r.bookmark) sections.push([{ id: 'remove-bookmark', label: 'Remove from Bookmarks' }, { id: 'rename-bookmark', label: 'Rename' }]);
   if (r.recent) sections.push([off('settings', 'File History Settings…')]);
   if (r.trash) sections.push([off('settings', 'Trash Settings…')], [{ id: 'empty-trash', label: 'Empty Trash…', disabled: !r.trashHasItems }]);

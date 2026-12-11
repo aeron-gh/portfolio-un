@@ -65,6 +65,10 @@
 .adw-button.suggested { color: #fff; background-color: var(--accent); }
 .adw-button.suggested:hover { background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%)); }
 .adw-button.suggested:active { background-image: linear-gradient(rgb(0 0 6 / 20%), rgb(0 0 6 / 20%)); }
+/* .destructive-action (libadwaita 1.9): the red as the text, on a tint of itself. */
+.adw-button.destructive { color: var(--adw-destructive); background-color: color-mix(in srgb, currentColor 15%, transparent); }
+.adw-button.destructive:hover { background-color: color-mix(in srgb, currentColor 20%, transparent); }
+.adw-button.destructive:active { background-color: color-mix(in srgb, currentColor 35%, transparent); }
 .adw-button:disabled { filter: opacity(50%); }
 :root[data-focus-ring] .adw-button:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
 :root[data-focus-ring] .adw-button.suggested:focus { outline-offset: 1px; }

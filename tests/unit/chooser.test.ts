@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { HOME, TRASH } from '../../src/desktop/fs/vfs';
-import {
-  ENCODINGS, LINE_ENDINGS, TEXT_FILTERS, accepted, canAccept, labels, passesFilter, saveName,
-} from '../../src/desktop/apps/files/chooser';
+import { accepted, canAccept, labels, passesFilter, saveName, singleSelection } from '../../src/desktop/apps/files/chooser';
+import { ENCODINGS, LINE_ENDINGS, TEXT_FILTERS } from '../../src/desktop/apps/text-choices';
 import { RECENT, STARRED } from '../../src/desktop/apps/files/places';
 
 const file = (path: string) => ({ path, folder: false });
@@ -81,5 +80,11 @@ describe('GtkFileDialog defaults and the text-file choices', () => {
     expect(passesFilter(all, 'image/png')).toBe(true);
     for (const m of ['text/plain', 'text/markdown', 'application/json', 'application/x-shellscript']) expect(passesFilter(text, m)).toBe(true);
     for (const m of ['image/png', 'application/pdf']) expect(passesFilter(text, m)).toBe(false);
+  });
+});
+
+describe('the view inside a chooser', () => {
+  test('one item at a time when opening or saving one thing (nautilus_files_view_constructed)', () => {
+    expect(['open-file', 'open-files', 'open-folder', 'open-folders', 'save-file'].map((m) => singleSelection(m as never))).toEqual([true, false, true, false, true]);
   });
 });

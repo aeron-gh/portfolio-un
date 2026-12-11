@@ -19,6 +19,7 @@
   import { close, launch, wm } from './wm/wm.svelte';
   import type { AppId } from './apps/registry';
   import { overview } from './shell/overview.svelte';
+  import type { ChooserRequest } from './shell/file-chooser';
   import { panel } from './shell/panel.svelte';
   import { notifications, notify } from './system/notifications.svelte';
 
@@ -41,6 +42,7 @@
       panel: () => $state.snapshot(panel),
       notify: (n: Parameters<typeof notify>[0]) => notify(n),
       notifications: () => $state.snapshot(notifications),
+      choose: (parent: string, request: ChooserRequest) => import('./shell/file-chooser').then((m) => m.choose(parent, request)),
     };
     notifyParent('desktop:ready');
   });

@@ -1,6 +1,4 @@
-// The file chooser's rules (nautilus-file-chooser.c, nautilus-portal.c, nautilus-scheme.c) and what GtkFileDialog asks
-// of it (gtkfiledialog.c): default titles and labels, and the Encoding and Line Ending choices of text files
-// (gtktextencoding.c).
+// File chooser rules from nautilus-file-chooser.c and nautilus-portal.c, with GtkFileDialog's labels.
 import { TRASH } from '../../fs/vfs';
 import { isTextMime } from '../open';
 import { checkName } from './names';
@@ -10,8 +8,14 @@ import { NETWORK, RECENT, STARRED } from './places';
 export type ChooserMode = 'open-file' | 'open-files' | 'open-folder' | 'open-folders' | 'save-file';
 type Picked = { path: string; folder: boolean };
 
+/** nautilus_files_view_constructed: one item at a time when the chooser picks one thing. */
+export const singleSelection = (mode: ChooserMode) => mode === 'open-file' || mode === 'open-folder' || mode === 'save-file';
+
+/** The view action new-folder: browsing, saving, or picking folders. */
+export const makesFolders = (mode: ChooserMode) => mode === 'save-file' || mode === 'open-folder' || mode === 'open-folders';
+
 /** mode_can_accept_files */
-function acceptsFiles(mode: ChooserMode, picked: Picked[]): boolean {
+export function acceptsFiles(mode: ChooserMode, picked: Picked[]): boolean {
   if (!picked.length) return false;
   if (mode === 'open-file' || mode === 'save-file') return picked.length === 1 && !picked[0].folder;
   if (mode === 'open-folder') return picked.length === 1 && picked[0].folder;
@@ -56,47 +60,5 @@ export function labels(mode: ChooserMode): { title: string; accept: string } {
 export type Filter = { name: string; mime: string | null };
 export const passesFilter = (f: Filter, mime: string) => f.mime === null || mime === f.mime || (f.mime === 'text/plain' && isTextMime(mime));
 
-/** editor-window-actions.c: Text Editor's Open filters. (Its "application/x-zerosize" is for empty files of no
- *  known type, which GIO sniffs and this file system never has.) */
-export const TEXT_FILTERS: Filter[] = [
-  { name: 'All Files', mime: null },
-  { name: 'Text Files', mime: 'text/plain' },
-];
-
+/** A choice the app adds (GtkFileChooser choices): its options, and which is picked. */
 export type Choice = { id: string; label: string; options: { id: string; label: string }[]; selected: string };
-
-/** gtk_text_encoding_get_labels: the first as it is, the rest as "Name (CHARSET)". */
-export const ENCODINGS = (
-  [
-    ['automatic', 'Automatically Detected'], ['ASCII', 'ASCII'], ['ISO-8859-1', 'Western'],
-    ['ISO-8859-2', 'Central European'], ['ISO-8859-3', 'South European'], ['ISO-8859-4', 'Baltic'],
-    ['ISO-8859-5', 'Cyrillic'], ['ISO-8859-6', 'Arabic'], ['ISO-8859-7', 'Greek'], ['ISO-8859-8', 'Hebrew Visual'],
-    ['ISO-8859-9', 'Turkish'], ['ISO-8859-10', 'Nordic'], ['ISO-8859-11', 'Thai'], ['ISO-8859-13', 'Baltic'],
-    ['ISO-8859-14', 'Celtic'], ['ISO-8859-15', 'Western'], ['ISO-8859-16', 'Romanian'], ['UTF-8', 'Unicode'],
-    ['UTF-7', 'Unicode'], ['UTF-16', 'Unicode'], ['UTF-16BE', 'Unicode'], ['UTF-16LE', 'Unicode'],
-    ['UTF-32', 'Unicode'], ['UCS-2', 'Unicode'], ['UCS-4', 'Unicode'], ['ARMSCII-8', 'Armenian'],
-    ['BIG5', 'Chinese Traditional'], ['BIG5-HKSCS', 'Chinese Traditional'], ['CP866', 'Cyrillic/Russian'],
-    ['EUC-JP', 'Japanese'], ['EUC-JP-MS', 'Japanese'], ['CP932', 'Japanese'], ['EUC-KR', 'Korean'],
-    ['EUC-TW', 'Chinese Traditional'], ['GB18030', 'Chinese Simplified'], ['GB2312', 'Chinese Simplified'],
-    ['GBK', 'Chinese Simplified'], ['GEORGIAN-ACADEMY', 'Georgian'], ['IBM850', 'Western'],
-    ['IBM852', 'Central European'], ['IBM855', 'Cyrillic'], ['IBM857', 'Turkish'], ['IBM862', 'Hebrew'],
-    ['IBM864', 'Arabic'], ['ISO-2022-JP', 'Japanese'], ['ISO-2022-KR', 'Korean'], ['ISO-IR-111', 'Cyrillic'],
-    ['JOHAB', 'Korean'], ['KOI8-R', 'Cyrillic'], ['KOI8-U', 'Cyrillic/Ukrainian'], ['SHIFT-JIS', 'Japanese'],
-    ['TCVN', 'Vietnamese'], ['TIS-620', 'Thai'], ['UHC', 'Korean'], ['VISCII', 'Vietnamese'],
-    ['WINDOWS-1250', 'Central European'], ['WINDOWS-1251', 'Cyrillic'], ['WINDOWS-1252', 'Western'],
-    ['WINDOWS-1253', 'Greek'], ['WINDOWS-1254', 'Turkish'], ['WINDOWS-1255', 'Hebrew'], ['WINDOWS-1256', 'Arabic'],
-    ['WINDOWS-1257', 'Baltic'], ['WINDOWS-1258', 'Vietnamese'],
-  ] as const
-).map(([id, name], i) => ({ id, label: i ? `${name} (${id})` : name }));
-
-/** gtk_line_ending_get_labels */
-export const LINE_ENDINGS = [
-  { id: 'as-is', label: 'Unchanged' },
-  { id: 'unix', label: 'Unix/Linux' },
-  { id: 'windows', label: 'Windows' },
-  { id: 'mac', label: 'Mac OS Classic' },
-];
-
-/** gtk_file_dialog_open_text_file / save_text_file add these, set to "automatic" and "as-is". */
-export const encodingChoice = (): Choice => ({ id: 'encoding', label: 'Encoding', options: ENCODINGS, selected: 'automatic' });
-export const lineEndingChoice = (): Choice => ({ id: 'line_ending', label: 'Line Ending', options: LINE_ENDINGS, selected: 'as-is' });
