@@ -2006,6 +2006,7 @@ test('a drop on a tab goes to the folder it shows; held there, the tab comes to 
   await place(page, 'Music').click();
   await tabs(page).nth(0).click();
   await drag(page, item(page, 'about.md'), tabs(page).nth(1));
+  await tabs(page).nth(0).click(); // a slow release may have held long enough to bring the tab forward
   await expect(item(page, 'about.md')).toHaveCount(0);
   await drag(page, item(page, 'skills.md'), tabs(page).nth(1), { release: false, hold: 800 });
   await expect(tabs(page).nth(1)).toHaveAttribute('aria-selected', 'true');
