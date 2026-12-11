@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, minimizeWin, moveToWorkspace,
-  moveWin, openWin, resizeRect, runningApps, setArea, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
+  moveWin, openWin, resizeRect, rootOf, runningApps, setArea, setRect, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
   visibleWins, workspaceCount, type Wm,
 } from '../../src/desktop/wm/windows';
 
@@ -9,6 +9,7 @@ const AREA = { x: 66, y: 32, w: 1214, h: 768 };
 const SIZE = { w: 600, h: 400, minW: 300, minH: 200 };
 const fresh = (): Wm => createWm({ ...AREA });
 const win = (wm: Wm, id: string) => wm.wins.find((w) => w.id === id)!;
+const setRectOf = (wm: Wm, id: string, r: { x: number; y: number; w: number; h: number }) => setRect(wm, id, r);
 
 describe('opening and focus', () => {
   test('new windows open centred in the work area, then cascade by 30px', () => {
@@ -70,6 +71,95 @@ describe('opening and focus', () => {
   });
 });
 
+describe('attached modal dialogs (attach-modal-dialogs, on in Ubuntu)', () => {
+  const DIALOG = { w: 400, h: 200, minW: 300, minH: 150 };
+  const setup = () => {
+    const wm = fresh();
+    const parent = openWin(wm, 'text-editor', SIZE, 'Notes');
+    const dialog = openWin(wm, 'files', DIALOG, 'Save a File', undefined, { parent });
+    return { wm, parent, dialog };
+  };
+
+  test('it opens centred on its parent both ways (constrain_modal_dialog), above it and focused', () => {
+    const wm = fresh();
+    const parent = openWin(wm, 'text-editor', SIZE, 'Notes');
+    moveWin(wm, parent, AREA.x + 10, AREA.y + 20); // away from where a new window opens
+    const dialog = openWin(wm, 'files', DIALOG, 'Save a File', undefined, { parent });
+    expect(win(wm, dialog).rect).toEqual({ x: AREA.x + 10 + 300 - 200, y: AREA.y + 20 + 200 - 100, w: 400, h: 200 });
+    expect(win(wm, dialog).z).toBeGreaterThan(win(wm, parent).z);
+    expect(wm.focused).toBe(dialog);    expect(win(wm, dialog).app).toBe('text-editor'); // shell-window-tracker: a dialog is its window's app's
+  });
+
+  test('it stays on screen when its parent is near the edge', () => {
+    const { wm, parent, dialog } = setup();
+    setRectOf(wm, parent, { x: AREA.x, y: AREA.y, w: 300, h: 150 });
+    expect(win(wm, dialog).rect).toMatchObject({ x: AREA.x, y: AREA.y });
+  });
+
+  test('it follows its parent: moved, maximised, or sent to another workspace', () => {
+    const { wm, parent, dialog } = setup();
+    moveWin(wm, parent, AREA.x + 10, AREA.y + 20);
+    expect(win(wm, dialog).rect).toMatchObject({ x: AREA.x + 10 + 100, y: AREA.y + 20 + 100 });
+    toggleMaximize(wm, parent);
+    expect(win(wm, dialog).rect).toMatchObject({ x: AREA.x + 607 - 200, y: AREA.y + 384 - 100 });
+    moveToWorkspace(wm, parent, 1);
+    expect(win(wm, dialog).workspace).toBe(1);
+  });
+
+  test('a drag on it grabs the window it is attached to (get_first_freefloating_window); alone it never moves', () => {
+    const { wm, parent, dialog } = setup();
+    expect(rootOf(wm, win(wm, dialog)).id).toBe(parent);
+    expect(rootOf(wm, win(wm, parent)).id).toBe(parent);
+    const d = { ...win(wm, dialog).rect };
+    moveWin(wm, dialog, d.x - 50, d.y + 30);
+    expect(win(wm, dialog).rect).toEqual(d);
+  });
+
+  test('focusing the parent focuses the dialog (get_modal_transient), stacked just above it', () => {
+    const { wm, parent, dialog } = setup();
+    const other = openWin(wm, 'test-window', SIZE, 'Other');
+    focusWin(wm, parent);
+    expect(wm.focused).toBe(dialog);
+    expect(win(wm, dialog).z).toBeGreaterThan(win(wm, parent).z);
+    expect(win(wm, parent).z).toBeGreaterThan(win(wm, other).z);
+  });
+
+  test('it cannot be minimised, maximised or tiled itself; minimising the parent hides it', () => {
+    const { wm, parent, dialog } = setup();
+    minimizeWin(wm, dialog);
+    toggleMaximize(wm, dialog);
+    tileWin(wm, dialog, 'left');
+    expect(win(wm, dialog)).toMatchObject({ minimized: false, state: 'normal' });
+    minimizeWin(wm, parent);
+    expect(visibleWins(wm).map((w) => w.id)).not.toContain(dialog);
+  });
+
+  test('closing the parent closes the dialog with it', () => {
+    const { wm, parent, dialog } = setup();
+    closeWin(wm, parent);
+    expect(wm.wins.find((w) => w.id === dialog)).toBeUndefined();
+  });
+
+  test('a window sent to another workspace takes focus away only if it or its dialog had it', () => {
+    const { wm, parent, dialog } = setup();
+    const other = openWin(wm, 'test-window', SIZE, 'Other');
+    const third = openWin(wm, 'test-window', SIZE, 'Third');
+    focusWin(wm, parent);
+    expect(wm.focused).toBe(dialog);
+    moveToWorkspace(wm, parent, 1);
+    expect(wm.focused).toBe(third);
+    wm.focused = null;
+    moveToWorkspace(wm, other, 1);
+    expect(wm.focused).toBeNull();
+  });
+
+  test('closing the dialog gives focus back to the parent', () => {
+    const { wm, parent, dialog } = setup();
+    closeWin(wm, dialog);
+    expect(wm.focused).toBe(parent);
+  });
+});
+
 describe('fitting a window to its content', () => {
   test('it takes the measured height, and width when given, and is centred again', () => {
     const wm = fresh();
@@ -93,7 +183,7 @@ describe('fitting a window to its content', () => {
 describe('maximise, tile, restore', () => {
   test('an alert shown as its own window cannot be resized, so it cannot be maximised or tiled either', () => {
     const wm = fresh();
-    const id = openWin(wm, 'files', { w: 300, h: 160, minW: 300, minH: 160 }, '', undefined, true);
+    const id = openWin(wm, 'files', { w: 300, h: 160, minW: 300, minH: 160 }, '', undefined, { alert: true });
     expect(win(wm, id).alert).toBe(true);
     toggleMaximize(wm, id);
     expect(win(wm, id).state).toBe('normal');

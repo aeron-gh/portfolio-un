@@ -35,12 +35,15 @@
   <div class="end" bind:clientWidth={endWidth}>
     {@render end?.()}
     {#if controls}<div class="controls">
-      <button aria-label="Minimize" onclick={() => minimize(w.win.id)}>
-        <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-minimize-symbolic')})`}></span></span>
-      </button>
-      <button aria-label={maximized ? 'Restore' : 'Maximize'} onclick={() => toggleMaximize(w.win.id)}>
-        <span class="ctl"><span class="sym" style:--icon={`url(${icon(maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic')})`}></span></span>
-      </button>
+      <!-- gtkwindowcontrols.c: only a "sovereign" window (not modal, no parent) gets minimise and maximise -->
+      {#if !w.win.parent}
+        <button aria-label="Minimize" onclick={() => minimize(w.win.id)}>
+          <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-minimize-symbolic')})`}></span></span>
+        </button>
+        <button aria-label={maximized ? 'Restore' : 'Maximize'} onclick={() => toggleMaximize(w.win.id)}>
+          <span class="ctl"><span class="sym" style:--icon={`url(${icon(maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic')})`}></span></span>
+        </button>
+      {/if}
       <button aria-label="Close" onclick={() => close(w.win.id)}>
         <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
       </button>

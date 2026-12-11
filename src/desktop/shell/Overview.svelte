@@ -6,7 +6,7 @@
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
   import { currentStyle } from '../system/settings.svelte';
-  import { moveToWorkspace, switchWorkspace, visibleWins, workspaceCount } from '../wm/windows';
+  import { moveToWorkspace, rootOf, switchWorkspace, visibleWins, workspaceCount } from '../wm/windows';
   import { close, focus, wm } from '../wm/wm.svelte';
   import { owner } from './dock';
   import { openLocations } from './file-manager.svelte';
@@ -24,7 +24,7 @@
   const picking = $derived(overview.mode === 'windows' && !overview.query);
   const thumbs = $derived(picking && showThumbnails(count));
   const card = $derived(cardRect(wm.area, thumbs));
-  const wins = $derived(visibleWins(wm).filter((w) => !overview.spread || owner(w, openLocations) === overview.spread));
+  const wins = $derived(visibleWins(wm).filter((w) => !w.parent && (!overview.spread || owner(w, openLocations) === overview.spread)));
   const wallpaper = $derived(currentStyle() === 'dark' ? env.wallpaperDark : env.wallpaperLight);
   const box = $derived(`left: ${wm.area.x}px; top: ${wm.area.y}px; width: ${wm.area.w}px; height: ${wm.area.h}px`);
   const cx = $derived(card.x - wm.area.x);
@@ -32,7 +32,14 @@
 
   // The real windows move into these slots (GNOME's window picker shows live windows).
   $effect(() => {
-    slots.map = picking ? pickerSlots(wins.map((w) => ({ id: w.id, rect: { ...w.rect } })), card, wm.area) : {};
+    const map = picking ? pickerSlots(wins.map((w) => ({ id: w.id, rect: { ...w.rect } })), card, wm.area) : {};
+    // windowPreview.js: attached dialogs are drawn on their window's preview, scaled with it.
+    for (const d of wm.wins) {
+      const r = rootOf(wm, d);
+      const s = d.parent && map[r.id];
+      if (s) map[d.id] = { x: s.x + (d.rect.x - r.rect.x) * s.scale, y: s.y + (d.rect.y - r.rect.y) * s.scale, scale: s.scale };
+    }
+    slots.map = map;
   });
 
   onMount(() => {
@@ -155,16 +162,19 @@
             e.dataTransfer?.setData('text/x-window', w.id);
           }}
         >
-          <button
-            class="window-close"
-            aria-label="Close"
-            onclick={(e) => {
-              e.stopPropagation();
-              close(w.id);
-            }}
-          >
-            <span class="sym" style:--icon={`url(${icon('preview-close-symbolic')})`}></span>
-          </button>
+          <!-- windowPreview.js _windowCanClose: not while a dialog is attached -->
+          {#if !wm.wins.some((d) => d.parent === w.id)}
+            <button
+              class="window-close"
+              aria-label="Close"
+              onclick={(e) => {
+                e.stopPropagation();
+                close(w.id);
+              }}
+            >
+              <span class="sym" style:--icon={`url(${icon('preview-close-symbolic')})`}></span>
+            </button>
+          {/if}
           <span class="window-caption">{w.title}</span>
         </div>
       {/if}

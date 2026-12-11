@@ -17,7 +17,10 @@ export const phases: Record<string, Phase> = $state({});
 export const views: Record<string, Component<AppProps>> = $state({});
 /** By window id: a window that shows something else of its app (a Files Properties window). */
 export const ownViews: Record<string, Component<AppProps>> = $state({});
-export type OwnWindow = { view: Component<AppProps>; size: { w: number; h: number; minW: number; minH: number }; title: string; alert?: boolean };
+/** `parent`: open it as a modal dialog attached to that window. */
+export type OwnWindow = {
+  view: Component<AppProps>; size: { w: number; h: number; minW: number; minH: number }; title: string; alert?: boolean; parent?: string;
+};
 export const drag: { id: string | null; snap: Snap } = $state({ id: null, snap: null });
 export const tiling: { popup: { tile: W.Tile; tiledId: string } | null } = $state({ popup: null });
 /** Where each app's dock icon is on screen: minimise flies the window into it. Filled by the dock. */
@@ -48,7 +51,7 @@ export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promi
       starting.delete(app);
     }
   }
-  const id = W.openWin(wm, app, own?.size ?? entry.window, own?.title ?? entry.name, args, own?.alert);
+  const id = W.openWin(wm, app, own?.size ?? entry.window, own?.title ?? entry.name, args, { alert: own?.alert, parent: own?.parent });
   if (own) ownViews[id] = own.view;
   phases[id] = 'opening';
   after(TIMES.open, () => {
@@ -61,14 +64,15 @@ export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promi
 export const fitToContent = (id: string, h: number, w?: number) => W.fitWin(wm, id, h, w);
 
 export function focus(id: string): void {
-  const win = find(id);
-  if (!win) return;
+  const found = find(id);
+  if (!found) return;
+  const win = W.rootOf(wm, found); // a window comes back from the dock, not its dialog
   const wasMinimized = win.minimized;
-  W.focusWin(wm, id);
+  W.focusWin(wm, win.id);
   if (!wasMinimized) return;
-  phases[id] = 'unminimizing';
+  phases[win.id] = 'unminimizing';
   after(TIMES.minimize, () => {
-    if (phases[id] === 'unminimizing') delete phases[id];
+    if (phases[win.id] === 'unminimizing') delete phases[win.id];
   });
 }
 
@@ -85,17 +89,23 @@ export function close(id: string, force = false): void {
   if (!find(id) || phases[id] === 'closing') return;
   if (!force && closeChecks.get(id)?.() === false) return;
   phases[id] = 'closing';
-  after(TIMES.close, () => {
-    W.closeWin(wm, id);
+  // Mutter unmanages a window's attached dialogs first, and the Shell cuts their own close short: they go at once.
+  for (const d of wm.wins.filter((w) => w.parent === id)) forget(W.closeWin(wm, d.id));
+  after(TIMES.close, () => forget(W.closeWin(wm, id)));
+}
+
+function forget(ids: string[]): void {
+  for (const id of ids) {
     delete phases[id];
     delete ownViews[id];
-  });
+  }
 }
 
 export function minimize(id: string): void {
   const win = find(id);
   if (!win || win.minimized || phases[id] === 'closing') return;
   W.minimizeWin(wm, id);
+  if (!win.minimized) return; // an attached dialog can't be
   phases[id] = 'minimizing';
   after(TIMES.minimize, () => {
     if (phases[id] === 'minimizing') delete phases[id];

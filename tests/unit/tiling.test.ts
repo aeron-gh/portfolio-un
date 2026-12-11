@@ -56,4 +56,13 @@ describe('tiling popup', () => {
     minimizeWin(wm, d);
     expect(popupCandidates(wm, a).map((w) => w.id)).toEqual([c, b]);
   });
+
+  test('never offers an attached dialog: it can\'t be tiled', () => {
+    const wm = createWm({ ...AREA });
+    const size = { w: 400, h: 300, minW: 200, minH: 150 };
+    const a = openWin(wm, 'test-window', size, 'A');
+    const b = openWin(wm, 'test-window', size, 'B');
+    openWin(wm, 'test-window', size, 'Save a File', undefined, { parent: b });
+    expect(popupCandidates(wm, a).map((w) => w.id)).toEqual([b]);
+  });
 });

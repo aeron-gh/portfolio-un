@@ -147,3 +147,70 @@ test.describe('with animations', () => {
     await expect(frame(page, id)).toHaveClass(/hidden/, { timeout: 2000 });
   });
 });
+
+test('an attached dialog sits centred on its window, dims it, takes its clicks, moves it and closes with it', async ({ page }) => {
+  await session(page);
+  const id = await launch(page);
+  const parent = frame(page, id);
+  const shut = (await parent.getByRole('button', { name: 'Close' }).boundingBox())!; // outside where the dialog goes
+  await parent.getByRole('button', { name: 'Open Dialog' }).click();
+  const dialog = page.locator('.window.attached');
+  await expect(dialog.locator('.title')).toHaveText('Test Dialog');
+  await expect(dialog).not.toHaveClass(/opening/);
+  // gtkwindowcontrols.c: a dialog has only Close
+  await expect(dialog.locator('.controls button')).toHaveCount(1);
+
+  // constrain_modal_dialog: centred both ways on the window
+  const p = (await parent.boundingBox())!;
+  const d = (await dialog.boundingBox())!;
+  expect(Math.abs(d.x + d.width / 2 - (p.x + p.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(d.y + d.height / 2 - (p.y + p.height / 2))).toBeLessThanOrEqual(1);
+
+  // WindowDimmer, and one window in the dock (the dialog is skip-taskbar)
+  await expect(parent.locator('.frame')).toHaveCSS('filter', 'brightness(0.7)');
+  await expect(page.locator('.dock [data-app="test-window"] .dots i')).toHaveCount(1);
+
+  // The window takes no input (GTK's modal grab): its own Close does nothing, the click focuses the dialog, and
+  // nothing in it can take key focus
+  await page.mouse.click(shut.x + shut.width / 2, shut.y + shut.height / 2);
+  await expect(parent).not.toHaveClass(/closing/);
+  await expect(dialog).not.toHaveClass(/backdrop/);
+  await expect(parent).toHaveClass(/backdrop/);
+  await expect(parent.locator('.frame')).toHaveAttribute('inert', '');
+
+  // A drag on the dialog moves the window
+  const head = (await dialog.locator('.title').boundingBox())!;
+  await dragBy(page, { x: head.x - 40, y: head.y + 5 }, { x: head.x - 140, y: head.y + 55 });
+  const moved = (await parent.boundingBox())!;
+  expect(Math.round(moved.x - p.x)).toBe(-100);
+  expect(Math.round(moved.y - p.y)).toBe(50);
+
+  // Overview: the dialog is drawn on its window's preview, which offers no Close (windowPreview.js); picking it
+  // focuses the dialog
+  await page.locator('.panel .ws').click();
+  const preview = page.locator(`.preview[data-preview="${id}"]`);
+  await expect(preview).toBeVisible();
+  await expect(preview.locator('.window-close')).toHaveCount(0);
+  await expect(page.locator('.preview')).toHaveCount(1);
+  await expect.poll(async () => {
+    const [pv, dv] = [(await preview.boundingBox())!, (await dialog.boundingBox())!];
+    return Math.round(Math.abs(pv.x + pv.width / 2 - (dv.x + dv.width / 2)));
+  }).toBeLessThanOrEqual(1);
+  await preview.click();
+  await expect(page.locator('.preview')).toHaveCount(0);
+  await expect(dialog).not.toHaveClass(/backdrop/);
+
+  // Closing the dialog gives the window back
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(parent.locator('.frame')).toHaveCSS('filter', 'none');
+  await parent.getByLabel('Test input').click();
+  await expect(parent.getByLabel('Test input')).toBeFocused();
+
+  // Closing the window takes an open dialog with it at once
+  await parent.getByRole('button', { name: 'Open Dialog' }).click();
+  await expect(dialog).toHaveCount(1);
+  await page.evaluate((w) => (window as unknown as Hooks).ubuntu.close(w), id);
+  await expect(dialog).toHaveCount(0, { timeout: 100 });
+  await expect(page.locator('.window')).toHaveCount(0);
+});

@@ -17,6 +17,14 @@ describe('switcher order', () => {
     expect(windowOrder(wm).map((w) => w.id)).toEqual([a, c, b]);
   });
 
+  test('Alt+Tab shows an attached dialog as the window it belongs to (altTab.js), once', () => {
+    const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
+    const a = openWin(wm, 'test-window', size, 'A');
+    const b = openWin(wm, 'test-window', size, 'B');
+    openWin(wm, 'test-window', size, 'Save a File', undefined, { parent: b });
+    expect(windowOrder(wm).map((w) => w.id)).toEqual([b, a]);
+  });
+
   test('Super+Tab lists apps from every workspace, most recent first', () => {
     const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');

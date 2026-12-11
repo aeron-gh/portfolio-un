@@ -25,7 +25,8 @@
   let lastScroll = 0;
 
   /** The windows a dock icon stands for, the one used last first. */
-  const windowsOf = (o: Owner) => wm.wins.filter((w) => owner(w, openLocations) === o).sort((a, b) => b.z - a.z);
+  // An attached dialog is skip-taskbar (Mutter), and the dock leaves those out (appIcons.js getInterestingWindows).
+  const windowsOf = (o: Owner) => wm.wins.filter((w) => !w.parent && owner(w, openLocations) === o).sort((a, b) => b.z - a.z);
   const focusedWin = $derived(wm.wins.find((w) => w.id === wm.focused));
   const focusedApp = $derived(focusedWin ? owner(focusedWin, openLocations) : null);
 
