@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
   import { settings } from '../../system/settings.svelte';
@@ -10,7 +10,7 @@
   import emblemUnreadable from './icons/emblem-unreadable.png?url';
   import { fit } from './fit';
   import type { ViewMode } from './prefs';
-  import { dropRegion, THRESHOLD, watchPress, type Region } from './drag';
+  import { dropRegion, preloadDrag, THRESHOLD, watchPress, type Region } from './drag';
   import type { Action } from './drop';
   import { clickItem, edgeDelta, invert, moveCursor, none, selectAll, targetIndex, type Mods, type Selection } from './selection';
   import type { Entry, Sort, SortKey } from './sort';
@@ -68,6 +68,8 @@
 
   /** A plain click on something already selected waits for the release, in case it becomes a drag. */
   let collapse: string | null = null;
+  onMount(preloadDrag);
+
   /** gtk_list_base_start_rubberband: in the content's own coordinates, so it stays put when the view scrolls. */
   let band = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   let bandFrom: { x: number; y: number; id: number; keep: string[] } | null = null;

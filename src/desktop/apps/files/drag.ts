@@ -55,6 +55,8 @@ export const acceptsFor = (place: string, trash: string): readonly Action[] | un
 export const THRESHOLD = 8;
 let engine: Promise<typeof import('./dnd')> | undefined;
 const load = () => (engine ??= import('./dnd'));
+/** Fetch the engine before the first press, or a quick drag ends before it arrives and is lost. */
+export const preloadDrag = () => void load();
 
 /** A row dragged as itself: where in it the press was, and how it hides once copied for the picture. */
 export type Picture = { row: HTMLElement; press: { x: number; y: number }; hide: () => void };
