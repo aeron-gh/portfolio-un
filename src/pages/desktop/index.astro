@@ -6,6 +6,7 @@ import '../../desktop/theme/tokens.css';
 import { profile } from '../../content/profile';
 import { hasResume, loadGithub } from '../../lib/site-data';
 import { buildSeed } from '../../desktop/fs/seed';
+import { buildCatalog } from '../../desktop/apps/app-center/catalog';
 import type { Env } from '../../desktop/env';
 import osRelease from '../../desktop/fs/system/os-release?raw';
 import lsbRelease from '../../desktop/fs/system/lsb-release?raw';
@@ -19,7 +20,7 @@ import avatar from '../../desktop/assets/avatar.avif?url';
 import placeholders from '../../desktop/assets/wallpapers/placeholders.json';
 
 const { data } = await loadGithub();
-const env: Env = { fullName: profile.name, avatar, wallpaperLight, wallpaperDark, placeholders };
+const env: Env = { fullName: profile.name, avatar, wallpaperLight, wallpaperDark, placeholders, catalog: buildCatalog(profile, data) };
 const seed = buildSeed({
   profile,
   github: data,
