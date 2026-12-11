@@ -396,9 +396,56 @@ test('right-clicking a file: its real menu, at the pointer', async ({ page }) =>
   await item(page, 'about.md').click({ button: 'right' });
   await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'true');
   expect(await labels(page)).toEqual(['Open With Text Editor', 'Open With…', 'Cut', 'Copy', 'Move to…', 'Copy to…', 'Rename…', 'Compress…', 'Move to Trash', 'Properties']);
-  await expect(menuItem(page, 'Move to…')).toBeDisabled();
+  await expect(menuItem(page, 'Move to…')).toBeEnabled();
   await menuItem(page, 'Open With Text Editor').click();
   await expect(page.getByRole('dialog', { name: 'about.md (~/Documents) - Text Editor' })).toBeVisible();
+});
+
+const desktopIcon = (page: Page, name: string) => page.locator(`.desktop-icon[data-path="${HOME}/Desktop/${name}"]`);
+
+test('Move to… picks a folder in a chooser that starts here, moves the items there, and Undo brings them back', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'contact.md').click();
+  await item(page, 'about.md').click({ modifiers: ['Control'] });
+  await page.keyboard.press('Control+x');
+  await expect(item(page, 'contact.md').locator('.cut-mark')).toBeVisible();
+  await item(page, 'about.md').click();
+  await item(page, 'skills.md').click({ modifiers: ['Control'] });
+  await item(page, 'skills.md').click({ button: 'right' });
+  await menuItem(page, 'Move to…').click();
+  // copy_or_move_selection: a folder dialog titled for the move, with a Select button.
+  const chooser = page.getByRole('dialog', { name: 'Select Move Destination' });
+  await expect(chooser.getByRole('navigation', { name: 'Location' }).getByRole('button')).toHaveText(['Home', 'Documents']);
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Home' }).click();
+  await chooser.getByRole('listbox', { name: 'Content' }).getByRole('option', { name: 'Desktop', exact: true }).click(); // a picked folder is the answer
+  await chooser.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(chooser).toHaveCount(0);
+  await expect(item(page, 'about.md')).toHaveCount(0);
+  await expect(desktopIcon(page, 'about.md')).toBeVisible();
+  await expect(desktopIcon(page, 'skills.md')).toBeVisible();
+  // nautilus_clipboard_clear_if_colliding_uris: moving a cut item empties the whole clipboard.
+  await expect(item(page, 'contact.md').locator('.cut-mark')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(item(page, 'about.md')).toBeVisible();
+  await expect(item(page, 'skills.md')).toBeVisible();
+  await expect(desktopIcon(page, 'about.md')).toHaveCount(0);
+});
+
+test('Copy to… the folder it is in names the copy apart and selects it; closing the chooser changes nothing', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Documents').click();
+  await item(page, 'about.md').click({ button: 'right' });
+  await menuItem(page, 'Copy to…').click();
+  const chooser = page.getByRole('dialog', { name: 'Select Copy Destination' });
+  await page.keyboard.press('Escape');
+  await expect(chooser).toHaveCount(0);
+  await expect(content(page).getByRole('option')).toHaveCount(3);
+  await item(page, 'about.md').click({ button: 'right' });
+  await menuItem(page, 'Copy to…').click();
+  await chooser.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(item(page, 'about (Copy).md')).toHaveAttribute('aria-selected', 'true');
+  await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'false');
 });
 
 test('right-clicking a folder: Open is a submenu that slides in, with a way back', async ({ page }) => {
@@ -1396,6 +1443,8 @@ test('Recent: Open Item Location goes there with it selected; Remove From Recent
   await place(page, 'Recent').click();
   await item(page, 'about.md').click({ button: 'right' });
   expect(await labels(page)).toEqual(['Open With Text Editor', 'Open With…', 'Open Item Location', 'Cut', 'Copy', 'Move to…', 'Copy to…', 'Rename…', 'Remove From Recent', 'Properties']);
+  await expect(menuItem(page, 'Move to…')).toBeDisabled(); // nothing moves out of Recent
+  await expect(menuItem(page, 'Copy to…')).toBeEnabled();
   await menuItem(page, 'Open Item Location').click();
   await expect(path(page).getByRole('button')).toHaveText(['Home', 'Documents']);
   await expect(item(page, 'about.md')).toHaveAttribute('aria-selected', 'true');

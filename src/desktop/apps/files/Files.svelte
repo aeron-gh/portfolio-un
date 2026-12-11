@@ -20,7 +20,7 @@
   import { appById, isAvailable, type AppProps } from '../registry';
   import FileView from './FileView.svelte';
   import FloatingBar from './FloatingBar.svelte';
-  import { accepted, acceptsFiles, canAccept, labels, makesFolders, passesFilter, saveName, singleSelection } from './chooser';
+  import { accepted, acceptsFiles, canAccept, destinationStart, labels, makesFolders, passesFilter, saveName, singleSelection } from './chooser';
   import { back, forward, goTo, startAt, type History } from './history';
   import { sym } from './icons';
   import { addBookmark, canBookmark, followMove, insertBookmark, moveBookmark, nameClash, removeBookmark, renameBookmark, bookmarkPlace } from './bookmarks';
@@ -501,12 +501,25 @@
       toast = { id: Date.now(), title: op.toast };
       return;
     }
+    if (action === 'move' && paths.some((p) => clipboard.paths.includes(p))) clipboard.paths = []; // clear_if_colliding_uris
     const op = paste(fs(), place, { paths, cut: action === 'move' }, followed);
     if (!op) return;
     done(op);
     if (view && view.history.current === place && isEmptyQuery(view.search) && op.created.length) {
       view.selection = { selected: op.created, anchor: op.created[0], cursor: op.created[op.created.length - 1] };
     }
+  }
+  /** copy_or_move_selection: Files picks a folder, and the items go there as a drop takes them. */
+  async function sendTo(move: boolean) {
+    if (!chosen.length) return;
+    const paths = chosen.map((e) => e.path);
+    const search = slot.searchGlobal ? 'everywhere' : searching ? 'here' : null;
+    const folder = destinationStart(location, search, { path: paths[0], origin: chosen[0].node.origin });
+    const view = slot;
+    const { choose } = await import('../../shell/file-chooser');
+    const title = move ? 'Select Move Destination' : 'Select Copy Destination';
+    const answer = await choose(winId, { mode: 'open-folder', title, accept: 'Select', folder });
+    if (answer?.paths[0]) dropOn(answer.paths[0], move ? 'move' : 'copy', paths, view);
   }
   /** The view's own drop target (on_view_drag_enter), over its items and its empty page alike: the folder shown. */
   const pageRegion: Region = {
@@ -709,6 +722,7 @@
       if (anchor) renaming = { entry: chosen[0], anchor };
       return;
     } else if (id === 'paste-into') pasteInto(paths[0], false);
+    else if (id === 'move-to' || id === 'copy-to') void sendTo(id === 'move-to');
     else if (id === 'trash') moveToTrash();
     else if (id === 'delete') askDelete();
     else if (id === 'restore') done(restore(fs(), paths));

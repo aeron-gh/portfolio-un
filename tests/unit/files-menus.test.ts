@@ -100,12 +100,23 @@ describe('the selection menu (update_selection_menu, nautilus_files_view_update_
   });
   test('what is not built yet is shown but off', () => {
     const items = selectionMenu(folder).flat();
-    for (const id of ['move-to', 'copy-to', 'compress']) expect(items.find((i) => i.id === id)?.disabled).toBe(true);
+    expect(items.find((i) => i.id === 'compress')?.disabled).toBe(true);
     expect(items.find((i) => i.id === 'properties')?.disabled).toBeFalsy();
     const sub = selectionMenu(folder)[0][0].submenu!.flat();
     for (const id of ['open-with', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBe(true);
     for (const id of ['open-tab', 'open-window']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
   });
+});
+
+test('Move to… is on where Cut is, Copy to… wherever Copy is', () => {
+  const on = (p: Picked, id: string) => !selectionMenu(p).flat().find((i) => i.id === id)?.disabled;
+  expect(on(file, 'move-to') && on(file, 'copy-to')).toBe(true);
+  for (const where of ['recent', 'starred'] as const) {
+    expect(on({ ...file, where }, 'move-to')).toBe(false);
+    expect(on({ ...file, where }, 'copy-to')).toBe(true);
+  }
+  expect(on({ ...file, canDelete: false }, 'move-to')).toBe(false);
+  expect(on({ ...file, chooser: 'open-file' }, 'copy-to')).toBe(false);
 });
 
 describe('the background menu', () => {

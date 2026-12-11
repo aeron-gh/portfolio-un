@@ -60,7 +60,7 @@ export function selectionMenu(p: Picked): Item[][] {
   } else if (locate.length) sections.push(locate);
 
   const cut = !browse || !p.canDelete || p.where === 'recent' || p.where === 'starred';
-  sections.push([{ id: 'cut', label: 'Cut', disabled: cut }, { id: 'copy', label: 'Copy', ...(!browse && { disabled: true }) }, off('move-to', 'Move to…'), off('copy-to', 'Copy to…')]);
+  sections.push([{ id: 'cut', label: 'Cut', disabled: cut }, { id: 'copy', label: 'Copy', ...(!browse && { disabled: true }) }, { id: 'move-to', label: 'Move to…', disabled: cut }, { id: 'copy-to', label: 'Copy to…', disabled: !browse }]);
 
   const actions: Item[] = [{ id: 'rename', label: 'Rename…', disabled: !p.canRename }];
   if (browse && p.count === 1 && p.folders === 1 && p.canPaste) actions.push({ id: 'paste-into', label: 'Paste Into Folder' });

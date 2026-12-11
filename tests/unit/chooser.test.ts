@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { HOME, TRASH } from '../../src/desktop/fs/vfs';
-import { accepted, canAccept, labels, passesFilter, saveName, singleSelection } from '../../src/desktop/apps/files/chooser';
+import { accepted, canAccept, destinationStart, labels, passesFilter, saveName, singleSelection } from '../../src/desktop/apps/files/chooser';
 import { ENCODINGS, LINE_ENDINGS, TEXT_FILTERS } from '../../src/desktop/apps/text-choices';
 import { RECENT, STARRED } from '../../src/desktop/apps/files/places';
 
@@ -86,5 +86,25 @@ describe('GtkFileDialog defaults and the text-file choices', () => {
 describe('the view inside a chooser', () => {
   test('one item at a time when opening or saving one thing (nautilus_files_view_constructed)', () => {
     expect(['open-file', 'open-files', 'open-folder', 'open-folders', 'save-file'].map((m) => singleSelection(m as never))).toEqual([true, false, true, false, true]);
+  });
+});
+
+describe('where Move to… and Copy to… start (get_dialog_initial_location)', () => {
+  const about = { path: `${HOME}/Documents/about.md` };
+  test('the folder shown, or the folder searched in', () => {
+    expect(destinationStart(`${HOME}/Music`, null, about)).toBe(`${HOME}/Music`);
+    expect(destinationStart(`${HOME}/Music`, 'here', about)).toBe(`${HOME}/Music`);
+  });
+  test('Recent and Starred: the first item\'s own folder', () => {
+    expect(destinationStart(RECENT, null, about)).toBe(`${HOME}/Documents`);
+    expect(destinationStart(STARRED, null, about)).toBe(`${HOME}/Documents`);
+  });
+  test('the Trash: where the first item came from', () => {
+    expect(destinationStart(TRASH, null, { path: `${TRASH}/about.md`, origin: `${HOME}/Documents/about.md` })).toBe(`${HOME}/Documents`);
+  });
+  test('Home when there is no folder: a search everywhere, inside a trashed folder, a place with no path', () => {
+    expect(destinationStart(`${HOME}/Music`, 'everywhere', about)).toBeUndefined();
+    expect(destinationStart(`${TRASH}/old`, null, { path: `${TRASH}/old/a.txt` })).toBeUndefined();
+    expect(destinationStart('network:///', null, about)).toBeUndefined();
   });
 });

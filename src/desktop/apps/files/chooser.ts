@@ -1,5 +1,5 @@
 // File chooser rules from nautilus-file-chooser.c and nautilus-portal.c, with GtkFileDialog's labels.
-import { TRASH } from '../../fs/vfs';
+import { dirname, TRASH } from '../../fs/vfs';
 import { isTextMime } from '../open';
 import { checkName } from './names';
 import { NETWORK, RECENT, STARRED } from './places';
@@ -25,6 +25,14 @@ export function acceptsFiles(mode: ChooserMode, picked: Picked[]): boolean {
 /** nautilus_scheme_is_internal: places that are no folder on disk (a search is one too). */
 const internal = (location: string, searching: boolean) =>
   searching || location === RECENT || location === STARRED || location === NETWORK || location === TRASH || location.startsWith(`${TRASH}/`);
+
+/** get_dialog_initial_location: where Move to… and Copy to… start. Undefined means Home. */
+export function destinationStart(location: string, search: 'here' | 'everywhere' | null, first: { path: string; origin?: string }): string | undefined {
+  if (search) return search === 'here' ? location : undefined; // a search everywhere has no folder
+  if (location === RECENT || location === STARRED) return dirname(first.path);
+  if (location === TRASH || location.startsWith(`${TRASH}/`)) return first.origin ? dirname(first.origin) : undefined; // none inside a trashed folder
+  return location.startsWith('/') ? location : undefined; // portals take no place without a path
+}
 
 /** mode_can_accept_current_directory */
 const acceptsFolder = (mode: ChooserMode, location: string, searching: boolean) =>
