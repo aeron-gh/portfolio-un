@@ -29,6 +29,8 @@
   const layer = openLayer();
   let box = $state<HTMLElement>();
   let at = $state({ x: 0, y: 0, tip: 0, z: 0, up: false });
+  const look = getComputedStyle(anchor); // the colours where it opens, so a dark Terminal's menus are dark too
+  const tint = ['--adw-popover-bg', '--adw-popover-fg'].map((v) => [v, look.getPropertyValue(v)]).filter(([, c]) => c).map(([v, c]) => `${v}: ${c}`).join('; ');
 
   function portal(node: HTMLElement) {
     const full = document.fullscreenElement?.contains(anchor) ? document.fullscreenElement : null; // only it is drawn
@@ -89,7 +91,7 @@
 
 <svelte:window {onkeydown} />
 
-<div use:portal class="popover" class:up={at.up} style="left: {at.x}px; top: {at.y}px; z-index: {at.z}; --tip: {at.tip}px">
+<div use:portal class="popover" class:up={at.up} style="left: {at.x}px; top: {at.y}px; z-index: {at.z}; --tip: {at.tip}px; {tint}">
   {#if arrow}<svg class="arrow" width="26" height="13" viewBox="0 0 26 13" aria-hidden="true"><path d="M.5 13 13 .5 25.5 13" /></svg>{/if}
   <div bind:this={box} class="contents" class:menu class:flush class:bare={!arrow} role={menu ? 'menu' : 'dialog'} aria-label={label} tabindex="-1">
     {@render children()}
