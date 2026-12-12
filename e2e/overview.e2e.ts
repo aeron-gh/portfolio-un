@@ -158,7 +158,7 @@ test('dropping a window on the next workspace moves it; thumbnails show with thr
 test('the app grid shows apps and folders; a folder opens and Esc closes it first', async ({ page }) => {
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(5);
+  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(6);
   await page.locator('.overview-tile[data-tile="Utilities"]').click();
   const folder = page.getByRole('dialog', { name: 'Utilities' });
   await expect(folder).toBeVisible();
@@ -174,21 +174,22 @@ test('dragging a tile reorders the grid and the order is kept', async ({ page })
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
   const ids = () => page.locator('.app-grid .overview-tile').evaluateAll((els) => els.map((e) => e.getAttribute('data-tile')));
-  await expect.poll(ids).toEqual(['document-viewer', 'files', 'test-window', 'text-editor', 'Utilities']); // by name, as GNOME's grid starts
+  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'files', 'test-window', 'text-editor', 'Utilities']); // by name, as GNOME's grid starts
   await page.locator('[data-tile="Utilities"]').dragTo(page.locator('[data-tile="files"]'));
-  await expect.poll(ids).toEqual(['document-viewer', 'Utilities', 'files', 'test-window', 'text-editor']);
+  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'Utilities', 'files', 'test-window', 'text-editor']);
   await page.reload();
   await page.locator('.gdm-user').click();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect.poll(ids).toEqual(['document-viewer', 'Utilities', 'files', 'test-window', 'text-editor']);
+  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'Utilities', 'files', 'test-window', 'text-editor']);
 });
 
 test('a visitor\'s app grid shows the workspace and the built apps', async ({ page }) => {
   await session(page, false);
   await page.getByRole('button', { name: 'Show Apps' }).click();
   await expect(page.locator('.app-grid .ws-preview')).toHaveCount(1);
-  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(3);
+  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(4);
+  await expect(page.locator('.app-grid .overview-tile[data-tile="app-center"]')).toContainText('App Center');
   await expect(page.locator('.app-grid .overview-tile[data-tile="document-viewer"]')).toContainText('Document Viewer');
   await expect(page.locator('.app-grid .overview-tile[data-tile="files"]')).toContainText('Files');
   await expect(page.locator('.app-grid .overview-tile[data-tile="text-editor"]')).toContainText('Text Editor');

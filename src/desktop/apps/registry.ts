@@ -41,7 +41,11 @@ export const APPS: AppEntry[] = [
     open: (path) => import('./text-editor/session.svelte').then((m) => m.openDocument(path)),
   },
   { id: 'music', name: 'Music', icon: 'spotify-client', keywords: ['songs', 'playlist', 'spotify'], built: false, window: NORMAL },
-  { id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: false, window: WIDE },
+  {
+    id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: true,
+    window: { w: 1280, h: 800, minW: 800, minH: 600 }, // my_application.cc, less its 52px of libhandy shadow
+    load: () => import('./app-center/AppCenter.svelte'),
+  },
   { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', keywords: ['documentation', 'manual'], built: false, window: NORMAL },
   { id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'configuration'], built: false, window: WIDE },
   { id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: false, window: NORMAL },

@@ -21,7 +21,7 @@ is a small change in one file.
 | 1 | **Text Editor** (done), **Files** (done but the name clash dialog), **Image Viewer**, **Document Viewer** (done: pages, thumbnails, zoom, Night Mode) | All four work on the [file system](./desktop/file-system.md). Files came in parts: browse and manage; search, Recent, Starred, bookmarks, tabs, typing a path and dragging; then Properties, the file chooser (which turns on Text Editor's Open and Save As…), Move to… and Copy to…. The name clash dialog is the last part |
 | 2 | **Terminal** | Looks like Ptyxis, the terminal Ubuntu 26.04 ships, and runs `bash`-like commands on the same file system |
 | 3 | **Firefox** | A browser window that looks like Firefox |
-| 4 | **Settings**, **Music**, **Help**, **App Center**, **About**, and the screenshot tool | Settings is a window over the settings store that already exists. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
+| 4 | **Settings**, **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store that already exists. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
 
 When an app is built, the greyed-out desktop menu items that need it (Show in Files, Open in Terminal, Properties,
 Change Background…) turn on too. Real Files has no "Reset" menu item, so putting the files back to the seed waits for

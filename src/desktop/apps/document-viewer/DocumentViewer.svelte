@@ -1,3 +1,6 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts">
   // Document Viewer (Papers 50.2): the pages of pps-window.blp, and pps-document-view.blp.
   import { tick } from 'svelte';
