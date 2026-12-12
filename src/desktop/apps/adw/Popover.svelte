@@ -31,7 +31,8 @@
   let at = $state({ x: 0, y: 0, tip: 0, z: 0, up: false });
 
   function portal(node: HTMLElement) {
-    (anchor.closest('.window-layer') ?? document.body).appendChild(node);
+    const full = document.fullscreenElement?.contains(anchor) ? document.fullscreenElement : null; // only it is drawn
+    (full ?? anchor.closest('.window-layer') ?? document.body).appendChild(node);
     return { destroy: () => node.remove() };
   }
 
