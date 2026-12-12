@@ -50,7 +50,7 @@ export function selectionMenu(p: Picked): Item[][] {
             { id: 'open-tab', label: 'Open in New Tab', ...(!browse && { disabled: true }) },
             { id: 'open-window', label: 'Open in New Window', ...(!browse && { disabled: true }) },
           ],
-          [...openWith, off('terminal', 'Open in Terminal')],
+          [...openWith, { id: 'terminal', label: 'Open in Terminal', ...(!browse && { disabled: true }) }],
         ],
       },
       ...locate,
@@ -79,7 +79,7 @@ export function selectionMenu(p: Picked): Item[][] {
 
 const creating = (p: Place): Item[] => {
   const items = [{ id: 'new-folder', label: 'New Folder…', disabled: !p.canCreate || (!!p.chooser && !makesFolders(p.chooser)) }, off('open-with', 'Open With…')];
-  return p.inTrash || p.special ? items : [...items, off('terminal', 'Open in Terminal')];
+  return p.inTrash || p.special ? items : [...items, { id: 'terminal', label: 'Open in Terminal', ...(!!p.chooser && { disabled: true }) }];
 };
 const paste = (p: Place): Item => ({ id: 'paste', label: 'Paste', disabled: !p.canPaste || !p.canCreate || !!p.chooser });
 const selectAll = (p: Place): Item => ({ id: 'select-all', label: 'Select All', ...(p.chooser && singleSelection(p.chooser) && { disabled: true }) });

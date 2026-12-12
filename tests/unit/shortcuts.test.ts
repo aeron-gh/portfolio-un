@@ -13,6 +13,7 @@ describe('Ubuntu 26.04 shortcuts', () => {
     expect(actionFor(key('KeyM', { meta: true }))).toBe('date-menu');
     expect(actionFor(key('KeyL', { meta: true }))).toBe('lock');
     expect(actionFor(key('Delete', { ctrl: true, alt: true }))).toBe('logout');
+    expect(actionFor(key('KeyT', { ctrl: true, alt: true }))).toBe('terminal');
   });
 
   test('window keys', () => {

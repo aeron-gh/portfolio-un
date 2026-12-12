@@ -5,7 +5,7 @@ export type Action =
   | 'apps' | 'quick-settings' | 'date-menu' | 'lock' | 'logout'
   | 'maximize' | 'unmaximize' | 'toggle-maximize' | 'minimize' | 'close' | 'tile-left' | 'tile-right'
   | 'switch-windows' | 'switch-windows-back' | 'switch-apps' | 'switch-apps-back' | 'switch-group' | 'switch-group-back'
-  | 'show-desktop' | 'workspace-prev' | 'workspace-next' | 'move-prev' | 'move-next'
+  | 'show-desktop' | 'terminal' | 'workspace-prev' | 'workspace-next' | 'move-prev' | 'move-next'
   | { dock: number; newWindow: boolean };
 
 export type KeyLike = Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
@@ -13,7 +13,7 @@ export type KeyLike = Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altK
 // Modifier code: S = Super, C = Ctrl, A = Alt, s = Shift (always in that order).
 const KEYS: Record<string, Action> = {
   'S KeyA': 'apps', 'S KeyS': 'quick-settings', 'S KeyV': 'date-menu', 'S KeyM': 'date-menu', 'S KeyL': 'lock',
-  'CA Delete': 'logout',
+  'CA Delete': 'logout', 'CA KeyT': 'terminal', // gnome-settings-daemon media-keys: terminal
   'S ArrowUp': 'maximize', 'S ArrowDown': 'unmaximize', 'A F5': 'unmaximize', 'A F10': 'toggle-maximize',
   'S KeyH': 'minimize', 'A F4': 'close', 'S ArrowLeft': 'tile-left', 'S ArrowRight': 'tile-right',
   'A Tab': 'switch-windows', 'As Tab': 'switch-windows-back', 'S Tab': 'switch-apps', 'Ss Tab': 'switch-apps-back',
