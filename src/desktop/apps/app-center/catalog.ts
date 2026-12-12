@@ -1,4 +1,4 @@
-// The projects in profile.ts as App Center's apps, built with the page so PR counts are this build's.
+// The projects in profile.ts as App Center's apps, built with the page so PR counts are fresh.
 import type { Link, Profile } from '../../../content/profile';
 import { findPr, type GithubData } from '../../../lib/github';
 import { formatRich, toPlainText } from '../../../lib/rich';

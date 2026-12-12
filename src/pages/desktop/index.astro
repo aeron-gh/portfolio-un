@@ -20,7 +20,9 @@ import avatar from '../../desktop/assets/avatar.avif?url';
 import placeholders from '../../desktop/assets/wallpapers/placeholders.json';
 
 const { data } = await loadGithub();
-const env: Env = { fullName: profile.name, avatar, wallpaperLight, wallpaperDark, placeholders, catalog: buildCatalog(profile, data) };
+const env: Env = { fullName: profile.name, avatar, wallpaperLight, wallpaperDark, placeholders };
+// App Center reads this when it opens. "<" escaped, so no text in it can end the script element.
+const catalog = JSON.stringify(buildCatalog(profile, data)).replaceAll('<', '\\u003c');
 const seed = buildSeed({
   profile,
   github: data,
@@ -46,6 +48,7 @@ const seed = buildSeed({
       <div class="plymouth-spinner" aria-hidden="true"></div>
       <div class="plymouth-logo" aria-hidden="true"><span class="sym"></span>ubuntu</div>
     </div>
+    <script is:inline type="application/json" id="catalog" set:html={catalog} />
     <Desktop client:only="svelte" seed={seed} env={env} />
   </body>
 </html>
