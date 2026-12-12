@@ -40,6 +40,7 @@
       case 'lock': return dispatch('lock');
       case 'logout': return openEndSession('log-out');
       case 'show-desktop': return showDesktop();
+      case 'terminal': return launch('terminal');
       case 'switch-windows': case 'switch-windows-back': return startSwitch('windows', action.endsWith('back'));
       case 'switch-apps': case 'switch-apps-back': return startSwitch('apps', action.endsWith('back'));
       case 'switch-group': case 'switch-group-back': return startSwitch('group', action.endsWith('back'));

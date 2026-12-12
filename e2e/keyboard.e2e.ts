@@ -141,7 +141,7 @@ test('Super+number focuses that dock app; Super+Shift+PageDown takes the window 
   await session(page);
   const a = await launch(page);
   await launch(page, 'test-utility');
-  await page.keyboard.press('Meta+Digit4'); // the dock: Files, Text Editor, App Center (pinned), then the test apps
+  await page.keyboard.press('Meta+Digit5'); // the dock: Files, Terminal, Text Editor, App Center (pinned), then the test apps
   await expect.poll(() => focusedId(page)).toBe(a);
   await page.keyboard.press('Meta+Shift+PageDown');
   const w = (await wins(page)).find((x) => x.id === a)!;

@@ -7,6 +7,7 @@
   import { arrangeOrder, loadArrange, saveArrange, type Arrange, type SortOrder } from './desktop-arrange';
   import type { GtkItem } from './desktop-menu';
   import { openPath } from '../apps/opener';
+  import { launch } from '../wm/wm.svelte';
   import { iconFor, imageUrl, noAppDialog } from './file-icons';
   import { clipboard } from './clipboard.svelte';
   import { fs, fsState } from '../fs/fs.svelte';
@@ -189,6 +190,7 @@
     else if (id.startsWith('order:')) setArrange({ order: id.slice(6) as SortOrder }, true); // DING re-arranges at once
     // ShowItemPropertiesRemote and ShowItemsRemote: Files does both, over org.freedesktop.FileManager1.
     else if (id === 'properties') void import('../apps/files/session.svelte').then((m) => m.showItemProperties(selected));
+    else if (id === 'terminal') void launch('terminal', { cwd: menu?.files ? selected[0] : DESKTOP });
     else if (id === 'show-in-files') void import('../apps/files/session.svelte').then((m) => m.showItems(selected));
   }
 

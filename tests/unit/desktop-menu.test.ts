@@ -9,7 +9,7 @@ describe('Desktop Icons NG menus and arranging', () => {
   test('the background menu, in DING\'s order; apps that do not exist yet are disabled', () => {
     expect(labels(backgroundMenu({ canPaste: false, arrange: ARRANGE_DEFAULTS }))).toEqual([
       'New Folder', '|', 'Paste(x)', '|', 'Select All', '|', 'Arrange Icons', 'Arrange By...', '|',
-      'Show Desktop in Files(x)', 'Open in Terminal(x)', '|', 'Change Background…(x)', '|', 'Desktop Icons Settings(x)', 'Display Settings(x)',
+      'Show Desktop in Files(x)', 'Open in Terminal', '|', 'Change Background…(x)', '|', 'Desktop Icons Settings(x)', 'Display Settings(x)',
     ]);
     const sub = backgroundMenu({ canPaste: true, arrange: { ...ARRANGE_DEFAULTS, keepArranged: true } });
     expect(labels(sub)[2]).toBe('Paste');
@@ -32,9 +32,9 @@ describe('Desktop Icons NG menus and arranging', () => {
     const folder = labels(fileMenu({ count: 1, special: false, folders: 1, canRename: true }));
     expect(folder).not.toContain('Send to...(x)');
     expect(folder).toContain('Compress 1 folder(x)');
-    expect(folder.at(-1)).toBe('Open in Terminal(x)');
+    expect(folder.at(-1)).toBe('Open in Terminal');
     expect(labels(fileMenu({ count: 1, special: true, folders: 1, canRename: false }))).toEqual([
-      'Open', 'Open With Other Application(x)', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal(x)',
+      'Open', 'Open With Other Application(x)', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal',
     ]);
   });
 

@@ -103,8 +103,8 @@ describe('the selection menu (update_selection_menu, nautilus_files_view_update_
     expect(items.find((i) => i.id === 'compress')?.disabled).toBe(true);
     expect(items.find((i) => i.id === 'properties')?.disabled).toBeFalsy();
     const sub = selectionMenu(folder)[0][0].submenu!.flat();
-    for (const id of ['open-with', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBe(true);
-    for (const id of ['open-tab', 'open-window']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
+    for (const id of ['open-with']) expect(sub.find((i) => i.id === id)?.disabled).toBe(true);
+    for (const id of ['open-tab', 'open-window', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
   });
 });
 

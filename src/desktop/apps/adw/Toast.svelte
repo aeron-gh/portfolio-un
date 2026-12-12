@@ -4,11 +4,11 @@
   import './adw.css';
 
   // AdwToast in an AdwToastOverlay: a dark pill near the bottom, its title, an optional button, then Dismiss. It goes by
-  // itself after 5 seconds (adw-toast.c's default timeout).
-  let { title, button, onbutton, ondismiss }: { title: string; button?: string; onbutton?: () => void; ondismiss: () => void } = $props();
+  // itself after 5 seconds (adw-toast.c's default timeout), or the app's own timeout.
+  let { title, button, onbutton, ondismiss, timeout = 5000 }: { title: string; button?: string; onbutton?: () => void; ondismiss: () => void; timeout?: number } = $props();
 
   onMount(() => {
-    const timer = setTimeout(ondismiss, 5000);
+    const timer = setTimeout(ondismiss, timeout);
     return () => clearTimeout(timer);
   });
 </script>

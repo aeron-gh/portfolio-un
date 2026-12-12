@@ -34,7 +34,11 @@ export const APPS: AppEntry[] = [
     load: () => import('./files/Files.svelte'),
     open: (path) => import('./files/session.svelte').then((m) => m.openLocation(path)),
   },
-  { id: 'terminal', name: 'Terminal', icon: 'org.gnome.Ptyxis', keywords: ['shell', 'prompt', 'command'], built: false, window: NORMAL },
+  {
+    id: 'terminal', name: 'Terminal', icon: 'org.gnome.Ptyxis', keywords: ['shell', 'prompt', 'command'], built: true,
+    window: { w: 716, h: 468, minW: 360, minH: 294 }, // ptyxis-window.ui's minimum, until the app fits 80 × 24 cells
+    load: () => import('./terminal/Terminal.svelte'),
+  },
   {
     id: 'text-editor', name: 'Text Editor', icon: 'org.gnome.TextEditor', keywords: ['text', 'edit', 'notes'], built: true, window: NORMAL,
     load: () => import('./text-editor/TextEditor.svelte'),

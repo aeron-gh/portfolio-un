@@ -733,6 +733,7 @@
     else if (id === 'folder-properties') showProperties([location]);
     else if (id === 'copy-location') void navigator.clipboard?.writeText(location).catch(() => {});
     else if (id === 'open-in-files') void launch('files', { path: location });
+    else if (id === 'terminal') void launch('terminal', { cwd: paths.length === 1 ? paths[0] : location });
     else if (id === 'open-location' && paths[0]) {
       // action_open_item_location: its folder, with it selected.
       const target = paths[0];

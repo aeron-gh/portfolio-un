@@ -37,7 +37,7 @@ export function backgroundMenu(o: { canPaste: boolean; arrange: Arrange }): GtkI
     },
     sep,
     off('show-in-files', 'Show Desktop in Files'),
-    off('terminal', 'Open in Terminal'),
+    { kind: 'item', id: 'terminal', label: 'Open in Terminal' },
     sep,
     off('background', 'Change Background…'),
     sep,
@@ -73,7 +73,7 @@ export function fileMenu(o: { count: number; special: boolean; folders: number; 
     sep,
     { kind: 'item', id: 'show-in-files', label: many ? 'Show All in Files' : 'Show in Files' },
   );
-  if (o.folders === 1 && !many) items.push(off('terminal', 'Open in Terminal'));
+  if (o.folders === 1 && !many) items.push({ kind: 'item', id: 'terminal', label: 'Open in Terminal' });
   return items;
 }
 

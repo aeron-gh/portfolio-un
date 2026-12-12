@@ -19,7 +19,7 @@ test('right-click on the desktop opens Desktop Icons NG\'s menu; Esc closes it',
   await page.mouse.click(500, 400, { button: 'right' });
   expect(await texts(page, 'Desktop menu')).toEqual([
     'New Folder', '|', 'Paste(x)', '|', 'Select All', '|', 'Arrange Icons', 'Arrange By...', '|',
-    'Show Desktop in Files(x)', 'Open in Terminal(x)', '|', 'Change Background…(x)', '|', 'Desktop Icons Settings(x)', 'Display Settings(x)',
+    'Show Desktop in Files(x)', 'Open in Terminal', '|', 'Change Background…(x)', '|', 'Desktop Icons Settings(x)', 'Display Settings(x)',
   ]);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu', { name: 'Desktop menu' })).toHaveCount(0);
@@ -65,7 +65,7 @@ test('Copy and Paste make "README (Copy).md"; Move to Trash removes it', async (
 test('Home cannot be cut, copied or trashed; two icons get the "All" wording', async ({ page }) => {
   await session(page);
   await icon(page, '').click({ button: 'right' });
-  expect(await texts(page, 'Icon menu')).toEqual(['Open', 'Open With Other Application(x)', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal(x)']);
+  expect(await texts(page, 'Icon menu')).toEqual(['Open', 'Open With Other Application(x)', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal']);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+KeyA');
   await icon(page, 'README.md').click({ button: 'right' });
