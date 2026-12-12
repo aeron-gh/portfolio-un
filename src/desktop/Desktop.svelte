@@ -14,7 +14,7 @@
   import { dispatch, session } from './system/session.svelte';
   import { layers } from './system/layers.svelte';
   import { EMBED, isTyping, notifyParent } from './embed';
-  import { shareEnv, type Env } from './env';
+  import type { Env } from './env';
   import type { FsNode } from './fs/vfs';
   import { close, launch, wm } from './wm/wm.svelte';
   import type { AppId } from './apps/registry';
@@ -25,7 +25,6 @@
 
   let { seed, env }: { seed: FsNode; env: Env } = $props();
   initFs(seed);
-  shareEnv(env);
 
   const BOOT_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200;
 

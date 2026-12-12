@@ -101,7 +101,7 @@ Speed is a feature. So the sizes that matter have hard limits, and a test fails 
 
 | What | Limit | Test |
 | --- | --- | --- |
-| Desktop JavaScript loaded at start (gzip) | **46 KB** | `tests/build/desktop-budget.test.ts` |
+| Desktop JavaScript loaded at start (gzip) | **47 KB** | `tests/build/desktop-budget.test.ts` |
 | Desktop page CSS (gzip) | **20 KB** | `tests/build/desktop-budget.test.ts` |
 | Preloaded Ubuntu Sans font files | **60 KB** | `tests/build/desktop-budget.test.ts` |
 | The file system seed written into the page (gzip) | **15 KB** | `tests/build/desktop-budget.test.ts` |
@@ -126,7 +126,9 @@ export const loadQuickSettings = () => import('./QuickSettings.svelte');
 A dynamic `import()` tells the bundler to put that component in its own file. The browser downloads it only when the
 function is called. Moving the desktop's menus, popovers, switcher and dialogs behind `import()` brought the start-up
 JavaScript from about 47.5 KB back under 45 KB. The limit was later raised to 46 KB for the dock's Trash and for
-dialogs attached to their window: both must work from the first frame, so they can't load later.
+dialogs attached to their window: both must work from the first frame, so they can't load later. It went to 47 KB
+when apps began to carry their own CSS (`<svelte:options css="injected" />`). Svelte's 108-byte helper for that joins
+the start-up file, but each app's CSS leaves the page, so the desktop downloads about 2 KB less at start.
 
 Then look at **how** the start-up code is split. Left alone, the bundler cut it into 19 small files, because some of
 the same modules are shared with code loaded later. Small files compress worse, and each one is a request. A

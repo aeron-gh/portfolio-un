@@ -25,11 +25,11 @@ function staticGraph(entries: string[]): string[] {
 }
 
 describe('desktop budgets', () => {
-  test('shell JS is at most 46 KB gzipped', () => {
+  test('shell JS is at most 47 KB gzipped', () => {
     const island = document.querySelector('astro-island')!;
     const entries = [island.getAttribute('component-url')!, island.getAttribute('renderer-url')!, ...[...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src')!)];
     const total = staticGraph(entries).reduce((sum, url) => sum + gz(readFileSync(`dist${url}`)), 0);
-    expect(total).toBeLessThanOrEqual(46 * KB);
+    expect(total).toBeLessThanOrEqual(47 * KB);
   });
 
   test('page CSS is at most 20 KB gzipped', () => {
