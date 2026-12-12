@@ -7,7 +7,7 @@ title: Apps and the libadwaita kit
 
 GNOME apps are built with **libadwaita**, GNOME's set of widgets and styles. Every app here uses a small copy of those
 widgets, in `src/desktop/apps/adw/`. [Text Editor](./text-editor.md), [Files](./files.md) and
-[Document Viewer](./document-viewer.md) use them, and Image Viewer will too. [App Center](./app-center.md) is a
+[Document Viewer](./document-viewer.md) and [Image Viewer](./image-viewer.md) use them. [App Center](./app-center.md) is a
 Flutter app, so it draws yaru's Flutter look instead.
 
 ## How an app plugs in
