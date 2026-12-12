@@ -48,7 +48,11 @@ export const APPS: AppEntry[] = [
   },
   { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', keywords: ['documentation', 'manual'], built: false, window: NORMAL },
   { id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'configuration'], built: false, window: WIDE },
-  { id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: false, window: NORMAL },
+  {
+    id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: true,
+    window: { w: 600, h: 498, minW: 360, minH: 294 }, // window.ui
+    load: () => import('./image-viewer/ImageViewer.svelte'),
+  },
   {
     // window-width and window-height (1280): the size a document opens at, trimmed to the screen.
     id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', keywords: ['pdf'], built: true,

@@ -753,11 +753,15 @@ test('a folder you may not open: the real error, and you stay where you were', a
 });
 
 test('a file with no installed app shows the real dialog', async ({ page }) => {
+  await page.addInitScript(() => { // every seeded type has an app now, so plant one that has none
+    const node = { name: 'data.bin', kind: 'file', mime: 'application/octet-stream', size: 64, mtime: '2026-01-01T00:00:00.000Z' };
+    localStorage.setItem('ubuntu.fs.v1', JSON.stringify({ '/home/ubuntu/Pictures/data.bin': node }));
+  });
   await openHome(page);
   await place(page, 'Pictures').click();
-  await item(page, 'abhishek.avif').dblclick();
-  const dialog = page.getByRole('alertdialog', { name: 'Could Not Display “abhishek.avif”' });
-  await expect(dialog).toContainText('There is no app installed for “AVIF image” files');
+  await item(page, 'data.bin').dblclick();
+  const dialog = page.getByRole('alertdialog', { name: 'Could Not Display “data.bin”' });
+  await expect(dialog).toContainText('The file is of an unknown type');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
