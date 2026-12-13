@@ -16,6 +16,8 @@ const SPECIAL: Record<string, string> = {
 /** The icon GIO finds for a type: the type's own name, or the generic-icon shared-mime-info gives it. */
 const TYPE_ICONS: Record<string, string> = {
   'text/markdown': 'text-markdown',
+  'text/html': 'text-html',
+  'application/xhtml+xml': 'text-html', // its generic-icon
   'application/x-shellscript': 'text-x-script',
   'text/javascript': 'application-javascript',
   'application/json': 'application-json',
@@ -45,6 +47,8 @@ export const imageUrl = (node: FsNode | null | undefined): string | null => (nod
 const TYPE_NAMES: Record<string, string> = {
   'text/plain': 'Plain text document',
   'text/markdown': 'Markdown document',
+  'text/html': 'HTML document',
+  'application/xhtml+xml': 'XHTML page',
   'application/x-shellscript': 'Shell script',
   'text/javascript': 'JavaScript program',
   'application/json': 'JSON document',

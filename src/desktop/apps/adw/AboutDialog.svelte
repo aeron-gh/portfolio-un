@@ -3,6 +3,7 @@
   import { icon as themed } from '../../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
+  import { openUrl } from '../web';
   import Toast from './Toast.svelte';
   import external from './assets/adw-external-link-symbolic.svg?url';
   import back from './assets/go-previous-symbolic.svg?url';
@@ -42,6 +43,7 @@
 
   // The version button copies it, with AdwToast's "Copied to clipboard". Copying again restarts the toast.
   let toast = $state(0);
+  let visited = $state(false); // GtkLabel marks a link visited once it is opened
   function copyVersion() {
     navigator.clipboard?.writeText(version).catch(() => {});
     toast++;
@@ -82,13 +84,13 @@
           <button class="adw-button app-version" onclick={copyVersion}>{version}</button>
           <div class="groups">
             <div class="adw-boxed-list">
-              <a class="adw-row activatable" href={website} target="_blank" rel="noreferrer"><span class="titles">Website</span><span class="sym" style:--icon={`url(${external})`}></span></a>
+              <button class="adw-row activatable" onclick={() => openUrl(website)}><span class="titles">Website</span><span class="sym" style:--icon={`url(${external})`}></span></button>
             </div>
             <div class="adw-boxed-list">
               {#if supportUrl}
-                <a class="adw-row activatable" href={supportUrl} target="_blank" rel="noreferrer"><span class="titles">Support Questions</span><span class="sym" style:--icon={`url(${external})`}></span></a>
+                <button class="adw-row activatable" onclick={() => openUrl(supportUrl!)}><span class="titles">Support Questions</span><span class="sym" style:--icon={`url(${external})`}></span></button>
               {/if}
-              <a class="adw-row activatable" href={issueUrl} target="_blank" rel="noreferrer"><span class="titles">Report an Issue</span><span class="sym" style:--icon={`url(${external})`}></span></a>
+              <button class="adw-row activatable" onclick={() => openUrl(issueUrl)}><span class="titles">Report an Issue</span><span class="sym" style:--icon={`url(${external})`}></span></button>
               <button class="adw-row" disabled><span class="titles">Troubleshooting</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
             </div>
             <div class="adw-boxed-list">
@@ -110,7 +112,7 @@
         </div>
       {:else}
         <div class="subpage">
-          <p class="body">{copyright}<br /><br />This application comes with absolutely no warranty. See the <a href={license.url} target="_blank" rel="noreferrer">{license.name}</a> for details.</p>
+          <p class="body">{copyright}<br /><br />This application comes with absolutely no warranty. See the <button class="link" class:visited onclick={() => ((visited = true), openUrl(license.url))}>{license.name}</button> for details.</p>
         </div>
       {/if}
     </div>
@@ -149,5 +151,10 @@
   .subpage { display: flex; flex-direction: column; gap: 18px; margin: 18px 12px; }
   .heading { margin: 0; font-size: 1em; }
   .body { line-height: 1.4; }
-  .body a { color: var(--adw-accent); }
+  /* libadwaita's link: a GtkLabel link has no hover tooltip without a title (gtklabel.c), so not an <a> */
+  .link { all: unset; color: var(--adw-accent); text-decoration: underline; cursor: pointer; }
+  .link:hover { color: hsl(from var(--adw-accent) h calc(s * 1.1) calc(l * 1.1)); }
+  .link.visited { color: color-mix(in srgb, var(--adw-accent) 80%, currentColor); }
+  .link:active { color: var(--adw-accent); }
+  .link:focus-visible { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
 </style>

@@ -10,6 +10,7 @@
   import logo from './app-center.svg?url';
   import { CATEGORIES, type CatalogApp, type Category } from './catalog';
   import { BANNERS, CATEGORY_INFO, layoutFor, loadInstalled, saveInstalled, search, shortDate, updatedAgo } from './store';
+  import { openUrl } from '../web';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
   const sym = (name: string) => `url(${icons[`./icons/${name}.svg`]})`;
@@ -79,7 +80,7 @@
     timers.delete(id);
     delete busy[id];
   }
-  const launchApp = (a: CatalogApp) => a.links[0] && window.open(a.links[0].href, '_blank', 'noopener');
+  const launchApp = (a: CatalogApp) => a.links[0] && openUrl(a.links[0].href); // url_launcher: the default browser
 
   // ---- share: copy the app's link, then the floating snackbar -----------------------------------
   let snack = $state('');
@@ -215,7 +216,7 @@
       {/if}
       <div>
         <dt>Links</dt>
-        <dd class="links">{#each a.links as l (l.href)}<a href={l.href} target="_blank" rel="noopener">{l.label}</a>{/each}</dd>
+        <dd class="links">{#each a.links as l (l.href)}<button class="link" onclick={() => openUrl(l.href)}>{l.label}</button>{/each}</dd>
       </div>
     </dl>
     <hr />
@@ -224,7 +225,7 @@
       {#if a.description !== a.summary}<p>{a.description.replace(a.summary, '').trim()}</p>{/if}
       {#if a.prs?.featured.length}
         <p>Some of the merged pull requests:</p>
-        <ul>{#each a.prs.featured as pr (pr.number)}<li><a href={pr.url} target="_blank" rel="noopener">#{pr.number} {pr.title}</a></li>{/each}</ul>
+        <ul>{#each a.prs.featured as pr (pr.number)}<li><button class="link" onclick={() => openUrl(pr.url)}>#{pr.number} {pr.title}</button></li>{/each}</ul>
       {/if}
     </div>
   </div>
@@ -328,7 +329,7 @@
             <p>Be part of the community:</p>
             <div class="community">
               <span>Contribute or report bug</span>
-              <a href="https://github.com/ubuntu/app-center" target="_blank" rel="noopener">Find us on GitHub</a>
+              <button class="link" onclick={() => openUrl('https://github.com/ubuntu/app-center')}>Find us on GitHub</button>
             </div>
             <p class="footer">©️ {new Date().getFullYear()} Canonical Ltd.</p>
           </div>
@@ -456,7 +457,7 @@
   .title-row { display: flex; align-items: flex-start; gap: 16px; }
   .title-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .categories { margin-top: 4px; }
-  .link { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; }
+  .link { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; text-align: start; cursor: pointer; }
   .actions { display: flex; align-items: center; gap: 16px; margin-top: 24px; min-height: 34px; }
   .spinner {
     width: 12px; height: 12px; border: 2px solid var(--orange); border-right-color: transparent; border-radius: 50%;
@@ -470,7 +471,6 @@
   .info dt { font-weight: 400; }
   .info dd { margin: 4px 0 0; font-weight: 500; }
   .links { display: flex; flex-direction: column; gap: 4px; }
-  a { color: var(--link); }
   .description { margin-top: 24px; line-height: 1.5; }
   .description p { margin: 0 0 12px; }
   .description ul { margin: 0; padding-left: 20px; }

@@ -410,11 +410,12 @@ export function dateText(d = new Date()): string {
 
 // ---- apps -------------------------------------------------------------------------------
 
-/** xdg-open and the apps' own commands open a window, a folder in Files. */
+/** xdg-open and the apps' own commands open a window, a folder in Files, a web address in Firefox. */
 function opener(app?: string): Program {
   return (c) => {
     const target = options(c.args).files[0];
     if (!target) return c.sh.host.open(null, app), 0;
+    if (/^https?:\/\//i.test(target)) return c.sh.host.open(target, 'firefox'), 0; // x-scheme-handler/https
     const p = path(c, target);
     const node = c.sh.fs.stat(p);
     if (!node && !app) return c.err(`xdg-open: file '${target}' does not exist\n`), 2;
@@ -447,6 +448,7 @@ export const PROGRAMS: Record<string, Program> = {
   date: (c) => (c.out(`${dateText()}\n`), 0),
   clear: (c) => (c.out('\x1b[H\x1b[2J\x1b[3J'), 0),
   'xdg-open': opener(),
+  firefox: opener('firefox'),
   nautilus: opener('files'),
   'gnome-text-editor': opener('text-editor'),
   loupe: opener('image-viewer'),

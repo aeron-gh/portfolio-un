@@ -1,4 +1,5 @@
 // Which app opens a file: Ubuntu 26.04's default applications (Text Editor, Image Viewer, Document Viewer, Files).
+// Web pages go to Firefox, as gnome-session's ubuntu-mimeapps.list sets.
 import type { FsNode } from '../fs/vfs';
 import { appById, isAvailable, type AppId } from './registry';
 
@@ -15,6 +16,7 @@ export function appFor(
   const mime = node.mime ?? '';
   let app: AppId | null = null;
   if (node.kind === 'dir') app = 'files';
+  else if (mime === 'text/html' || mime === 'application/xhtml+xml') app = 'firefox';
   else if (isTextMime(mime)) app = 'text-editor';
   else if (mime.startsWith('image/')) app = 'image-viewer';
   else if (mime === 'application/pdf') app = 'document-viewer';

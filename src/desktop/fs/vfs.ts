@@ -70,6 +70,9 @@ export function byteLength(s: string): number {
 
 const MIME: Record<string, string> = {
   md: 'text/markdown',
+  html: 'text/html',
+  htm: 'text/html',
+  xhtml: 'application/xhtml+xml',
   txt: 'text/plain',
   sh: 'application/x-shellscript',
   ts: 'text/plain',
