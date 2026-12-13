@@ -21,6 +21,8 @@ export type AppEntry = {
   load?: () => Promise<{ default: Component<AppProps> }>;
   /** Opens a file in this app when a new window is not always the answer (a tab in the window already open). */
   open?: (path: string) => Promise<void>;
+  /** A GTK3 app: its window gets Yaru's GTK3 decoration (square bottom corners, GTK3's shadow). */
+  gtk3?: boolean;
 };
 
 const WIDE = { w: 1100, h: 720, minW: 450, minH: 300 };
