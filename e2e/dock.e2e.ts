@@ -126,6 +126,7 @@ test('the Trash opens in Files, and that window belongs to the Trash icon until 
   await trash(page).click({ button: 'right' });
   const menu = page.getByRole('menu', { name: 'Trash' });
   await expect(menu.getByRole('menuitem')).toHaveText(['New Window']); // empty: no Empty Trash; a location: no Pin
+  expect((await menu.boundingBox())!.width).toBe(214); // 15em, less the 6px arrow strip at its side
   await page.keyboard.press('Escape');
   await trash(page).click();
   await expect(filesWin(page)).toHaveAttribute('aria-label', 'Trash');

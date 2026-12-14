@@ -310,7 +310,7 @@
   .separator { height: 1px; margin: 9px 12px; background: color-mix(in srgb, var(--pop-fg) 15%, transparent); }
   :global(:root[data-style='dark']) .separator { background: rgb(255 255 255 / .1); }
   /* .bt-menu-placeholder: 2em 4em of padding, which St rounds to 35 and 69, leaving a 200px box. */
-  .placeholder { margin: 0; padding: 35px 69px; text-align: center; font-size: 1.182em; font-weight: 500; color: var(--qs-inactive); }
+  .placeholder { margin: 0; padding: 35px 69px; text-align: center; font-size: 1.182em; font-weight: 500; color: var(--menu-insensitive); }
   /* boxpointer.js: the panel drops in from its button; quickSettings.js: a tile menu makes room, then fades in. */
   @keyframes qs-in { from { opacity: 0; scale: .96; translate: 0 -6px; } }
   @keyframes qs-menu-in { 0%, 50% { opacity: 0; } }
