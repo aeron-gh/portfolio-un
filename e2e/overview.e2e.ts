@@ -131,6 +131,7 @@ test('keys typed while the Overview is still loading go into the search', async 
   await expect.poll(() => state(page)).toMatchObject({ mode: 'windows', query: 'test w' });
   release();
   await expect(page.locator('input.search-entry')).toHaveValue('test w');
+  await expect(page.locator('input.search-entry')).toBeFocused(); // typing had started, so Enter reaches the entry
   await page.keyboard.type('i'); // the caret is at the end, as if the visitor had typed into the entry all along
   await expect(page.locator('input.search-entry')).toHaveValue('test wi');
   await expect(page.locator('.grid-results .overview-tile')).toHaveCount(1);

@@ -45,7 +45,8 @@
   onMount(() => {
     layer = openLayer();
     // searchController.js: the entry takes key focus only once typing starts. Until then nothing has it.
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (overview.query) entry?.focus(); // keys typed while this code loaded already started the search
+    else (document.activeElement as HTMLElement | null)?.blur();
     return () => {
       layer?.close();
       slots.map = {};
