@@ -209,7 +209,7 @@
 {/if}
 
 <style>
-  /* #dashtodockContainer.left.extended.shrink.fixed: 66px of items and a 1px #202020 edge, in both styles. */
+  /* dashtodock's .left.extended.shrink.fixed: 66px of items, a 1px #202020 edge in both styles. */
   .dock { position: fixed; left: 0; top: 32px; bottom: 0; width: 67px; z-index: 40; display: flex; flex-direction: column; padding-top: 3px; border-right: 1px solid #202020; background: var(--dock-bg); }
   .apps { display: flex; flex-direction: column; gap: 4px; }
   .tile { position: relative; display: block; padding: 0 3px; }

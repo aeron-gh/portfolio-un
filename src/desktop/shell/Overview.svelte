@@ -62,7 +62,7 @@
       else hideOverview();
       return;
     }
-    // Type to search: printable keys go to the search entry, unless a text field (search or folder name) has focus.
+    // Type to search: printable keys go to the entry, unless an input (search, folder name) has focus.
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement instanceof HTMLInputElement)) entry?.focus();
   }
 

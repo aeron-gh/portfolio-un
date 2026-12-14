@@ -19,10 +19,10 @@
   let lastWheel = 0;
 
   const count = $derived(workspaceCount(wm));
-  // overviewControls.js: workspaces at SMALL_WORKSPACE_RATIO, 75px down; the grid box fills the rest, 21px from each.
-  const prevW = $derived(Math.round(wm.area.w * 0.15));
+  // overviewControls.js: the workspaces at the top, the grid box in the room left below them.
+  const prevW = $derived(Math.round(wm.area.w * 0.15)); // SMALL_WORKSPACE_RATIO
   const prevH = $derived(Math.round(wm.area.h * 0.15));
-  const gridH = $derived(Math.max(0, wm.area.h - 75 - prevH - 42));
+  const gridH = $derived(Math.max(0, wm.area.h - 75 - prevH - 42)); // workspaces 75px down, 21px spacing above and below
   const shape = $derived(gridLayout(wm.area.w, gridH));
   const all = $derived(tiles(availableApps().filter((a) => !dock.pins.includes(a.id)), order));
   const paged = $derived(pages(all, shape.cols * shape.rows));
@@ -34,7 +34,7 @@
   let pencil = $state<HTMLButtonElement>();
   let entry = $state<HTMLInputElement>();
 
-  // The pencil toggles a name entry; Enter, toggling off or closing the folder saves it (appDisplay.js).
+  // appDisplay.js: the pencil toggles a name entry, and Enter, toggling off or closing saves it.
   function rename(on: boolean) {
     if (on) draft = name;
     else if (draft.trim() && draft.trim() !== name) {
@@ -184,10 +184,10 @@
 
 <style>
   .app-grid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 75px; gap: 21px; color: #f2f2f2; }
-  /* Square, no outline; the other workspaces shrink to 0.94 around their centre. */
+  /* Square, with no outline. */
   .ws-previews { display: flex; gap: 24px; align-self: start; }
   .ws-preview { background: center / cover; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
-  .ws-preview:not(.current) { scale: .94; }
+  .ws-preview:not(.current) { scale: .94; } /* the other workspaces shrink around their centre */
   .viewport { overflow: hidden; }
   .pages { display: flex; transition: translate 400ms var(--ease); }
   .page { flex: none; width: 100%; display: grid; align-content: start; }
@@ -196,11 +196,11 @@
   .overview-tile:active { background: #393939; }
   .overview-tile:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
   .tile-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* .app-folder: st-mix(#f2f2f2, #222222, 12%) in Yaru, 9% in Yaru-dark; hover lightens 4%, active 9%. */
+  /* .app-folder: st-mix(#f2f2f2, #222222, 12%) in Yaru. */
   .overview-tile.folder { background: #3a3a3a; }
-  .overview-tile.folder:hover { background: #444; }
-  .overview-tile.folder:active { background: #515151; }
-  :global(:root[data-style='dark']) .overview-tile.folder { background: #343434; }
+  .overview-tile.folder:hover { background: #444; } /* 4% lighter */
+  .overview-tile.folder:active { background: #515151; } /* 9% lighter */
+  :global(:root[data-style='dark']) .overview-tile.folder { background: #343434; } /* 9% in Yaru-dark */
   :global(:root[data-style='dark']) .overview-tile.folder:hover { background: #3e3e3e; }
   :global(:root[data-style='dark']) .overview-tile.folder:active { background: #4b4b4b; }
   .folder-icon { display: grid; grid-template: 1fr 1fr / 1fr 1fr; }
@@ -210,26 +210,26 @@
   .dot::after { content: ''; width: 10px; height: 10px; border-radius: 999px; background: #f2f2f2; opacity: .5; scale: .667; transition: opacity 200ms, scale 200ms; }
   .dot.active::after, .dot:hover::after { opacity: 1; }
   .dot.active::after { scale: 1; }
-  /* DIALOG_SHADE_NORMAL: black at 204/255 over the overview, fading in over FOLDER_DIALOG_ANIMATION_TIME. */
+  /* DIALOG_SHADE_NORMAL: black at 204/255, faded in over FOLDER_DIALOG_ANIMATION_TIME. */
   .folder-backdrop { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; background: rgb(0 0 0 / .8); animation: shade-in 200ms both; }
-  /* appDisplay.js sizes it 550 × 550 whatever Yaru says; radius 64px, #373737. */
+  /* appDisplay.js sizes it 550 × 550, whatever Yaru says. */
   .app-folder-dialog {
     width: 550px; height: 550px; padding: 0 1px; border-radius: 64px; background: #373737; color: #f2f2f2; box-shadow: inset 0 0 0 1px rgb(242 242 242 / .1);
     display: grid; grid-template-rows: 75px 1fr; animation: folder-in 200ms var(--ease) both;
   }
-  /* A 51px row under 24px of padding: an empty 40px cell, the name, the 40px pencil. The shell draws the name at 550. */
+  /* A 51px row under 24px of padding: an empty 40px cell, the name, the 40px pencil. */
   .folder-name { padding: 24px 36px 0; display: grid; grid-template-columns: 40px 1fr 40px; align-items: start; justify-items: center; }
-  .folder-name h2, .folder-name-entry { grid-column: 2; font-size: 1.818em; font-weight: 550; line-height: 33px; }
+  .folder-name h2, .folder-name-entry { grid-column: 2; font-size: 1.818em; font-weight: 550; line-height: 33px; } /* 550: what the shell draws */
   .folder-name h2 { margin: 9px 0 0; }
   .folder-name-entry {
     width: calc(12em + 18px); padding: 9px; border: 0; border-radius: 8px; text-align: center; font-family: inherit; outline: none;
     background: color-mix(in srgb, var(--accent) 5%, #3b3b3b); color: #f2f2f2;
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); animation: fade-in 300ms both;
   }
-  /* .app-folder-dialog .icon-button: st-mix(#f2f2f2, #373737, 12%), lighter 4% on hover and 9% pressed. */
+  /* .app-folder-dialog .icon-button: st-mix(#f2f2f2, #373737, 12%). */
   .icon-button { grid-column: 3; width: 40px; height: 40px; margin-top: 5px; display: grid; place-items: center; border-radius: 999px; background: #4d4d4d; color: #f2f2f2; }
-  .icon-button:hover { background: #575757; }
-  .icon-button:active { background: #646464; }
+  .icon-button:hover { background: #575757; } /* 4% lighter */
+  .icon-button:active { background: #646464; } /* 9% lighter */
   .icon-button:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
   .icon-button .sym { width: 16px; height: 16px; }
   @keyframes fade-in { from { opacity: 0; } }

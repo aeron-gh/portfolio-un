@@ -1,14 +1,14 @@
-// The app grid as Ubuntu 26.04 shows it: tiles fitted like iconGrid.js, app folders, and an order the visitor can drag.
+// The app grid as Ubuntu 26.04 shows it: iconGrid.js tile fitting, app folders, a draggable order.
 import type { AppEntry, AppId } from '../apps/registry';
 
 export type GridTile = { kind: 'app'; id: AppId } | { kind: 'folder'; id: 'Utilities'; apps: AppId[] };
 
 export const ORDER_KEY = 'ubuntu.app-grid.v1';
-/** The app-picker-layout schema default, for our apps: Settings 7, Utilities 12, Help 16; the rest follow by name. */
-export const DEFAULT_ORDER = ['settings', 'Utilities', 'help'];
+/** The app-picker-layout schema default for our apps: Settings 7, Utilities 12, Help 16. */
+export const DEFAULT_ORDER = ['settings', 'Utilities', 'help']; // the rest follow by name
 export const FOLDER_NAME_KEY = 'ubuntu.app-folder-name.v1';
 
-/** The Utilities folder's name; a blank rename keeps the old one (appDisplay.js _maybeUpdateFolderName). */
+/** The Utilities folder's name, kept on a blank rename (appDisplay.js _maybeUpdateFolderName). */
 export function folderName(store: Store | null): string {
   try {
     return store?.getItem(FOLDER_NAME_KEY)?.trim() || 'Utilities';
@@ -20,15 +20,15 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export type GridLayout = { cols: number; rows: number; icon: number; tile: number; gapX: number; gapY: number; left: number; top: number };
 
-/** iconGrid.js adaptToSize and _calculateSpacing for a w × h grid box, with the values read from the running shell. */
+/** iconGrid.js adaptToSize and _calculateSpacing, with values read from the running shell. */
 export function gridLayout(w: number, h: number): GridLayout {
   const padX = 18 + w * 0.1; // page-padding 18 + half of PAGE_PREVIEW_RATIO (0.2) for the page arrows
   const padY = 24;
-  // Gap 32 grows to fill the row, up to 36; what is left over centres the tiles.
+  // Gap 32 grows to fill the row.
   const fit = (room: number, pad: number, tile: number, n: number) => {
     const empty = room - 2 * pad - n * tile - 32 * (n - 1);
     const gap = n > 1 ? 32 + empty / (n - 1) : 36;
-    return gap > 36 ? { gap: 36, start: pad + Math.max((empty - 4 * (n - 1)) / 2, 0) } : { gap, start: pad };
+    return gap > 36 ? { gap: 36, start: pad + Math.max((empty - 4 * (n - 1)) / 2, 0) } : { gap, start: pad }; // at most 36, the rest centres the tiles
   };
   let out!: GridLayout;
   for (const icon of [64, 48, 32, 22, 16]) {

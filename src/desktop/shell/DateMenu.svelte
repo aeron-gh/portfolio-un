@@ -59,7 +59,7 @@
 <!-- On the window: Esc must reach the menu even when the expanded group took the focused button away. -->
 <svelte:window {onkeydown} />
 
-<!-- boxpointer.js centres it under the clock and floors the x. The clock sits in the middle of the work area. -->
+<!-- boxpointer.js centres it under the clock, in the middle of the work area, and floors the x. -->
 <div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {Math.floor(DOCK_W / 2)}px)">
   <section class="message-list" aria-label="Notifications">
     {#if groups.length}

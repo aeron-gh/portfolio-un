@@ -212,7 +212,7 @@ test('a visitor\'s app grid shows the workspace and the built apps', async ({ pa
   await session(page, false);
   await page.getByRole('button', { name: 'Show Apps' }).click();
   await expect(page.locator('.app-grid .ws-preview')).toHaveCount(2); // GNOME keeps a spare empty workspace
-  // Firefox, Files and App Center are pinned, so the grid has a fresh install's Terminal, Text Editor and Utilities.
+  // Firefox, Files and App Center are pinned, so a fresh install's grid shows only these.
   const tilesShown = page.locator('.app-grid .overview-tile');
   await expect(tilesShown).toHaveText(['Utilities', 'Terminal', 'Text Editor']);
   await page.locator('.overview-tile[data-tile="Utilities"]').click();

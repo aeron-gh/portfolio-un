@@ -42,11 +42,11 @@ export default defineConfig({
       fallbacks: ['ui-monospace', 'monospace'],
     },
     {
-      // Variable weight, so Yaru's 500 and 550 render. Fontsource's latin "wght" file, without the unused width axis.
+      // Variable weight, so Yaru's 500 and 550 render.
       provider: fontProviders.local(),
       name: 'Ubuntu Sans',
       cssVariable: '--font-ubuntu',
-      options: { variants: [{ src: ['./src/assets/fonts/ubuntu-sans-latin-wght.woff2'], weight: '100 800', style: 'normal' }] },
+      options: { variants: [{ src: ['./src/assets/fonts/ubuntu-sans-latin-wght.woff2'], weight: '100 800', style: 'normal' }] }, // Fontsource's latin wght file, no width axis
       fallbacks: ['sans-serif'],
     },
     {

@@ -353,8 +353,8 @@
   }
   .desktop-icon:hover { background: var(--icon-hover); }
   .desktop-icon[aria-selected='true'] { background: var(--icon-select); box-shadow: 0 0 0 1px var(--icon-ring); }
-  /* desktopIconItem.js: the icon and the label keep 2px off the edges. A custom image is scaled to fit. */
-  .desktop-icon img { margin-top: 2px; object-fit: contain; }
+  /* desktopIconItem.js: the icon and the label keep 2px off the edges. */
+  .desktop-icon img { margin-top: 2px; object-fit: contain; } /* a custom image is scaled to fit */
   .desktop-icon.cut img { opacity: .5; }
   .desktop-icon.dragging { opacity: .8; z-index: 2; }
   /* A GTK label: two lines at most, then an ellipsis. */

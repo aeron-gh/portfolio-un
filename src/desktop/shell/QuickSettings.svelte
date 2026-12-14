@@ -101,7 +101,7 @@
     },
   });
 
-  // quickSettings.js: a menu opens under its row, across the grid, and the rows after it move down to make room.
+  // quickSettings.js: a menu opens under its row, across the grid, and pushes the later rows down.
   function toggleMenu(id: MenuId, from: HTMLElement, byKey: boolean) {
     if (open?.id === id) return closeMenu();
     const row = from.closest<HTMLElement>('[data-row]')!;
@@ -154,7 +154,7 @@
   }
 </script>
 
-<!-- The room a menu takes under its row: it grows, then the menu fades in; on close the menu fades, then it shrinks. -->
+<!-- The room a menu takes under its row: it grows, then the menu fades in. -->
 {#snippet space(row: string)}
   {#if open?.row === row}
     <div class="menu-space" class:closing style:--h="{menuH + 12}px" onanimationend={closed}></div>
@@ -263,9 +263,9 @@
   .system, .slider-row { display: flex; align-items: center; }
   .system { gap: 12px; height: 38px; }
   .tile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  /* Pulled up over the row gap, so at height 0 nothing moves; at full height it is the menu and its 12px margin. */
-  .menu-space { flex: none; margin-top: -12px; height: var(--h); animation: space-in 200ms var(--ease) both; }
-  .menu-space.closing { animation: space-out 200ms 200ms var(--ease) both; }
+  /* Pulled up over the row gap, so at height 0 nothing moves. */
+  .menu-space { flex: none; margin-top: -12px; height: var(--h); animation: space-in 200ms var(--ease) both; } /* --h: menu + 12px */
+  .menu-space.closing { animation: space-out 200ms 200ms var(--ease) both; } /* the menu fades first, then this shrinks */
   .spacer { flex: 1; }
   .battery { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px 0 15px; border-radius: 16.8px; background: var(--pop-button); font-weight: 500; }
   .round { display: grid; place-items: center; padding: 11px; border-radius: 999px; background: var(--pop-button); }

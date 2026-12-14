@@ -117,7 +117,7 @@
     background: var(--pop-bg); color: var(--pop-fg); box-shadow: var(--pop-shadow);
     transform-origin: 50% 0; animation: popup-in 150ms var(--ease) both; outline: none;
   }
-  /* The 15em is the boxpointer's, arrow strip included, so a menu with its arrow at the side is 6px narrower. */
+  /* 15em is the boxpointer's width with its 6px arrow strip, so a side-arrow menu is 6px narrower. */
   .popup-menu.right { min-width: calc(15em - 6px); transform-origin: 0 50%; animation-name: popup-in-right; }
   .app-menu { max-width: 27.25em; }
   .item { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; }

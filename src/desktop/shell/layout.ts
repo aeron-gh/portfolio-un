@@ -1,6 +1,6 @@
-// Ubuntu 26.04 shell geometry. Top bar: 2.2em at 11pt. Dock: 66px of items + a 1px edge (measured on GNOME Shell 50.1).
-export const TOP_BAR = 32;
-export const DOCK_W = 67;
+// Ubuntu 26.04 shell geometry, measured on GNOME Shell 50.1.
+export const TOP_BAR = 32; // 2.2em at 11pt
+export const DOCK_W = 67; // 66px of items and a 1px edge
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
