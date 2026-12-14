@@ -187,7 +187,7 @@ test('dragging a tile reorders the grid and the order is kept', async ({ page })
 test('a visitor\'s app grid shows the workspace and the built apps', async ({ page }) => {
   await session(page, false);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect(page.locator('.app-grid .ws-preview')).toHaveCount(1);
+  await expect(page.locator('.app-grid .ws-preview')).toHaveCount(2); // GNOME keeps a spare empty workspace
   await expect(page.locator('.app-grid .overview-tile')).toHaveCount(7);
   await expect(page.locator('.app-grid .overview-tile[data-tile="app-center"]')).toContainText('App Center');
   await expect(page.locator('.app-grid .overview-tile[data-tile="document-viewer"]')).toContainText('Document Viewer');

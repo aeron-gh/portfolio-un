@@ -9,6 +9,7 @@
   import { unseen } from '../system/notifications.svelte';
   import { workspaceCount } from '../wm/windows';
   import { wm } from '../wm/wm.svelte';
+  import { DOCK_W } from './layout';
 
   let { mode }: { mode: 'login' | 'session' } = $props();
 
@@ -31,7 +32,7 @@
   $effect(() => watchDevices());
 </script>
 
-<div class="panel" role="banner">
+<div class="panel" role="banner" style:--work-x={mode === 'session' ? `${DOCK_W}px` : '0px'}>
   <div class="panel-left">
     {#if mode === 'session'}
       <button class="ws" class:checked={overview.mode !== 'hidden'} aria-label="Activities" aria-pressed={overview.mode !== 'hidden'} onclick={toggleOverview}>
@@ -67,20 +68,19 @@
   .panel {
     position: absolute; inset: 0 0 auto 0; z-index: 50;
     display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-    height: 2.2em; padding: 0 var(--pad);
+    height: 32px; padding: 0 3px; /* 3px: the panel buttons' transparent border */
     background: var(--panel-bg); color: var(--panel-fg);
-    font-weight: bold;
   }
   .panel-left { justify-self: start; }
   .panel-right { justify-self: end; }
-  .panel button { height: calc(2.2em - 6px); padding: 0 calc(var(--pad) * 2); border-radius: 999px; transition: background-color var(--dur) var(--ease); }
+  .panel button { height: 26px; padding: 0 9px; /* -natural-hpadding 12px, counted from the outer border */ border-radius: 999px; transition: background-color var(--dur) var(--ease); }
   .panel button:hover { background: var(--panel-hover); }
-  .ws { display: flex; align-items: center; gap: 5px; }
+  .ws { display: flex; align-items: center; gap: 5px; padding: 0 12px !important; } /* + the dots box's 0.2045em */
   .dot { width: 8px; height: 8px; border-radius: 999px; background: #f2f2f2; opacity: .5; scale: .75; transition: width var(--dur) var(--ease), opacity var(--dur), scale var(--dur); }
   .dot.active { width: calc(8px * var(--grow)); opacity: 1; scale: 1; }
   .ws.checked, .status.checked { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .28); }
   /* The clock button has no background of its own: the pill is drawn on the time, the unread dot sits beside it. */
-  .panel button.clock-display { display: flex; align-items: center; gap: 2px; padding: 0; }
+  .panel button.clock-display { display: flex; align-items: center; gap: 2px; padding: 0; translate: calc(var(--work-x) / 2) 0; } /* panel.js: centred in the work area */
   .panel button.clock-display:hover { background: none; }
   .clock { display: flex; align-items: center; height: 100%; padding: 0 .818em; border-radius: 999px; white-space: pre; transition: box-shadow var(--dur) var(--ease); }
   .clock-display:hover .clock, .clock-display:focus-visible .clock { box-shadow: inset 0 0 0 100px var(--panel-hover); }
@@ -88,5 +88,6 @@
   .clock-display.checked:hover .clock { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .32); }
   .messages-indicator, .indicator-pad { display: none; width: 1.091em; height: 1.091em; }
   .messages-indicator.show, .indicator-pad.show { display: inline-block; }
-  .status { display: flex; align-items: center; gap: 10px; }
+  .status { display: flex; align-items: center; gap: 4px; }
+  .status .sym { margin: 0 4px; } /* .system-status-icon: 16px icon in a 24px slot */
 </style>
