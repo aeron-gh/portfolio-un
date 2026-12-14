@@ -117,10 +117,11 @@ test('a file that is not a picture shows the error page', async ({ page }) => {
   await expect(viewer(page).getByRole('button', { name: 'Reload' })).toBeVisible();
 });
 
-test('from the app grid it opens on the start page, and Open Files asks for an image', async ({ page }) => {
+test('from the Utilities folder it opens on the start page, and Open Files asks for an image', async ({ page }) => {
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await page.locator('.app-grid .overview-tile[data-tile="image-viewer"]').click();
+  await page.locator('.overview-tile[data-tile="Utilities"]').click();
+  await page.getByRole('dialog', { name: 'Utilities' }).getByRole('button', { name: 'Image Viewer' }).click();
   await expect(viewer(page).getByText('View and Edit Images')).toBeVisible();
   await expect(viewer(page).getByRole('button', { name: 'Toggle Fullscreen' })).toBeDisabled();
   await viewer(page).getByRole('button', { name: 'Open Files…' }).click();

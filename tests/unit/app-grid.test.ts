@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { APPS } from '../../src/desktop/apps/registry';
-import { ORDER_KEY, gridShape, loadOrder, moveTile, pages, saveOrder, tiles } from '../../src/desktop/shell/app-grid';
+import { DEFAULT_ORDER, FOLDER_NAME_KEY, ORDER_KEY, folderName, gridLayout, loadOrder, moveTile, pages, saveOrder, tiles } from '../../src/desktop/shell/app-grid';
 
 const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };
@@ -9,13 +9,20 @@ const memory = (initial: Record<string, string> = {}) => {
 const test2 = APPS.filter((a) => a.testOnly);
 
 describe('app grid', () => {
-  test('10 columns on wide screens (real 26.04), fewer when narrow', () => {
-    expect(gridShape(1854)).toEqual({ cols: 10, rows: 3, icon: 64 });
-    expect(gridShape(1000)).toEqual({ cols: 8, rows: 3, icon: 64 });
-    expect(gridShape(800)).toEqual({ cols: 6, rows: 4, icon: 48 });
+  test('the grid fits tiles the way iconGrid.js does: 10 × 5 at 1920×1080', () => {
+    // Read from GNOME Shell 50.1 at 1920×1080: the grid box is 1853×774.
+    const big = gridLayout(1853, 774);
+    expect({ ...big, left: 0, top: 0 }).toEqual({ cols: 10, rows: 5, tile: 112, icon: 64, gapX: 36, gapY: 36, left: 0, top: 0 });
+    expect([big.left, big.top]).toEqual([expect.closeTo(204.5, 5), expect.closeTo(35, 5)]);
+    // 1280×800: the same rules give 6 × 3.
+    const small = gridLayout(1213, 536);
+    expect([small.cols, small.rows, small.icon]).toEqual([6, 3, 64]);
+    expect([small.left, small.top]).toEqual([expect.closeTo(180.5, 5), expect.closeTo(64, 5)]);
   });
 
   test('apps in a folder are grouped; tiles sort by name until reordered', () => {
+    const viewers = APPS.filter((x) => x.id === 'image-viewer' || x.id === 'document-viewer');
+    expect(tiles(viewers, [])).toEqual([{ kind: 'folder', id: 'Utilities', apps: ['document-viewer', 'image-viewer'] }]); // by name
     expect(tiles(test2, [])).toEqual([
       { kind: 'app', id: 'test-window' },
       { kind: 'folder', id: 'Utilities', apps: ['test-utility'] },
@@ -37,11 +44,17 @@ describe('app grid', () => {
   });
 
   test('bad saved grid order falls back to none', () => {
-    expect(loadOrder(null)).toEqual([]);
-    expect(loadOrder(memory({ [ORDER_KEY]: '{bad' }))).toEqual([]);
-    expect(loadOrder(memory({ [ORDER_KEY]: '[1, 2]' }))).toEqual([]);
+    expect(loadOrder(null)).toEqual(DEFAULT_ORDER); // the app-picker-layout schema default
+    expect(loadOrder(memory({ [ORDER_KEY]: '{bad' }))).toEqual(DEFAULT_ORDER);
+    expect(loadOrder(memory({ [ORDER_KEY]: '[1, 2]' }))).toEqual(DEFAULT_ORDER);
     const m = memory();
     expect(saveOrder(m, ['test-window'])).toBe(true);
     expect(loadOrder(m)).toEqual(['test-window']);
+  });
+
+  test('the folder keeps a rename; a blank name keeps the old one', () => {
+    expect(folderName(null)).toBe('Utilities');
+    expect(folderName(memory({ [FOLDER_NAME_KEY]: '  Tools ' }))).toBe('Tools');
+    expect(folderName(memory({ [FOLDER_NAME_KEY]: '   ' }))).toBe('Utilities');
   });
 });

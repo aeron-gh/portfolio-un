@@ -61,8 +61,8 @@
       else hideOverview();
       return;
     }
-    // Type to search: printable keys go to the search entry wherever the focus is.
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== entry) entry?.focus();
+    // Type to search: printable keys go to the search entry, unless a text field (search or folder name) has focus.
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement instanceof HTMLInputElement)) entry?.focus();
   }
 
   function pick(id: string) {

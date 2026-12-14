@@ -158,7 +158,7 @@ test('dropping a window on the next workspace moves it; thumbnails show with thr
 test('the app grid shows apps and folders; a folder opens and Esc closes it first', async ({ page }) => {
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(9);
+  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(4); // pinned apps stay out of the grid
   await page.locator('.overview-tile[data-tile="Utilities"]').click();
   const folder = page.getByRole('dialog', { name: 'Utilities' });
   await expect(folder).toBeVisible();
@@ -170,31 +170,48 @@ test('the app grid shows apps and folders; a folder opens and Esc closes it firs
   await expect.poll(async () => (await wins(page)).map((w) => w.app)).toEqual(['test-utility']);
 });
 
-test('dragging a tile reorders the grid and the order is kept', async ({ page }) => {
+test('the folder pencil renames it, and the name is kept', async ({ page }) => {
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  const ids = () => page.locator('.app-grid .overview-tile').evaluateAll((els) => els.map((e) => e.getAttribute('data-tile')));
-  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'files', 'firefox', 'image-viewer', 'terminal', 'test-window', 'text-editor', 'Utilities']); // by name, as GNOME's grid starts
-  await page.locator('[data-tile="Utilities"]').dragTo(page.locator('[data-tile="files"]'));
-  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'Utilities', 'files', 'firefox', 'image-viewer', 'terminal', 'test-window', 'text-editor']);
+  await page.locator('.overview-tile[data-tile="Utilities"]').click();
+  const pencil = page.getByRole('dialog', { name: 'Utilities' }).getByRole('button', { name: 'Rename' });
+  await expect(pencil).toBeFocused(); // GNOME focuses it when the folder opens
+  await pencil.click();
+  await page.keyboard.type('Tools'); // the old name is selected, so typing replaces it
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Tools' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.app-grid .overview-tile[data-tile="Utilities"]')).toHaveText('Tools');
   await page.reload();
   await page.locator('.gdm-user').click();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect.poll(ids).toEqual(['app-center', 'document-viewer', 'Utilities', 'files', 'firefox', 'image-viewer', 'terminal', 'test-window', 'text-editor']);
+  await expect(page.locator('.app-grid .overview-tile[data-tile="Utilities"]')).toHaveText('Tools');
+});
+
+test('dragging a tile reorders the grid and the order is kept', async ({ page }) => {
+  await session(page);
+  await page.getByRole('button', { name: 'Show Apps' }).click();
+  const ids = () => page.locator('.app-grid .overview-tile').evaluateAll((els) => els.map((e) => e.getAttribute('data-tile')));
+  await expect.poll(ids).toEqual(['Utilities', 'terminal', 'test-window', 'text-editor']); // the schema places Utilities, the rest by name
+  await page.locator('[data-tile="text-editor"]').dragTo(page.locator('[data-tile="terminal"]'));
+  await expect.poll(ids).toEqual(['Utilities', 'text-editor', 'terminal', 'test-window']);
+  await page.reload();
+  await page.locator('.gdm-user').click();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Show Apps' }).click();
+  await expect.poll(ids).toEqual(['Utilities', 'text-editor', 'terminal', 'test-window']);
 });
 
 test('a visitor\'s app grid shows the workspace and the built apps', async ({ page }) => {
   await session(page, false);
   await page.getByRole('button', { name: 'Show Apps' }).click();
   await expect(page.locator('.app-grid .ws-preview')).toHaveCount(2); // GNOME keeps a spare empty workspace
-  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(7);
-  await expect(page.locator('.app-grid .overview-tile[data-tile="app-center"]')).toContainText('App Center');
-  await expect(page.locator('.app-grid .overview-tile[data-tile="document-viewer"]')).toContainText('Document Viewer');
-  await expect(page.locator('.app-grid .overview-tile[data-tile="files"]')).toContainText('Files');
-  await expect(page.locator('.app-grid .overview-tile[data-tile="firefox"]')).toContainText('Firefox');
-  await expect(page.locator('.app-grid .overview-tile[data-tile="text-editor"]')).toContainText('Text Editor');
-  await expect(page.locator('.app-grid .overview-tile[data-tile="terminal"]')).toContainText('Terminal');
+  // Firefox, Files and App Center are pinned, so the grid has a fresh install's Terminal, Text Editor and Utilities.
+  const tilesShown = page.locator('.app-grid .overview-tile');
+  await expect(tilesShown).toHaveText(['Utilities', 'Terminal', 'Text Editor']);
+  await page.locator('.overview-tile[data-tile="Utilities"]').click();
+  await expect(page.getByRole('dialog', { name: 'Utilities' }).locator('.overview-tile')).toHaveText(['Document Viewer', 'Image Viewer']);
 });
 
 test('the active workspace dot is the wide one', async ({ page }) => {
