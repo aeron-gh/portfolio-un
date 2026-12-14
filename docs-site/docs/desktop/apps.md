@@ -8,7 +8,7 @@ title: Apps and the libadwaita kit
 GNOME apps are built with **libadwaita**, GNOME's set of widgets and styles. Every app here uses a small copy of those
 widgets, in `src/desktop/apps/adw/`. [Text Editor](./text-editor.md), [Files](./files.md),
 [Document Viewer](./document-viewer.md), [Image Viewer](./image-viewer.md) and [Terminal](./terminal.md) use them. [App Center](./app-center.md) is a
-Flutter app, so it draws yaru's Flutter look instead.
+Flutter app, so it draws yaru's Flutter look instead. [Firefox](./firefox.md) draws its own, in a GTK3 window.
 
 ## How an app plugs in
 
@@ -16,6 +16,8 @@ Flutter app, so it draws yaru's Flutter look instead.
 | --- | --- | --- |
 | Registry entry | `apps/registry.ts` | Name, icon, window size, `built: true`, and `load` (the app's code, loaded on demand) |
 | `open` hook | `apps/registry.ts` | Optional: how the app opens a file when a new window is not always right (Text Editor adds a tab) |
+| `gtk3` | `apps/registry.ts` | Optional: a GTK3 app's window gets Yaru's GTK3 frame, square at the bottom, with GTK3's shadow |
+| `actions` | `apps/registry.ts` | Optional: the launcher's own actions (`Actions=` in its `.desktop` file), listed in the dock menu |
 | Window frame | `wm/Window.svelte` | Only the frame: border, shadow, rounded corners, resize edges |
 | Header bar | `apps/adw/HeaderBar.svelte` | The app draws its own header bar, as GTK apps do. It gets its window through a Svelte **context** (`wm/window-context.ts`) |
 | Close check | `guardClose()` in `wm/wm.svelte.ts` | An app with unsaved work can pause a close and ask first |
