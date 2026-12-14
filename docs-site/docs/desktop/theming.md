@@ -103,8 +103,10 @@ at build time from Fontsource.
 
 **Line height.** GNOME Shell rounds a line's ascent and descent up to whole pixels on their own. For Ubuntu Sans that
 is `ceil(0.94 × size) + ceil(0.26 × size)`: 16 px for 12 px text, 18 for 11 pt, 25 for 20 px. A browser adds them
-unrounded (1.2 × size), so `base.css` sets the rounded sum on every shell element with CSS `round(up, …)`. App windows
-keep the browser's normal, as GTK 4 doesn't round either.
+unrounded (1.2 × size), so `base.css` sets the rounded sum on every shell element with CSS `round(up, …)`. App windows,
+their popovers and the Files drag picture keep the browser's normal, as GTK 4 doesn't round either. The shell rule skips
+them completely: a rule that matches an element beats inheritance, so an app's own `line-height` would stop at its
+first child.
 
 **Ubuntu Sans Mono 11** is Ubuntu's monospace font (`ubuntu-settings` sets `monospace-font-name`). Apps like Text
 Editor use it, in regular, bold and italic. It is not preloaded: the browser downloads it the first time it draws text

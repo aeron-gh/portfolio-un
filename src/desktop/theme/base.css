@@ -1,9 +1,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; padding: 0; }
 /* St rounds Ubuntu Sans' ascent (.94em) and descent (.26em) up on their own, so a 12px line is 16px. */
-:where(*) { line-height: calc(round(up, .94em, 1px) + round(up, .26em, 1px)); }
-/* GTK4 apps don't round, which is the browser's normal. */
-:where(.window, .window *) { line-height: normal; }
+:where(:not(.window, .window *, .popover, .popover *, .dnd-picture, .dnd-picture *)) {
+  line-height: calc(round(up, .94em, 1px) + round(up, .26em, 1px));
+}
+/* GTK4 windows and their popovers don't round, and their own line heights pass down to children. */
+:where(.window, .popover, .dnd-picture) { line-height: normal; }
 html, body { height: 100%; overflow: hidden; background: #000; color: #fff; }
 body {
   font-family: var(--font-ubuntu), 'Ubuntu Sans', sans-serif;
