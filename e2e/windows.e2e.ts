@@ -27,7 +27,7 @@ test('a launched app opens centred in the work area, focused', async ({ page }) 
   const w = frame(page, id);
   await expect(w.locator('.title')).toHaveText('Test Window');
   const box = (await w.boundingBox())!;
-  expect(Math.round(box.x)).toBe(66 + Math.round((1214 - 640) / 2));
+  expect(Math.round(box.x)).toBe(67 + Math.round((1213 - 640) / 2));
   expect(Math.round(box.y)).toBe(32 + Math.round((768 - 420) / 2));
   await expect(w).not.toHaveClass(/backdrop/);
 });
@@ -37,7 +37,7 @@ test('header buttons minimise, maximise, restore and close', async ({ page }) =>
   const id = await launch(page);
   const w = frame(page, id);
   await w.getByRole('button', { name: 'Maximize' }).click();
-  await expect.poll(async () => (await w.boundingBox())?.width).toBe(1214);
+  await expect.poll(async () => (await w.boundingBox())?.width).toBe(1213);
   await w.getByRole('button', { name: 'Restore' }).click();
   await expect.poll(async () => (await w.boundingBox())?.width).toBe(640);
   await w.getByRole('button', { name: 'Minimize' }).click();
@@ -124,7 +124,7 @@ test('a window shrunk by a smaller browser stays reachable', async ({ page }) =>
   await expect.poll(async () => (await wins(page))[0].rect.x).toBeLessThanOrEqual(900 - 40);
   const w = (await wins(page))[0];
   expect(w.rect.y).toBeLessThanOrEqual(600 - 40);
-  expect(w.rect.x + w.rect.w).toBeGreaterThan(66 + 40);
+  expect(w.rect.x + w.rect.w).toBeGreaterThan(67 + 40);
 });
 
 test.describe('with animations', () => {

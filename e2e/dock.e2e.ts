@@ -114,7 +114,7 @@ test('desktop icons now start right of the dock', async ({ page }) => {
   await session(page, false);
   for (const icon of await page.locator('.desktop-icon').all()) {
     const b = (await icon.boundingBox())!;
-    expect(b.x).toBeGreaterThanOrEqual(66);
+    expect(b.x).toBeGreaterThanOrEqual(67);
   }
 });
 
