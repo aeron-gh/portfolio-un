@@ -1,0 +1,222 @@
+<svelte:options css="injected" />
+
+<script lang="ts">
+  // The address bar (urlbar.css, urlbarView.css, UrlbarInput.mjs) in Yaru's field colours
+  import { tick } from 'svelte';
+  import arrowDown from './icons/arrow-down-12.svg?url';
+  import goIcon from './icons/forward.svg?url';
+  import starIcon from './icons/bookmark-hollow.svg?url';
+  import defaultFavicon from './icons/defaultFavicon.svg?url';
+  import google from './icons/google.png?url';
+  import glass from './icons/search-glass.svg?url';
+  import secure from './icons/trust-icon-active.svg?url';
+  import warning from './icons/trust-icon-warning.svg?url';
+  import { hostOf, LINKS } from './links';
+  import type { Tab } from './session.svelte';
+  import { display, fixup } from './url';
+
+  let { tab, onnavigate }: { tab: Tab; onnavigate: (url: string, newTab: boolean) => void } = $props();
+
+  let input = $state<HTMLInputElement>();
+  let focused = $state(false);
+  let open = $state(false);
+  let typed = $state<string | null>(null); // null: the field shows the page's own address
+  let selected = $state(-1);
+
+  const blank = $derived(tab.kind === 'newtab' || tab.kind === 'blank');
+  const web = $derived(/^https?:/.test(tab.url));
+  const value = $derived(typed ?? (blank ? '' : focused ? tab.url : display(tab.url)));
+  const local = $derived(web && /^http:\/\/(localhost|127\.|\[::1\])/.test(tab.url));
+  const trust = $derived(
+    !web || blank ? null
+      : tab.kind !== 'site' && tab.kind !== 'blocked' ? warning
+      : tab.url.startsWith('https:') || local ? secure : 'insecure',
+  );
+
+  $effect(() => {
+    void tab.id; // another tab: its own address, nothing half typed
+    typed = null;
+    open = false;
+  });
+
+  type Row = { icon: string; mask?: boolean; title: string; action?: string; url?: string; to: string };
+  const rows = $derived.by((): Row[] => {
+    // the shortcuts until something is typed, then one row: Google suggestions are not fetched
+    if (typed === null || !typed.trim()) return LINKS.map((l) => ({ icon: `https://${new URL(l.url).host}/favicon.ico`, title: l.title, url: hostOf(l.url), to: l.url }));
+    const to = fixup(typed)!;
+    return to.startsWith('https://www.google.com/search?client=ubuntu-sn')
+      ? [{ icon: glass, mask: true, title: typed.trim(), action: 'Search with Google', to }]
+      : [{ icon: defaultFavicon, mask: true, title: /^[a-z]+:/i.test(typed.trim()) ? to : display(to), action: 'Visit', to }];
+  });
+
+  /** Ctrl+L, Alt+D, F6: the field, all selected. */
+  export async function focusField(): Promise<void> {
+    input?.focus();
+    await tick();
+    input?.select();
+  }
+
+  function commit(to: string | null, newTab = false): void {
+    if (!to) return;
+    typed = null;
+    open = false;
+    onnavigate(to, newTab); // the page then takes the keyboard
+  }
+
+  function onkeydown(e: KeyboardEvent): void {
+    const last = rows.length - 1;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      open = true;
+      selected = e.key === 'ArrowDown' ? (selected >= last ? -1 : selected + 1) : selected < 0 ? last : selected - 1;
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const canonized = e.ctrlKey && typed ? fixup(typed, true) : null;
+      commit(canonized ?? (open && selected >= 0 ? rows[selected].to : fixup(typed ?? value)), e.altKey);
+    } else if (e.key === 'Escape') {
+      // UrlbarController: first the list closes, then a changed address goes back to the page's, then focus leaves.
+      if (open) open = false;
+      else if (typed !== null) {
+        typed = null;
+        void tick().then(() => input?.select());
+      } else input?.blur();
+    }
+  }
+
+  // UrlbarValueFormatter: the scheme, a subdomain and the path are drawn in a lighter tone.
+  const parts = $derived.by((): [string, string, string] => {
+    const shown = display(tab.url);
+    const m = /^(http:\/\/)?([^/?#]+)(.*)$/.exec(shown);
+    if (!web || !m) return ['', shown, ''];
+    const host = m[2].replace(/:\d+$/, '');
+    const labels = host.split('.');
+    const base = /^[\d.]+$|^\[/.test(host) || labels.length <= 2 ? host : labels.slice(-2).join('.'); // ponytail: the last two labels, the public suffix list for co.uk names
+    return [(m[1] ?? '') + host.slice(0, host.length - base.length), base, m[2].slice(host.length) + m[3]]; // a port is drawn light too
+  });
+</script>
+
+<div class="urlbar" class:focused>
+  {#if open && focused && rows.length}
+    <div class="popup">
+      <div class="view" role="listbox" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
+        {#each rows as row, i (row.to + i)}
+          <button class="result" class:selected={i === selected} role="option" aria-selected={i === selected} onclick={() => commit(row.to)}>
+            <span class="inner">
+              {#if row.mask}<span class="favicon i" style:--i="url({row.icon})"></span>
+              {:else if row.icon}<img class="favicon" src={row.icon} alt="" onerror={(e) => ((e.currentTarget as HTMLImageElement).src = defaultFavicon)} />
+              {:else}<span class="favicon"></span>{/if}
+              <span class="title">{row.title}</span>
+              {#if row.action}<span class="sep hide">•</span><span class="action hide">{row.action}</span>
+              {:else}<span class="sep">•</span><span class="url">{row.url}</span>{/if}
+            </span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {:else}
+    <div class="background"></div>
+  {/if}
+  <div class="row-input">
+    {#if trust && !(focused && typed !== null)}
+      <button class="box" class:label={trust === 'insecure'} title={trust === 'insecure' ? 'Connection is not secure' : undefined} tabindex="-1">
+        {#if trust === 'insecure'}
+          <!-- trust-icon-insecure.svg (Nova): the shield in the text colour, the slash in its own red -->
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4.737 4.173c-.456.228-.921.452-1.397.65-.524.218-.826.797-.719 1.377l.446 2.424c.175.952.484 1.77.917 2.426.884 1.338 2.086 2.503 3.384 3.275.39.23.867.234 1.246.009 1.23-.728 2.36-1.81 3.23-3.054l1.072 1.07c-.97 1.326-2.198 2.482-3.535 3.274A2.7 2.7 0 0 1 8.005 16c-.484 0-.97-.13-1.402-.387-1.49-.885-2.864-2.213-3.87-3.737-.545-.826-.929-1.83-1.141-2.98L1.146 6.47c-.234-1.268.447-2.545 1.618-3.032.288-.12.564-.261.846-.393zM6.43 1.474a2.77 2.77 0 0 1 3.117.013 20.2 20.2 0 0 0 3.678 2.001 2.75 2.75 0 0 1 1.628 3.031l-.444 2.385a8.4 8.4 0 0 1-.796 2.378l-1.13-1.13c.194-.46.349-.964.452-1.522l.444-2.386a1.24 1.24 0 0 0-.73-1.372 22 22 0 0 1-2.08-1c-.63-.343-1.26-.73-1.87-1.149a1.26 1.26 0 0 0-.713-.222c-.25 0-.501.073-.722.22-.444.296-.904.574-1.371.84L4.789 2.457c.561-.306 1.114-.63 1.642-.983"/><path fill="#F90D3F" d="M.72 1.22a.75.75 0 0 1 1.06 0l13.5 13.5a.75.75 0 1 1-1.06 1.06L.72 2.28a.75.75 0 0 1 0-1.06"/></svg>
+          <span class="trust-label">Not Secure</span>
+        {:else}<span class="i" style:--i="url({trust})"></span>{/if}
+      </button>
+    {:else}
+      <button class="box switcher" title="Default search engine" tabindex="-1">
+        {#if typed}<img src={google} alt="" />{:else}<span class="i" style:--i="url({glass})"></span>{/if}
+        <span class="i drop" style:--i="url({arrowDown})"></span>
+      </button>
+    {/if}
+    <div class="field">
+      <input
+        bind:this={input}
+        {value}
+        placeholder="Search or enter address"
+        aria-label="Search or enter address"
+        spellcheck="false"
+        autocomplete="off"
+        class:formatted={!focused && typed === null && web}
+        oninput={(e) => ((typed = e.currentTarget.value), (open = true), (selected = 0))}
+        onmousedown={() => !focused && ((open = true), (selected = -1))}
+        onfocus={() => ((focused = true), void tick().then(() => input?.select()))}
+        onblur={() => ((focused = false), (open = false))}
+        {onkeydown}
+      />
+      {#if !focused && typed === null && web}
+        <div class="shown" aria-hidden="true"><span class="dim">{parts[0]}</span>{parts[1]}<span class="dim">{parts[2]}</span></div>
+      {/if}
+    </div>
+    {#if focused && typed}
+      <button class="box" title="Go to the address in the Location Bar" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => commit(rows[0]?.to ?? null)}>
+        <span class="i" style:--i="url({goIcon})"></span>
+      </button>
+    {:else if !blank}
+      {#if tab.zoom !== 1}
+        <button class="box zoom" title="Reset zoom level (Ctrl+0)" tabindex="-1" onclick={() => (tab.zoom = 1)}>{Math.round(tab.zoom * 100)}%</button>
+      {/if}
+      <button class="box" title="Bookmark this page (Ctrl+D)" tabindex="-1"><span class="i" style:--i="url({starIcon})"></span></button>
+    {/if}
+  </div>
+</div>
+
+<style>
+  /* #urlbar-container: 275px plus room for one button (urlbar.css, toolbarbuttons.css) */
+  .urlbar {
+    position: relative; flex: 400 0 auto; /* grows 400 to each spring's 80 */
+    width: calc(var(--urlbar-min) + 40px); height: 32px; margin: 0 5px; font-size: 15.4px;
+  }
+  .background {
+    position: absolute; inset: 0; border-radius: 24px; background: var(--field-bg); pointer-events: none;
+  }
+  .focused .background { background: var(--field-focus-bg); }
+  .popup {
+    position: absolute; z-index: 5; top: -8px; left: -8px; right: -8px; padding: 40px 8px 0; border-radius: 24px;
+    background: var(--field-focus-bg); color: var(--field-focus-text); box-shadow: 0 0 14px rgb(0 0 0 / .13);
+  }
+  .row-input {
+    position: relative; z-index: 6; display: flex; align-items: center; height: 32px; padding: 0 4px; box-sizing: border-box;
+    border-radius: 24px; color: var(--toolbar-text);
+  }
+  .focused .row-input { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: -2px; color: var(--field-focus-text); }
+  /* #trust-icon-container, #star-button-box: 24px boxes, 4px of padding, 13px corners. */
+  .box {
+    display: flex; align-items: center; justify-content: center; height: 24px; min-width: 24px; padding: 0 4px; box-sizing: border-box;
+    border: 0; border-radius: 13px; background: none; color: inherit; font: inherit;
+  }
+  .box:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .box.label { background: color-mix(in srgb, currentColor 16%, transparent); }
+  .box.label:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .trust-label { margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
+  .switcher { width: 52px; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .switcher img { width: 16px; height: 16px; }
+  .zoom { height: auto; margin-inline: 6px; font-size: .8em; padding: 3px 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
+  .i.drop { width: 12px; height: 12px; }
+  .field { position: relative; flex: 1; min-width: 0; height: 32px; margin-inline: .45em; } /* --urlbar-input-gap */
+  input {
+    width: 100%; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 32px;
+  }
+  input::placeholder { color: color-mix(in srgb, currentColor 54%, transparent); opacity: 1; }
+  input::selection { background: var(--accent); color: #fff; }
+  input.formatted { color: transparent; }
+  .shown { position: absolute; inset: 0; line-height: 32px; white-space: pre; overflow: hidden; pointer-events: none; }
+  .dim { color: color-mix(in srgb, currentColor 56%, transparent); }
+
+  /* .urlbarView: rows are 36px pills with 3.67px between, the first 11px under the field. */
+  .view { padding: 7.3333px 0 4.3333px; }
+  .result { display: block; width: 100%; padding: 3.6667px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+  .inner { display: flex; align-items: center; min-height: 21.5667px; padding: 7.3333px 4px; border-radius: 24px; }
+  .result:hover .inner { background: color-mix(in srgb, currentColor 17%, transparent); }
+  .result.selected .inner { background: var(--accent); color: #fff; }
+  .favicon { width: 16px; height: 16px; margin: 0 14px 0 6px; flex: none; }
+  .title { line-height: 21.5667px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sep { margin: 0 .6em; font-size: 13.0833px; opacity: .6; }
+  .result:not(.selected, :hover) .hide { visibility: hidden; } /* a search row's action shows on the selected row only */
+  .action, .url { font-size: 13.0833px; white-space: nowrap; }
+  .url { color: var(--link); }
+  .selected .url { color: inherit; }
+</style>
