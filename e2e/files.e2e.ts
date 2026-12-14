@@ -2,6 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const HOME = '/home/ubuntu';
 
+// The address a web row opens, read from the page check that Firefox then asks for
+async function opens(page: Page, row: Locator): Promise<string | null> {
+  await page.route('**/api/page?*', (r) => r.fulfill({ json: { url: '', error: 'dnsNotFound' } })); // no test goes online
+  const asked = page.waitForRequest('**/api/page?*');
+  await row.dispatchEvent('click'); // clicks even once Firefox covers the dialog
+  return new URL((await asked).url()).searchParams.get('url');
+}
+
 async function session(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/desktop/');
@@ -2127,15 +2135,15 @@ test('after Escape, letting go on the row the drag began on does not open it', a
 
 test('About Files: the values Files and its metainfo give, with Support Questions, and the GNOME Project in every credit', async ({ page }) => {
   await openHome(page);
-  await files(page).getByRole('button', { name: 'Main Menu' }).click();
-  await menuItem(page, 'About Files').click();
+  const openAbout = async () => {
+    await files(page).getByRole('button', { name: 'Main Menu' }).click();
+    await menuItem(page, 'About Files').click();
+  };
+  await openAbout();
   const about = page.getByRole('dialog', { name: 'About' });
   await expect(about.getByRole('heading', { name: 'Files' })).toBeVisible();
   await expect(about).toContainText('The GNOME Project');
   await expect(about.getByRole('button', { name: '50.2.2' })).toBeVisible();
-  await expect(about.getByRole('link', { name: 'Website' })).toHaveAttribute('href', 'https://apps.gnome.org/Nautilus/');
-  await expect(about.getByRole('link', { name: 'Support Questions' })).toHaveAttribute('href', 'https://discourse.gnome.org/tag/nautilus');
-  await expect(about.getByRole('link', { name: 'Report an Issue' })).toHaveAttribute('href', 'https://gitlab.gnome.org/GNOME/nautilus/issues');
   await expect(about.getByRole('button', { name: 'Troubleshooting' })).toBeDisabled();
 
   await about.getByRole('button', { name: 'Credits' }).click();
@@ -2144,10 +2152,17 @@ test('About Files: the values Files and its metainfo give, with Support Question
   await about.getByRole('button', { name: 'Back' }).click();
   await about.getByRole('button', { name: 'Legal' }).click();
   await expect(about).toContainText('© 1999 The Files Authors');
-  await expect(about.getByRole('link', { name: 'GNU General Public License, version 3 or later' })).toHaveAttribute('href', 'https://www.gnu.org/licenses/gpl-3.0.html');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(about).toHaveCount(0);
+
+  // The web rows open Firefox, which then covers the dialog, so they come last.
+  await openAbout();
+  expect(await opens(page, about.getByRole('button', { name: 'Website' }))).toBe('https://apps.gnome.org/Nautilus/');
+  expect(await opens(page, about.getByRole('button', { name: 'Support Questions' }))).toBe('https://discourse.gnome.org/tag/nautilus');
+  expect(await opens(page, about.getByRole('button', { name: 'Report an Issue' }))).toBe('https://gitlab.gnome.org/GNOME/nautilus/issues');
+  await about.getByRole('button', { name: 'Legal' }).dispatchEvent('click');
+  expect(await opens(page, about.getByRole('button', { name: 'GNU General Public License, version 3 or later' }))).toBe('https://www.gnu.org/licenses/gpl-3.0.html');
 });
 
 

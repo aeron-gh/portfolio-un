@@ -21,13 +21,24 @@ export type AppEntry = {
   load?: () => Promise<{ default: Component<AppProps> }>;
   /** Opens a file in this app when a new window is not always the answer (a tab in the window already open). */
   open?: (path: string) => Promise<void>;
+  /** A GTK3 app: its window gets Yaru's GTK3 decoration (square bottom corners, GTK3's shadow). */
+  gtk3?: boolean;
+  /** The launcher's desktop actions (Actions= in its .desktop file), listed in the dock menu. */
+  actions?: { id: string; label: string }[];
 };
 
 const WIDE = { w: 1100, h: 720, minW: 450, minH: 300 };
 const NORMAL = { w: 900, h: 640, minW: 360, minH: 240 };
 
 export const APPS: AppEntry[] = [
-  { id: 'firefox', name: 'Firefox', icon: 'firefox', keywords: ['web', 'browser', 'internet'], built: false, window: WIDE },
+  {
+    id: 'firefox', name: 'Firefox', icon: 'firefox', keywords: ['web', 'browser', 'internet'], built: true, gtk3: true,
+    window: { w: 1280, h: 1040, minW: 500, minH: 120 }, // Firefox's first size (browser-init.js), then fitted to the screen
+    load: () => import('./firefox/Firefox.svelte'),
+    open: (target) => import('./firefox/session.svelte').then((m) => m.open(target)),
+    // ponytail: only New Window works, a private window and the profile manager are not built
+    actions: [{ id: 'new-window', label: 'New Window' }, { id: 'new-private-window', label: 'New Private Window' }, { id: 'open-profile-manager', label: 'Open Profile Manager' }],
+  },
   {
     id: 'files', name: 'Files', icon: 'org.gnome.Nautilus', keywords: ['folder', 'manager', 'explore'], built: true,
     window: { w: 890, h: 550, minW: 360, minH: 380 },

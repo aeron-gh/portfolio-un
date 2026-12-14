@@ -19,6 +19,10 @@ describe('which app opens a file', () => {
     expect(appFor({ kind: 'dir' }, all)).toBe('files');
   });
 
+  test('web pages open in Firefox, as ubuntu-mimeapps.list says', () => {
+    for (const mime of ['text/html', 'application/xhtml+xml']) expect(appFor(file(mime), all)).toBe('firefox');
+  });
+
   test('a type nothing handles opens nothing', () => {
     expect(appFor(file('application/octet-stream'), all)).toBeNull();
     expect(appFor(file('application/octet-stream'), all)).toBeNull();

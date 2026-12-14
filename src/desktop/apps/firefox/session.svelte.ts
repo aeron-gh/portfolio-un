@@ -1,0 +1,123 @@
+// The open Firefox windows and their tabs, shared so any app can open a link in them
+import type { NetError, Page } from '../../../../worker/page';
+import { fs } from '../../fs/fs.svelte';
+import { focus, launch, wm } from '../../wm/wm.svelte';
+import newTabIcon from './icons/icon32.png?url';
+import infoIcon from './icons/info.svg?url';
+
+/** What a tab shows: one of Firefox's own pages, a site in a frame, a local file, or an error page.
+ *  title is the page's own <title>, empty for none: the tab is then named by its address (labelFor). */
+export type Kind = 'newtab' | 'blank' | 'site' | 'file' | 'blocked' | NetError;
+export type Tab = {
+  id: number; url: string; title: string; icon: string; kind: Kind; src: string; loading: boolean;
+  back: string[]; forward: string[]; zoom: number; nav: number; shown: number;
+};
+export type Browser = { tabs: Tab[]; active: number; closed: { url: string; at: number }[] };
+
+export const browsers: Record<string, Browser> = $state({});
+let seq = 0;
+
+export function attach(winId: string, url?: string): Browser {
+  if (!browsers[winId]) {
+    browsers[winId] = { tabs: [], active: 0, closed: [] };
+    addTab(browsers[winId], url);
+  }
+  return browsers[winId];
+}
+
+export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, select = true): Tab {
+  b.tabs.splice(at, 0, { id: ++seq, url: '', title: '', icon: '', kind: 'blank', src: '', loading: false, back: [], forward: [], zoom: 1, nav: 0, shown: 0 });
+  const tab = b.tabs[at];
+  if (select) b.active = tab.id;
+  void go(tab, url);
+  return tab;
+}
+
+/** tabbrowser removeTab: the tab to its right takes its place, or the one to its left. */
+export function closeTab(b: Browser, tab: Tab, closeWindow: () => void): void {
+  const at = b.tabs.indexOf(tab);
+  // SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
+  const empty = (tab.kind === 'newtab' || tab.url === 'about:blank') && !tab.back.length && !tab.forward.length;
+  if (!empty) b.closed.push({ url: tab.url, at });
+  if (b.tabs.length === 1) return closeWindow(); // the last tab takes its window with it
+  b.tabs.splice(at, 1);
+  if (b.active === tab.id) b.active = (b.tabs[at] ?? b.tabs[at - 1]).id;
+}
+
+/** Ctrl+Shift+T: the last closed tab, back where it was. */
+export function reopenTab(b: Browser): void {
+  const last = b.closed.pop();
+  if (last) addTab(b, last.url, Math.min(last.at, b.tabs.length));
+}
+
+const set = (tab: Tab, kind: Kind, title: string, icon = '', src = '') =>
+  Object.assign(tab, { kind, title, icon, src, loading: false, shown: tab.nav });
+
+/** Loads an address in a tab. fresh: a new visit, not a step back or forward. */
+export async function go(tab: Tab, url: string, push = false, fresh = true): Promise<void> {
+  if (push && tab.url) {
+    tab.back.push(tab.url);
+    tab.forward = [];
+  }
+  const nav = ++tab.nav;
+  tab.url = url;
+  if (url === 'about:newtab' || url === 'about:home') return void set(tab, 'newtab', '', newTabIcon); // the window reads just "Mozilla Firefox" here
+  if (url.startsWith('about:')) return void set(tab, 'blank', ''); // ponytail: about:blank only, other about: pages show it too
+  if (url.startsWith('file://')) return void openFile(tab, url);
+  tab.loading = true;
+  if (tab.kind === 'newtab' || tab.kind === 'blank') tab.title = '';
+  let page: Page;
+  try {
+    const res = await fetch(`/api/page?url=${encodeURIComponent(url)}`); // the Worker checks if a frame may show it
+    page = res.ok ? await res.json() : { url, error: 'connectionFailure' };
+  } catch {
+    page = { url, error: 'connectionFailure' }; // the visitor is offline
+  }
+  if (nav !== tab.nav) return; // the tab went somewhere else meanwhile
+  tab.url = page.url;
+  if ('error' in page) return void set(tab, page.error, 'Problem loading page', infoIcon);
+  if (!page.frame) {
+    if (fresh) window.open(page.url, '_blank', 'noopener'); // the real site in the visitor's own browser, on a new visit only
+    return void set(tab, 'blocked', page.title, page.icon); // Firefox's error for a site that refuses frames
+  }
+  Object.assign(tab, { kind: 'site', title: page.title, icon: page.icon, src: page.url, shown: nav });
+  // loading ends with the frame's load event
+}
+
+function openFile(tab: Tab, url: string): void {
+  const path = decodeURIComponent(new URL(url).pathname);
+  let html: string;
+  try {
+    html = fs().read(path);
+  } catch {
+    return void set(tab, 'blank', ''); // ponytail: Firefox's "File not found" page, when files can vanish
+  }
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].trim();
+  set(tab, 'file', title ?? '', '', html);
+}
+
+export function goBack(tab: Tab): void {
+  const url = tab.back.pop();
+  if (!url) return;
+  tab.forward.push(tab.url);
+  void go(tab, url, false, false);
+}
+
+export function goForward(tab: Tab): void {
+  const url = tab.forward.pop();
+  if (!url) return;
+  tab.back.push(tab.url);
+  void go(tab, url, false, false);
+}
+
+/** `firefox <url>` (and `firefox <file>`): a new tab in the last Firefox window used, or a first window. */
+export async function open(target: string): Promise<void> {
+  const url = target.startsWith('/') ? `file://${encodeURI(target)}` : target;
+  const win = wm.wins.filter((w) => browsers[w.id]).sort((a, b) => b.z - a.z)[0];
+  if (!win) {
+    await launch('firefox', { url });
+    return;
+  }
+  addTab(browsers[win.id], url);
+  focus(win.id);
+}

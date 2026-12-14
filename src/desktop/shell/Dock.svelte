@@ -197,7 +197,7 @@
       nameOf(m.app),
       m.app === 'trash' ? null : pins.includes(m.app),
       windowsOf(m.app).map((w) => ({ id: w.id, title: w.title })),
-      m.app === 'trash' && trashFull ? [{ id: 'empty-trash', label: 'Empty Trash' }] : [],
+      m.app === 'trash' ? (trashFull ? [{ id: 'empty-trash', label: 'Empty Trash' }] : []) : (appById(m.app)?.actions ?? []),
     )}
     anchor={m.anchor}
     side="right"

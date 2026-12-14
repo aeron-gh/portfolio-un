@@ -129,6 +129,17 @@ describe('dock right-click menu (ubuntu-dock)', () => {
     expect(dockMenu('Test Window', false, [{ id: 'w1', title: 'One' }]).at(-1)).toEqual({ kind: 'item', id: 'quit', label: 'Quit' });
   });
 
+  test('an app whose launcher has its own New Window lists it once, with its other actions', () => {
+    const actions = [{ id: 'new-window', label: 'New Window' }, { id: 'new-private-window', label: 'New Private Window' }];
+    expect(dockMenu('Firefox', true, [], actions)).toEqual([
+      { kind: 'separator', label: 'Firefox' },
+      { kind: 'item', id: 'new-window', label: 'New Window' },
+      { kind: 'item', id: 'new-private-window', label: 'New Private Window' },
+      { kind: 'separator' },
+      { kind: 'item', id: 'unpin', label: 'Unpin' },
+    ]);
+  });
+
   test('the Trash cannot be pinned, and offers Empty Trash only when full', () => {
     expect(dockMenu('Trash', null, [])).toEqual([
       { kind: 'separator', label: 'Trash' },

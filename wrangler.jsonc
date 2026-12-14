@@ -1,7 +1,9 @@
-// The Cloudflare Worker for mraeron.tech. It only serves the built site in dist/; there is no Worker script.
+// The Cloudflare Worker for mraeron.tech. It serves the built site in dist/.
+// Only /api/* runs worker/index.ts (Firefox's page check). Every other path is a plain file.
 // Production (master) and preview (pull request) builds both read this file.
 {
   "name": "portfolio-un",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": "./dist" }
+  "main": "worker/index.ts",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
 }

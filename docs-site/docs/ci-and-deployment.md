@@ -53,7 +53,8 @@ docs fails CI**.
 ## Deployment: Cloudflare Workers
 
 The site is a static folder (`dist/`), served by a **Cloudflare Worker** with static assets. A Worker is a small
-program that runs in Cloudflare's data centres around the world. Here it only serves files.
+program that runs in Cloudflare's data centres around the world. Here it serves files, plus one small check for
+Firefox (see [The page check](#the-page-check)).
 
 | Setting | Main site | Docs site |
 | --- | --- | --- |
@@ -70,7 +71,7 @@ Cloudflare's **Workers Builds** watches the repository. **Every change to `maste
 and deploys.**
 
 Each Worker also has a config file: `wrangler.jsonc` at the root for the site, and `docs-site/wrangler.jsonc` for the
-docs. It holds the Worker's name and the folder to serve.
+docs. It holds the Worker's name and the folder to serve. The site's file also names the Worker script.
 
 ### Preview builds are off
 
@@ -88,11 +89,28 @@ missing.
 To turn previews back on, Cloudflare first has to offer a way to set `BUN_VERSION` for preview builds. The preview
 command (`npx wrangler preview`) takes the Worker's name and folder from `wrangler.jsonc`, which is already in place.
 
-`--assets=./dist` means "serve this folder". There is no Worker script of our own. The `compatibility-date` pins how
+`--assets=./dist` means "serve this folder". It replaces only the folder in `wrangler.jsonc`, the rest of that
+file still applies (wrangler's `validateAssetsOptions`). The `compatibility-date` pins how
 Cloudflare's runtime behaves, so a later Cloudflare change can't alter the site by surprise.
 
 The production build has no `GITHUB_DATA`, so it fetches **live** GitHub data. If GitHub fails, it falls back to the
 snapshot. See [GitHub data](./homepage/github-data.md).
+
+### The page check
+
+The desktop's Firefox shows other websites in a frame. Many sites forbid that with an `X-Frame-Options` or
+`Content-Security-Policy: frame-ancestors` header, and a page can't read another site's headers. So Firefox asks the
+Worker first: `GET /api/page?url=…`.
+
+| File | What it does |
+| --- | --- |
+| `worker/index.ts` | The Worker. `run_worker_first: ["/api/*"]` in `wrangler.jsonc` sends only `/api/*` here; every other path is served as a file without running any code |
+| `worker/page.ts` | Asks Cloudflare's DNS whether the name exists, fetches the page with the visitor's user agent, and answers `{ url, frame, title, icon }` or `{ url, error }` |
+| `worker/frame.ts` | The browser's own rules: the HTML standard for `X-Frame-Options`, CSP Level 3 for `frame-ancestors` |
+
+The answer is cached at Cloudflare for an hour. Requests from other websites get `403`: browsers send
+`Sec-Fetch-Site: same-origin` only for our own pages. `scripts/serve-dist.ts` answers the same path, so a local build
+behaves like production. The browser tests stub it, so they never reach the internet.
 
 ### How a change reaches the site
 

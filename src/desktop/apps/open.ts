@@ -15,6 +15,7 @@ export function appFor(
   const mime = node.mime ?? '';
   let app: AppId | null = null;
   if (node.kind === 'dir') app = 'files';
+  else if (mime === 'text/html' || mime === 'application/xhtml+xml') app = 'firefox'; // gnome-session's ubuntu-mimeapps.list
   else if (isTextMime(mime)) app = 'text-editor';
   else if (mime.startsWith('image/')) app = 'image-viewer';
   else if (mime === 'application/pdf') app = 'document-viewer';

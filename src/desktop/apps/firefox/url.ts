@@ -1,0 +1,54 @@
+// Firefox 162's address bar rules
+
+/** search-config-v2.json: Google with Ubuntu's partner code (distribution canonical-002). */
+export const searchUrl = (terms: string) =>
+  `https://www.google.com/search?client=ubuntu-sn&channel=fs&q=${encodeURIComponent(terms).replace(/%20/g, '+')}`;
+
+const TYPOS: Record<string, string> = {
+  ocm: 'com', con: 'com', cmo: 'com', xom: 'com', vom: 'com', cpm: 'com', "com'": 'com',
+  ent: 'net', ner: 'net', nte: 'net', met: 'net', rog: 'org', ogr: 'org', prg: 'org', orh: 'org',
+};
+const LOCAL = /(^|\.)(localhost|test|example|invalid|internal|local)$/i; // greprefs.js: hosts that never search
+const IP = /^(\d{1,3}(\.\d{1,3}){3}|\[[\da-f:.]+\])$/i;
+
+/** URIFixup.sys.mjs: the address to load for what was typed, or null for nothing. canonize: Ctrl+Enter. */
+export function fixup(typed: string, canonize = false): string | null {
+  const text = typed.replace(/[\r\n]/g, '').trim();
+  if (!text) return null;
+  if (text.startsWith('?')) return searchUrl(text.slice(1).trim());
+  if (/^(https?|file|about):/i.test(text)) return parse(text) ?? searchUrl(text);
+  if (/\s/.test(text)) return searchUrl(text);
+  if (canonize && /^[\w-]+$/.test(text)) return `https://www.${text}.com/`;
+  const [host, port] = text.split(/[/?#]/)[0].split(/:(?=\d+$)/);
+  const path = text.slice(text.split(/[/?#]/)[0].length);
+  if (/[:"*]/.test(host)) return searchUrl(text); // an unknown scheme, or a character no host has
+  const tld = host.split('.').at(-1)!;
+  const fixed = TYPOS[tld.toLowerCase()];
+  const named = (host.includes('.') && /^[a-z]{2,63}$/i.test(fixed ?? tld)) || /^www\./i.test(host); // ponytail: any letters count as a suffix, the public suffix list if a typo matters
+  if (!IP.test(host) && !LOCAL.test(host) && !named && !port && !path) return searchUrl(text);
+  const name = fixed ? host.slice(0, -tld.length) + fixed : host === '0.0.0.0' ? '127.0.0.1' : host;
+  // HTTPS-First tries https for a typed name. Local names and addresses stay on http, as it exempts them.
+  const scheme = IP.test(name) || LOCAL.test(name) ? 'http' : 'https';
+  return parse(`${scheme}://${name}${port ? `:${port}` : ''}${path}`) ?? searchUrl(text);
+}
+
+function parse(text: string): string | null {
+  try {
+    return text.toLowerCase().startsWith('about:') ? text.toLowerCase() : new URL(text).href;
+  } catch {
+    return null;
+  }
+}
+
+const BLANK = new Set(['about:newtab', 'about:home', 'about:blank']);
+
+/** BrowserUIUtils trimHttps (on through scotchBonnet), and trimURLs' lone slash after a host. */
+export function display(url: string): string {
+  if (BLANK.has(url)) return '';
+  return url.replace(/^(https?:\/\/[^/?#]+)\/$/, '$1').replace(/^https:\/\//, '');
+}
+
+/** tabbrowser: a page with no title is named by its address, less the scheme and www. */
+export function labelFor(url: string): string {
+  return BLANK.has(url) ? 'New Tab' : url.replace(/^[^:]+:\/\/(www\.)?/, '');
+}

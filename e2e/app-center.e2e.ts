@@ -1,4 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+// The address a web row opens, read from the page check that Firefox then asks for
+async function opens(page: Page, row: Locator): Promise<string | null> {
+  await page.route('**/api/page?*', (r) => r.fulfill({ json: { url: '', error: 'dnsNotFound' } })); // no test goes online
+  const asked = page.waitForRequest('**/api/page?*');
+  await row.dispatchEvent('click'); // clicks even once Firefox covers the dialog
+  return new URL((await asked).url()).searchParams.get('url');
+}
 
 async function openAppCenter(page: Page) {
   await page.route('https://github.com/**', (r) => r.abort()); // avatars: the tests never touch the network
@@ -97,6 +105,6 @@ test('About: the name, the community link and the copyright', async ({ page }) =
   const win = await openAppCenter(page);
   await win.getByRole('button', { name: 'About' }).click();
   await expect(win.getByRole('heading', { name: 'App Center' })).toBeVisible();
-  await expect(win.getByRole('link', { name: 'Find us on GitHub' })).toHaveAttribute('href', 'https://github.com/ubuntu/app-center');
   await expect(win.getByText(/Canonical Ltd\./)).toBeVisible();
+  expect(await opens(page, win.getByRole('button', { name: 'Find us on GitHub' }))).toBe('https://github.com/ubuntu/app-center');
 });

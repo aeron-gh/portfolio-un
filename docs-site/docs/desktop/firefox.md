@@ -1,0 +1,65 @@
+---
+sidebar_position: 20
+title: Firefox
+---
+
+# Firefox
+
+A copy of **Firefox 162.0**, the snap Ubuntu 26.04 installs (`firefox 162.0-1`, revision 9313), with Firefox's new
+"Nova" look. Firefox draws its own tab strip, but on Ubuntu it takes its colours from the system theme, so the window
+uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours and text were read from the snap's
+`omni.ja` and measured on the real snap.
+
+| File | Job |
+| --- | --- |
+| `Firefox.svelte` | The window: tab strip, toolbar, keys, the tab menu, the page area |
+| `session.svelte.ts` | Tabs and their history: what each address shows, back and forward |
+| `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, the results list |
+| `AppMenu.svelte` | The ☰ menu and its Help and Report view |
+| `NewTab.svelte` | The New Tab page and its shortcuts |
+| `NetError.svelte` | The error pages: site not found, unable to connect, timed out, can't open in a frame |
+| `AboutFirefox.svelte` | The About Mozilla Firefox window |
+| `url.ts` | Turns typed text into an address or a Google search, and an address into the text the bar shows |
+| `links.ts` | The New Tab shortcuts |
+
+## How a page is shown
+
+A page loads inside the window in a frame. Before that, the [page check](../ci-and-deployment.md#the-page-check) in
+the Worker asks whether the name exists and whether the site lets other sites frame it.
+
+| The check says | Firefox shows |
+| --- | --- |
+| The site may be framed (Wikipedia, example.com, this site) | The page, with its own title and icon on the tab |
+| The site refuses frames (`X-Frame-Options` or `frame-ancestors`: GitHub, LinkedIn, Google…) | "Firefox Can't Open This Page", and the site opens in a new tab of the visitor's own browser |
+| The name does not exist | "This site can't be reached" |
+| No answer within 10 seconds | "The connection has timed out" |
+| Any other failure, or the visitor is offline | "Unable to connect" |
+
+`file://` addresses read the same [file system](./file-system.md) the other apps use, so an HTML file opens from Files.
+`about:newtab` and `about:home` show New Tab. Every other `about:` address shows a blank page.
+
+## What works, and what does nothing yet
+
+| Works | Does nothing yet |
+| --- | --- |
+| Tabs: open, close, reopen, switch, the tab menu, Close Duplicate Tabs | History, Bookmarks, Tab groups, Downloads, Passwords, Extensions and Themes |
+| Back, forward, reload, stop | Print…, Save Page As…, Find in Page…, Settings, More Tools |
+| The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
+| Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
+| New Window, Quit, About, Get Help, Share Ideas and Feedback | The New Tab "…" menus, Add Shortcut and the pencil |
+
+## Behaviour worth knowing
+
+- **The window opens at Firefox's own first size.** Firefox asks for 1280 × 1040 and shrinks to fit the screen. On a
+  screen smaller than that in both directions it opens maximized instead.
+- **New Tab puts the keyboard in the address bar**, as `gURLBar.select()` does in `browser-init.js`. A page that
+  loads takes the keyboard back.
+- **The window title is the page title.** It reads "Example Domain — Mozilla Firefox", or just "Mozilla Firefox" on New
+  Tab.
+- **The shortcuts are pinned.** GitHub, LinkedIn, X, this site, the docs and the résumé. Each letter tile takes the
+  colour Firefox gives that title: Firefox adds up the title's character codes and picks one of seven colours.
+- **Ctrl+Shift+T skips empty tabs.** A tab that only ever showed New Tab or a blank page is not kept when it closes.
+  This is `#shouldSaveTabState` in Firefox's `SessionStore.sys.mjs`.
+- **Escape closes the About window**, as `aboutDialog.js` does.
+- **Text keeps exact widths.** Chromium on Linux rounds each letter's width to a whole pixel, and Firefox does not.
+  `text-rendering: geometricPrecision` on the window stops the rounding, so lines break where Firefox breaks them.

@@ -6,9 +6,10 @@ title: Roadmap
 # Roadmap
 
 The shell is done: boot, login, lock, top bar, Quick Settings, dock, windows, Overview, search, notifications,
-desktop icons. **[Text Editor](./desktop/text-editor.md)** and **[Files](./desktop/files.md)** are built, on the
-shared [libadwaita kit](./desktop/apps.md). The next work is the last part of Files, the dialog for names that clash,
-then the other apps.
+desktop icons. Seven apps are built: **[Text Editor](./desktop/text-editor.md)**, **[Files](./desktop/files.md)**,
+**[Image Viewer](./desktop/image-viewer.md)**, **[Document Viewer](./desktop/document-viewer.md)**,
+**[Terminal](./desktop/terminal.md)**, **[App Center](./desktop/app-center.md)** and **[Firefox](./desktop/firefox.md)**.
+The next work is Settings, then Music, Help, About and the screenshot tool.
 
 ## Next: the apps
 
@@ -20,7 +21,7 @@ is a small change in one file.
 | --- | --- | --- |
 | 1 | **Text Editor** (done), **Files** (done but the name clash dialog), **Image Viewer** (done: browse, zoom, rotate, Properties, see [Image Viewer](./desktop/image-viewer.md)), **Document Viewer** (done: pages, thumbnails, zoom, Night Mode) | All four work on the [file system](./desktop/file-system.md). Files came in parts: browse and manage; search, Recent, Starred, bookmarks, tabs, typing a path and dragging; then Properties, the file chooser (which turns on Text Editor's Open and Save As…), Move to… and Copy to…. The name clash dialog is the last part |
 | 2 | **Terminal** (done: tabs, pipes, redirections, Tab completion, see [Terminal](./desktop/terminal.md)) | Looks like Ptyxis, the terminal Ubuntu 26.04 ships, and runs `bash`-like commands on the same file system |
-| 3 | **Firefox** | A browser window that looks like Firefox |
+| 3 | **Firefox** (done: tabs, the address bar, New Tab, error pages, see [Firefox](./desktop/firefox.md)) | Looks like the Firefox 162 snap. Sites that refuse frames open in the visitor's own browser |
 | 4 | **Settings**, **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store that already exists. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
 
 When an app is built, the greyed-out desktop menu items that need it (Show in Files, Open in Terminal, Properties,
@@ -49,3 +50,15 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Desktop icons: rubber-band selection | Not built | Drag on empty desktop to draw a box and select the icons inside |
 | Desktop icons: Keep Stacked by type | Greyed out | Groups files of one type into a stack |
 | Drag and drop with the desktop | Between Files windows only | Desktop icons take drops from Files, and the desktop's icons can be dragged into it |
+| Firefox: links inside a page | The page follows the link, but the address bar, title and Back do not | They follow every page the tab shows. A cross-origin frame cannot report where it went |
+| Firefox: PDF addresses | The visitor's browser shows the PDF with its own viewer | Firefox's pdf.js viewer, the one Document Viewer already uses |
+| Firefox: other `about:` pages and missing files | A blank page | Each `about:` page, and the "File not found" page |
+| Firefox: the menus' other views | History, Bookmarks, More Tools and the rest close the menu | Each slides in its own view |
+| Firefox: find bar, fullscreen, private window, profile manager | Not built | Ctrl+F, F11, Ctrl+Shift+P and the dock's Open Profile Manager |
+| Firefox: results while typing | One row: "Search with Google" or "Visit" | Google's suggestions, history and bookmarks, and the "Press tab to select" engines |
+| Firefox: tabs | No dragging, no preview card on hover | Tabs drag to reorder or into a new window, and hovering shows a card |
+| Firefox: the page's right-click menu | Nothing on New Tab and error pages. Inside a site, the visitor's browser shows its own menu | Firefox's page menu |
+| Firefox: the domain in the address bar | The last two parts of the name are picked out | The public suffix list, so `bbc.co.uk` is picked out whole |
+| Firefox: VPN button and New Tab "…" menus | Not shown, or do nothing | The VPN button, the shortcut menus and the Add Shortcut dialog |
+| Firefox: the About window's title bar | Drawn from GTK3's Yaru CSS, not checked against a screenshot | The real window, on a screen with a window manager |
+| Text widths in the other apps | Chromium on Linux rounds each letter to a whole pixel | GTK4 and GNOME Shell keep fractional widths. Only Firefox's window turns the rounding off so far |

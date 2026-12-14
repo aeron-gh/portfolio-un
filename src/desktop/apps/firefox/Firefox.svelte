@@ -1,0 +1,358 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
+<script lang="ts" module>
+  let aboutWin: string | null = null; // utilityOverlay.js: only one About window at a time
+</script>
+
+<script lang="ts">
+  // Firefox 162 as the Ubuntu snap ships it
+  import { onDestroy, onMount } from 'svelte';
+  import { icon } from '../../icons';
+  import { keepFocus } from '../adw/keep-focus';
+  import { currentStyle } from '../../system/settings.svelte';
+  import { useWindow } from '../../wm/window-context';
+  import { close, fitToContent, focus, launch, minimize, toggleMaximize, wm } from '../../wm/wm.svelte';
+  import type { AppProps } from '../registry';
+  import AboutFirefox from './AboutFirefox.svelte';
+  import AppMenu from './AppMenu.svelte';
+  import Menu, { type MenuItem } from './Menu.svelte';
+  import NetError from './NetError.svelte';
+  import NewTab from './NewTab.svelte';
+  import UrlBar from './UrlBar.svelte';
+  import { addTab, attach, browsers, closeTab, go, goBack, goForward, reopenTab, type Tab } from './session.svelte';
+  import { labelFor } from './url';
+
+  const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const ic = (name: string) => `url(${icons[`./icons/${name}.svg`]})`;
+  const gtk = (name: string) => `url(${icon(name)})`;
+
+  let { winId, args }: AppProps = $props();
+  const w = useWindow();
+  const b = attach(winId, (args as { url?: string } | undefined)?.url);
+  const tab = $derived(b.tabs.find((t) => t.id === b.active) ?? b.tabs[0]);
+  const dark = $derived(currentStyle() === 'dark');
+  const maximized = $derived(w.win.state === 'maximized');
+  let urlbar = $state<UrlBar>();
+  let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
+  let appMenu = $state(false);
+  let root = $state<HTMLElement>();
+
+  // The page title and the brand, or the brand alone (browser.ftl, browser-window-title)
+  $effect(() => {
+    w.win.title = tab?.title ? `${tab.title} — Mozilla Firefox` : 'Mozilla Firefox';
+  });
+
+  onMount(() => {
+    // browser-init.js: 90% of the screen, at most 1280 × 1040, maximised when both are less.
+    const a = wm.area;
+    const width = Math.min(a.w * 0.9, 1280);
+    const height = Math.min(a.h * 0.9, 1040);
+    if (width < 1280 && height < 1040) toggleMaximize(winId);
+    else fitToContent(winId, height, width);
+  });
+  onDestroy(() => delete browsers[winId]);
+
+  const closeIt = (t: Tab) => closeTab(b, t, () => close(winId));
+  const quit = () => Object.keys(browsers).forEach((id) => close(id));
+  function navigate(url: string, newTab = false): void {
+    if (newTab && tab.kind !== 'newtab') addTab(b, url);
+    else void go(tab, url, true);
+    root?.focus({ preventScroll: true }); // browser-init.js: a page that loads takes the keyboard from the address bar
+  }
+
+  // browser-init.js gURLBar.select(): a blank page leaves the keyboard in the address bar, ready to type.
+  $effect(() => {
+    if (tab.kind === 'newtab') void urlbar?.focusField();
+  });
+  const reload = (t: Tab) => void go(t, t.url);
+  function stop(t: Tab): void {
+    t.nav++; // a check still on its way is dropped
+    t.loading = false;
+  }
+
+  // browser.zoom levels (toolkit.zoomManager.zoomValues).
+  const ZOOMS = [0.3, 0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.2, 1.33, 1.5, 1.7, 2, 2.4, 3, 4, 5];
+  function zoomBy(step: -1 | 0 | 1): void {
+    const at = ZOOMS.findIndex((z) => z >= tab.zoom - 0.001);
+    tab.zoom = step === 0 ? 1 : ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, at + step))];
+  }
+
+  function cycle(step: number): void {
+    const at = b.tabs.indexOf(tab);
+    b.active = b.tabs[(at + step + b.tabs.length) % b.tabs.length].id;
+  }
+
+  function openAbout(): void {
+    if (aboutWin && wm.wins.some((x) => x.id === aboutWin)) return focus(aboutWin);
+    void launch('firefox', undefined, { view: AboutFirefox, size: { w: 730, h: 408, minW: 730, minH: 408 }, title: 'About Mozilla Firefox' }).then((id) => (aboutWin = id));
+  }
+
+  // browser.xhtml #mainKeyset. The visitor's own browser keeps a few (Ctrl+T, Ctrl+W, Ctrl+N) for itself.
+  function onkeydown(e: KeyboardEvent): void {
+    const k = e.key.toLowerCase();
+    const ctrl = e.ctrlKey && !e.altKey;
+    const t = tab;
+    const action =
+      ctrl && !e.shiftKey && k === 't' ? () => addTab(b)
+      : ctrl && !e.shiftKey && (k === 'w' || e.key === 'F4') ? () => closeIt(t)
+      : ctrl && e.shiftKey && k === 't' ? () => reopenTab(b)
+      : ctrl && !e.shiftKey && k === 'n' ? () => void launch('firefox')
+      : ctrl && e.shiftKey && k === 'w' ? () => close(winId)
+      : ctrl && !e.shiftKey && k === 'q' ? quit
+      : ctrl && (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') ? () => cycle(e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1)
+      : e.altKey && !e.ctrlKey && /^[1-9]$/.test(e.key) ? () => (b.active = (e.key === '9' ? b.tabs.at(-1) : b.tabs[+e.key - 1] ?? t)!.id)
+      : (e.altKey && e.key === 'ArrowLeft') || (ctrl && e.key === '[') ? () => goBack(t)
+      : (e.altKey && e.key === 'ArrowRight') || (ctrl && e.key === ']') ? () => goForward(t)
+      : e.key === 'F5' || (ctrl && k === 'r') ? () => reload(t)
+      : e.key === 'Escape' && t.loading ? () => stop(t)
+      : (ctrl && (k === 'l' || k === 'k' || k === 'j')) || (e.altKey && k === 'd') || e.key === 'F6' ? () => urlbar?.focusField()
+      : ctrl && (e.key === '=' || e.key === '+') ? () => zoomBy(1)
+      : ctrl && (e.key === '-' || e.key === '_') ? () => zoomBy(-1)
+      : ctrl && e.key === '0' ? () => zoomBy(0)
+      : null;
+    if (!action) return;
+    e.preventDefault();
+    e.stopPropagation();
+    action();
+  }
+
+  function at(e: MouseEvent): { x: number; y: number } {
+    const r = root!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  // #tabContextMenu for one tab in one window (tabContextMenu.ftl, tabbrowser.ftl, genai.ftl).
+  function tabMenu(e: MouseEvent, t: Tab): void {
+    e.preventDefault();
+    const i = b.tabs.indexOf(t);
+    const dupes = b.tabs.some((o) => o !== t && o.url === t.url);
+    menu = {
+      ...at(e),
+      items: [
+        { label: 'New Tab to Right', key: 'w', run: () => addTab(b, 'about:newtab', i + 1) },
+        { label: 'Add Tab to New Group', key: 'G' },
+        { label: 'Add Split View', key: 't' },
+        'sep',
+        { label: 'Reload Tab', key: 'R', run: () => reload(t) },
+        { label: 'Mute Tab', key: 'M' },
+        { label: 'Pin Tab', key: 'P' },
+        { label: 'Unload Tab', key: 'U' },
+        { label: 'Duplicate Tab', key: 'D', run: () => addTab(b, t.url, i + 1) },
+        'sep',
+        { label: 'Ask an AI Chatbot', key: 'z', sub: true },
+        'sep',
+        { label: 'Bookmark Tab…', key: 'B' },
+        { label: 'Move Tab', key: 'v', sub: true, disabled: b.tabs.length === 1 },
+        { label: 'Open in New Container Tab', key: 'e', sub: true },
+        { label: 'Select All Tabs', key: 'S', disabled: b.tabs.length === 1 },
+        'sep',
+        { label: 'Close Tab', key: 'C', run: () => closeIt(t) },
+        { label: 'Close Duplicate Tabs', key: 'x', disabled: !dupes, run: () => b.tabs.filter((o) => o !== t && o.url === t.url).forEach(closeIt) },
+        { label: 'Close Multiple Tabs', key: 'M', sub: true, disabled: b.tabs.length === 1 },
+        { label: 'Reopen Closed Tab', key: 'o', disabled: !b.closed.length, run: () => reopenTab(b) },
+      ],
+    };
+  }
+
+  const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} onmousedown={keepFocus} oncontextmenu={(e) => e.preventDefault()}>
+  <div class="toolbox">
+    <div class="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
+      <div class="spacer"></div>
+      <div class="tabs" role="tablist">
+        {#each b.tabs as t (t.id)}
+          {@const selected = t.id === b.active}
+          <div
+            class="tab" class:selected role="tab" tabindex={selected ? 0 : -1} aria-selected={selected}
+            onmousedown={(e) => e.button === 0 && (b.active = t.id)}
+            onauxclick={(e) => e.button === 1 && closeIt(t)}
+            oncontextmenu={(e) => tabMenu(e, t)}
+          >
+            <span class="tab-bg"></span>
+            <span class="tab-content">
+              {#if t.loading}<span class="throbber" style:--i={ic('loading')}></span>
+              {:else if t.icon}<img class="favicon" src={t.icon} alt="" onerror={() => (t.icon = '')} />{/if}
+              <span class="label">{t.title || labelFor(t.url)}</span>
+              <button class="close" title="Close tab" aria-label="Close tab" style:--i={ic('close-12')} onmousedown={(e) => e.stopPropagation()} onclick={() => closeIt(t)}></button>
+            </span>
+          </div>
+        {/each}
+        <button class="tb" title="Open a new tab (Ctrl+T)" aria-label="New Tab" onclick={() => addTab(b)}><span class="box" style:--i={ic('plus')}></span></button>
+      </div>
+      <button class="tb" title="Search and manage tabs" aria-label="Search and manage tabs"><span class="box" style:--i={ic('search-tabs')}></span></button>
+      <div class="wbuttons">
+        <button class="wb" title="Minimize" aria-label="Minimize" onclick={() => minimize(winId)}><span style:--i={gtk('window-minimize-symbolic')}></span></button>
+        <button class="wb" title={maximized ? 'Restore Down' : 'Maximize'} aria-label={maximized ? 'Restore Down' : 'Maximize'} onclick={() => toggleMaximize(winId)}>
+          <span style:--i={gtk(maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic')}></span>
+        </button>
+        <button class="wb" title="Close" aria-label="Close" onclick={() => close(winId)}><span style:--i={gtk('window-close-symbolic')}></span></button>
+      </div>
+    </div>
+
+    <div class="navbar">
+      <button class="tb first" title="Show sidebar (Alt+Ctrl+Z)" aria-label="Sidebar"><span class="box" style:--i={ic('sidebar-collapsed')}></span></button>
+      <button class="tb" title={'Go back one page (Alt+Left Arrow)\nRight-click or pull down to show history'} aria-label="Back" disabled={!tab.back.length} onclick={() => goBack(tab)}>
+        <span class="box" style:--i={ic('back')}></span>
+      </button>
+      <button class="tb" title={'Go forward one page (Alt+Right Arrow)\nRight-click or pull down to show history'} aria-label="Forward" disabled={!tab.forward.length} onclick={() => goForward(tab)}>
+        <span class="box" style:--i={ic('forward')}></span>
+      </button>
+      {#if tab.loading}
+        <button class="tb" title="Stop loading this page (Esc)" aria-label="Stop" onclick={() => stop(tab)}><span class="box" style:--i={ic('close')}></span></button>
+      {:else}
+        <button class="tb" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
+      {/if}
+      <div class="spring"></div>
+      <UrlBar bind:this={urlbar} {tab} onnavigate={navigate} />
+      <div class="spring"></div>
+      <button class="tb" title="Account" aria-label="Account"><span class="box" style:--i={ic('avatar-empty')}></span></button>
+      <button class="tb" title="Extensions" aria-label="Extensions"><span class="box" style:--i={ic('extension')}></span></button>
+      <button class="tb last" class:open={appMenu} title="Open application menu" aria-label="Open application menu" onclick={() => (appMenu = !appMenu)}>
+        <span class="box" style:--i={ic('menu')}></span>
+      </button>
+    </div>
+
+    {#if tab.kind === 'newtab'}
+      <!-- browser.toolbars.bookmarks.visibility "newtab": the empty bookmarks toolbar, on New Tab only -->
+      <div class="bookmarks">
+        <span class="empty">For quick access, place your bookmarks here on the bookmarks toolbar. <button class="link">Manage bookmarks…</button></span>
+      </div>
+    {/if}
+  </div>
+
+  <div class="browser">
+    {#each b.tabs as t (t.id)}
+      <div class="panel" class:shown={t.id === b.active}>
+        {#if t.kind === 'newtab'}
+          <NewTab onopen={(url) => go(t, url, true)} onsearch={() => urlbar?.focusField()} />
+        {:else if t.kind === 'site'}
+          {#key t.shown}
+            <iframe
+              title={t.title}
+              src={t.src}
+              style:--z={t.zoom}
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+              referrerpolicy="no-referrer"
+              allow="fullscreen; clipboard-write"
+              onload={() => (t.loading = false)}
+            ></iframe>
+          {/key}
+        {:else if t.kind === 'file'}
+          {#key t.shown}<iframe title={t.title} srcdoc={t.src} sandbox="allow-scripts" style:--z={t.zoom}></iframe>{/key}
+        {:else if t.kind === 'blank'}
+          <div class="blank"></div>
+        {:else}
+          <NetError kind={t.kind} url={t.url} onretry={() => reload(t)} />
+        {/if}
+      </div>
+    {/each}
+  </div>
+
+  {#if appMenu}
+    <AppMenu
+      zoom={tab.zoom}
+      web={/^https?:/.test(tab.url)}
+      onclose={() => (appMenu = false)}
+      act={{ newTab: () => addTab(b), newWindow: () => void launch('firefox'), quit, about: openAbout, openPage: (url) => addTab(b, url), zoom: zoomBy }}
+    />
+  {/if}
+  {#if menu}<Menu {...menu} onclose={() => (menu = null)} />{/if}
+</div>
+
+<style>
+  /* Yaru's GTK colours, as Firefox's native theme reads them (browser.theme.native-theme, on by default) */
+  .ff :global(:is(button, input)) { text-rendering: inherit; } /* the browser's own form styles reset it */
+  .ff {
+    outline: none;
+    text-rendering: geometricPrecision; /* Chromium on Linux rounds glyph widths, and Firefox does not */
+    --toolbox-bg: #ebebeb; --toolbox-bg-inactive: #fafafa; --toolbox-text: #3d3d3d;
+    --toolbar-bg: #fbfbfb; --toolbar-text: #3d3d3d;
+    --field-bg: rgb(0 0 0 / .05); --field-focus-bg: #fff; --field-focus-text: #000;
+    --accent: #e95420; --link: #c34113; --menu: #fafafa; --menu-text: #3d3d3d; --menu-hover: #ddd;
+    --separator: color-mix(in srgb, var(--toolbar-text) 10%, transparent); --urlbar-min: 275px;
+    position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; container-type: inline-size;
+    background: var(--toolbox-bg); color: var(--toolbox-text); font: 14.6667px var(--font); color-scheme: light;
+    transition: background-color .2s ease;
+  }
+  .ff.dark {
+    --toolbox-bg: #222; --toolbox-bg-inactive: #2c2c2c; --toolbox-text: #f7f7f7;
+    --toolbar-bg: #4c4c4c; --toolbar-text: #f7f7f7;
+    --field-bg: oklch(0 0 0 / 30%); --field-focus-bg: #272727; --field-focus-text: #fff;
+    --link: #f29b7d; --menu: #272727; --menu-text: #f7f7f7; --menu-hover: #454545;
+    --separator: color-mix(in srgb, var(--toolbar-text) 6%, transparent);
+    color-scheme: dark;
+  }
+  :global(.window.backdrop) .ff { background: var(--toolbox-bg-inactive); }
+  :global(.window.backdrop) .strip { opacity: .6; } /* browser-shared.css: the title bar fades when the window is inactive */
+  @container (width <= 770px) { .navbar { --urlbar-min: 205px; } }
+  @container (width <= 550px) { .navbar { --urlbar-min: 140px; } }
+
+  button { font: inherit; color: inherit; }
+  .toolbox { flex: none; border-bottom: 1px solid var(--separator); }
+
+  /* #TabsToolbar: 44px, a 40px spacer, then the tabs (tabs.css, tab.tokens.css). */
+  .strip { display: flex; height: 44px; transition: opacity .2s ease; }
+  .spacer { flex: none; width: 40px; }
+  .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the spring after the + is this space */
+  .tab { position: relative; flex: 0 1 225px; min-width: 76px; padding: 0 2px; container-type: inline-size; }
+  .tab-bg { position: absolute; inset: 6px 2px; border-radius: 24px; transition: background-color .1s; }
+  .tab:hover:not(.selected) .tab-bg { background: color-mix(in srgb, currentColor 17%, transparent); }
+  .selected .tab-bg { background: var(--toolbar-bg); box-shadow: 0 0 1px rgb(0 0 0 / .15), 0 1px 2px rgb(0 0 0 / .2); }
+  .selected { color: var(--toolbar-text); }
+  .tab-content { position: relative; display: flex; align-items: center; height: 100%; padding: 0 8px; }
+  .favicon, .throbber { flex: none; width: 16px; height: 16px; margin-right: 5.5px; }
+  .throbber { background: currentColor; opacity: .7; mask: var(--i) 0 0 / 480px 16px no-repeat; animation: throb 1.05s steps(30) infinite; }
+  @keyframes throb { to { mask-position: -480px 0; } }
+  .label {
+    flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; line-height: 1.7;
+    mask-image: linear-gradient(to left, transparent, #000 2em);
+  }
+  .close {
+    flex: none; width: 20px; height: 20px; margin-right: -4px; padding: 4px; border: 0; border-radius: 21px;
+    background: none; position: relative;
+  }
+  .close::after { content: ''; position: absolute; inset: 4px; background: currentColor; mask: var(--i) center / 12px no-repeat; }
+  .close:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
+  .close:active { background: color-mix(in srgb, currentColor 30%, transparent); }
+  @container (width <= 140px) { .tab:not(.selected) .close { display: none; } }
+
+  /* .titlebar-button: libadwaita's 24px round buttons, 6.5px apart, 10px more after the last (browser.css). */
+  .wbuttons { display: flex; }
+  .wb { display: flex; align-items: center; padding: 0 6.5px; border: 0; background: none; }
+  .wb:last-child { padding-right: 10px; }
+  .wb span { position: relative; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); transition: background-color .2s ease; }
+  .wb span::after { content: ''; position: absolute; inset: 0; background: currentColor; mask: var(--i) center / 16px no-repeat; }
+  .wb:hover span { background: color-mix(in srgb, currentColor 15%, transparent); }
+  .wb:hover:active span { background: color-mix(in srgb, currentColor 30%, transparent); }
+
+  /* .toolbarbutton-1: a 32px round icon box in 2px of padding. */
+  .tb { flex: none; display: flex; align-items: center; padding: 0 2px; border: 0; background: none; }
+  .tb.first { padding-left: 4px; }
+  .tb.last { padding-right: 4px; }
+  .tb .box { position: relative; width: 32px; height: 32px; border-radius: 24px; }
+  .tb .box::after { content: ''; position: absolute; inset: 8px; background: currentColor; mask: var(--i) center / 16px no-repeat; }
+  .tb:hover:not(:disabled) .box { background: color-mix(in srgb, currentColor 17%, transparent); }
+  .tb:hover:active:not(:disabled) .box, .tb.open .box { background: color-mix(in srgb, currentColor 30%, transparent); }
+  .tb:disabled { opacity: .4; }
+
+  .navbar { position: relative; display: flex; align-items: center; height: 40px; background: var(--toolbar-bg); color: var(--toolbar-text); }
+  .spring { flex: 80 80 0; min-width: 1px; max-width: 112px; }
+
+  /* #PersonalToolbar with nothing in it (browser.ftl personal-toolbar-empty-description). */
+  .bookmarks { display: flex; align-items: center; height: 29.6667px; padding: 0 7.3333px; background: var(--toolbar-bg); color: var(--toolbar-text); }
+  .empty { margin: 0 1.8333px; padding: 4px 3.6667px; line-height: 18px; white-space: nowrap; overflow: hidden; }
+  .link { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
+
+  .browser { position: relative; flex: 1; min-height: 0; }
+  .panel { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+  .panel.shown { visibility: visible; }
+  iframe {
+    width: calc(100% / var(--z)); height: calc(100% / var(--z)); border: 0; display: block; background: #fff;
+    transform: scale(var(--z)); transform-origin: 0 0; color-scheme: normal;
+  }
+  .blank { position: absolute; inset: 0; background: light-dark(#fff, #1c1b22); }
+</style>
