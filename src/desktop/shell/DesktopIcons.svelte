@@ -3,7 +3,7 @@
   import type GtkMenuView from './GtkMenu.svelte';
   import type RenamePopoverView from './RenamePopover.svelte';
   import { loadDesktopMenu, loadDialog, loadGtkMenu, loadRenamePopover } from './surfaces';
-  import { CELL, cellAt, cellToXY, gridSize, layout, nearestFree, neighbor, type Cell } from './desktop-grid';
+  import { SPACING, cellAt, cellToXY, gridSize, layout, nearestFree, neighbor, type Cell } from './desktop-grid';
   import { arrangeOrder, loadArrange, saveArrange, type Arrange, type SortOrder } from './desktop-arrange';
   import type { GtkItem } from './desktop-menu';
   import { openPath } from '../apps/opener';
@@ -15,6 +15,9 @@
   import { safeStorage } from '../system/settings';
   import { icon } from '../icons';
   import { DOCK_W as LEFT, TOP_BAR as TOP } from './layout';
+  // Yaru's 256px folders are Scalable down to 64, so GTK draws a 64px icon from the 256 art.
+  const art = import.meta.glob('../apps/files/icons/256/*.png', { base: '../apps/files/icons/256', eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const art64 = (name: string) => art[`./${name}.png`] ?? icon(name);
 
   const KEY = 'ubuntu.desktop-icons.v1';
   const DESKTOP = `${HOME}/Desktop`;
@@ -238,7 +241,7 @@
   function up() {
     if (!drag) return;
     if (drag.moved) {
-      const target = cellAt(drag.x + CELL.w / 2, drag.y + CELL.h / 2, area.w, area.h, grid.cols, grid.rows);
+      const target = cellAt(drag.x + grid.cw / 2 - SPACING, drag.y + grid.ch / 2 - SPACING, area.w, area.h, grid.cols, grid.rows);
       const used = new Set(Object.entries(cells).filter(([p]) => p !== drag!.path).map(([, c]) => `${c.col},${c.row}`));
       // Save every icon's current cell, so the others stay put instead of re-flowing.
       saved = { ...cells, [drag.path]: nearestFree(target, used, grid.cols, grid.rows) };
@@ -274,6 +277,7 @@
 
 <div
   class="desktop"
+  style:left="{LEFT}px"
   role="listbox"
   aria-label="Desktop"
   aria-multiselectable="true"
@@ -295,6 +299,8 @@
         aria-selected={selected.includes(item.path)}
         data-path={item.path}
         style:transform={`translate(${pos.x}px, ${pos.y}px)`}
+        style:width="{grid.cw - 2 * SPACING}px"
+        style:height="{grid.ch - 2 * SPACING}px"
         onpointerdown={(e) => down(e, item)}
         onpointermove={move}
         onpointerup={up}
@@ -314,7 +320,7 @@
           }
         }}
       >
-        <img src={customIcon(item.node) ?? icon(iconFor(item.path, item.node))} alt="" width="64" height="64" draggable="false" />
+        <img src={customIcon(item.node) ?? art64(iconFor(item.path, item.node))} alt="" width="64" height="64" draggable="false" />
         <span>{item.label}</span>
       </div>
     {/if}
@@ -339,18 +345,22 @@
 {#if dialog && Dialog}<Dialog title={dialog.title} body={dialog.body} buttons={['Select App', 'OK']} onclose={() => (dialog = null)} />{/if}
 
 <style>
-  .desktop { position: absolute; inset: 32px 0 0 66px; } /* right of the dock (layout.ts) */
+  .desktop { position: absolute; inset: 32px 0 0; } /* left: right of the dock */
   /* Desktop Icons NG: .file-item, .file-label, and the selection colours it builds from the GTK3 .view colour. */
   .desktop-icon {
-    position: absolute; left: 0; top: 0; width: 96px; height: 112px;
-    display: grid; justify-items: center; align-content: start; gap: 4px; padding-top: 6px;
-    border-radius: 10px; color: #fff; text-align: center; font-size: .9em; text-shadow: 0 0 3px #000;
+    position: absolute; left: 0; top: 0; display: grid; justify-items: center; align-content: start;
+    padding: 2px; border: 3px solid transparent; border-radius: 10px; color: #fff; text-align: center; text-shadow: 0 0 3px #000;
   }
   .desktop-icon:hover { background: var(--icon-hover); }
   .desktop-icon[aria-selected='true'] { background: var(--icon-select); box-shadow: 0 0 0 1px var(--icon-ring); }
-  .desktop-icon img { object-fit: contain; } /* a custom icon's image, scaled to fit */
+  /* desktopIconItem.js: the icon and the label keep 2px off the edges. A custom image is scaled to fit. */
+  .desktop-icon img { margin-top: 2px; object-fit: contain; }
   .desktop-icon.cut img { opacity: .5; }
   .desktop-icon.dragging { opacity: .8; z-index: 2; }
-  .desktop-icon span { max-width: 88px; padding: 0 2px; overflow-wrap: anywhere; line-height: 1.25; }
+  /* A GTK label: two lines at most, then an ellipsis. */
+  .desktop-icon span {
+    max-width: calc(100% - 4px); margin: 0 2px 2px; overflow: hidden; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
   .desktop-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 </style>

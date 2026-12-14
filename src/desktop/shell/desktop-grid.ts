@@ -1,13 +1,16 @@
-// Desktop icon grid (Ubuntu's Desktop Icons extension: icons start in the bottom-right corner).
-export const CELL = { w: 96, h: 112 };
-export const MARGIN = 8;
+// desktopGrid.js (Desktop Icons NG) at Ubuntu's 'standard' size, filled from the bottom-right corner.
+const WANT = { w: 120, h: 106 }; // enums.js ICON_WIDTH and ICON_HEIGHT
+export const SPACING = 2; // elementSpacing, around each icon
 /** col 0 = rightmost column, row 0 = bottom row. */
 export type Cell = { col: number; row: number };
 
 const key = (c: Cell) => `${c.col},${c.row}`;
 
-export function gridSize(w: number, h: number): { cols: number; rows: number } {
-  return { cols: Math.max(1, Math.floor((w - 2 * MARGIN) / CELL.w)), rows: Math.max(1, Math.floor((h - 2 * MARGIN) / CELL.h)) };
+/** As many slots as fit, then the area shared out evenly: cw × ch per cell. */
+export function gridSize(w: number, h: number): { cols: number; rows: number; cw: number; ch: number } {
+  const cols = Math.max(1, Math.floor(w / (WANT.w + 4 * SPACING)));
+  const rows = Math.max(1, Math.floor(h / (WANT.h + 4 * SPACING)));
+  return { cols, rows, cw: Math.floor(w / cols), ch: Math.floor(h / rows) };
 }
 
 function firstFree(used: Set<string>, cols: number, rows: number): Cell | null {
@@ -36,13 +39,16 @@ export function layout(paths: string[], saved: Record<string, Cell>, cols: numbe
   return out;
 }
 
+/** DING counts from the top-left and floors each cell's start. */
 export function cellToXY(c: Cell, w: number, h: number): { x: number; y: number } {
-  return { x: w - MARGIN - (c.col + 1) * CELL.w, y: h - MARGIN - (c.row + 1) * CELL.h };
+  const { cols, rows } = gridSize(w, h);
+  return { x: Math.floor((w * (cols - 1 - c.col)) / cols) + SPACING, y: Math.floor((h * (rows - 1 - c.row)) / rows) + SPACING };
 }
 
 export function cellAt(x: number, y: number, w: number, h: number, cols: number, rows: number): Cell {
-  const col = Math.floor((w - MARGIN - x) / CELL.w);
-  const row = Math.floor((h - MARGIN - y) / CELL.h);
+  const { cw, ch } = gridSize(w, h);
+  const col = cols - 1 - Math.floor(x / cw);
+  const row = rows - 1 - Math.floor(y / ch);
   return { col: Math.min(cols - 1, Math.max(0, col)), row: Math.min(rows - 1, Math.max(0, row)) };
 }
 
