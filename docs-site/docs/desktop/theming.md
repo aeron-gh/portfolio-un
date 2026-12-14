@@ -95,9 +95,11 @@ generic icon instead of a hole. A unit test (`ubuntu-assets`) checks that every 
 
 ## Fonts
 
-**Ubuntu Sans**, the default font of Ubuntu 26.04, at 11 pt, as GNOME uses. Astro's font feature downloads it at
-build time from Fontsource and serves it from the site itself. No request goes to a font CDN. The homepage uses
-Geist and Geist Mono the same way.
+**Ubuntu Sans**, the default font of Ubuntu 26.04, at 11 pt, as GNOME uses. It is one variable file
+(`src/assets/fonts/ubuntu-sans-latin-wght.woff2`, Fontsource's latin weight-only build), so any weight renders. Yaru
+uses 500 for tile titles and menu headers and 550 for the calendar date, which fixed 400/700 files can't draw. The
+site serves it itself, preloaded. No request goes to a font CDN. The homepage uses Geist and Geist Mono, downloaded
+at build time from Fontsource.
 
 **Ubuntu Sans Mono 11** is Ubuntu's monospace font (`ubuntu-settings` sets `monospace-font-name`). Apps like Text
 Editor use it, in regular, bold and italic. It is not preloaded: the browser downloads it the first time it draws text

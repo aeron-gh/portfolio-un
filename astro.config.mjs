@@ -42,12 +42,11 @@ export default defineConfig({
       fallbacks: ['ui-monospace', 'monospace'],
     },
     {
-      provider: fontProviders.fontsource(),
+      // Variable weight, so Yaru's 500 and 550 render. Fontsource's latin "wght" file, without the unused width axis.
+      provider: fontProviders.local(),
       name: 'Ubuntu Sans',
       cssVariable: '--font-ubuntu',
-      weights: [400, 600, 700, 800], // 600: Firefox's own headings and buttons, downloaded when first drawn
-      styles: ['normal'],
-      subsets: ['latin'],
+      options: { variants: [{ src: ['./src/assets/fonts/ubuntu-sans-latin-wght.woff2'], weight: '100 800', style: 'normal' }] },
       fallbacks: ['sans-serif'],
     },
     {
