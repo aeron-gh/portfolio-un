@@ -6,7 +6,7 @@ const size = { w: 400, h: 300, minW: 200, minH: 150 };
 
 describe('switcher order', () => {
   test('Alt+Tab lists this workspace\'s windows, minimised ones too, most recent first', () => {
-    const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
+    const wm = createWm({ x: 67, y: 32, w: 1213, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');
     const b = openWin(wm, 'test-utility', size, 'B');
     const c = openWin(wm, 'test-window', size, 'C');
@@ -18,7 +18,7 @@ describe('switcher order', () => {
   });
 
   test('Alt+Tab shows an attached dialog as the window it belongs to (altTab.js), once', () => {
-    const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
+    const wm = createWm({ x: 67, y: 32, w: 1213, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');
     const b = openWin(wm, 'test-window', size, 'B');
     openWin(wm, 'test-window', size, 'Save a File', undefined, { parent: b });
@@ -26,7 +26,7 @@ describe('switcher order', () => {
   });
 
   test('Super+Tab lists apps from every workspace, most recent first', () => {
-    const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
+    const wm = createWm({ x: 67, y: 32, w: 1213, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');
     const u = openWin(wm, 'test-utility', size, 'U');
     moveToWorkspace(wm, u, 1);
@@ -35,7 +35,7 @@ describe('switcher order', () => {
   });
 
   test('Alt+` lists the focused app\'s windows on this workspace', () => {
-    const wm = createWm({ x: 66, y: 32, w: 1214, h: 768 });
+    const wm = createWm({ x: 67, y: 32, w: 1213, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');
     openWin(wm, 'test-utility', size, 'U');
     const c = openWin(wm, 'test-window', size, 'C');

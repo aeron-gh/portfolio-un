@@ -9,7 +9,8 @@
   import { safeStorage } from '../system/settings';
   import { switchWorkspace } from '../wm/windows';
   import { close, dockIcons, focus, launch, wm } from '../wm/wm.svelte';
-  import { clickAction, dockItems, loadPins, owner, pinApp, savePins, unpinApp, type Owner } from './dock';
+  import { clickAction, dockItems, owner, pinApp, savePins, unpinApp, type Owner } from './dock';
+  import { dock } from './pins.svelte';
   import { openLocations } from './file-manager.svelte';
   import { hideOverview, overview, showAppsClicked, spread } from './overview.svelte';
   // The menu and its items load on first use (prefetched when the browser is idle after login).
@@ -17,7 +18,6 @@
   let dockMenu = $state.raw<typeof DockMenu | null>(null);
 
   const store = safeStorage();
-  let pins = $state(loadPins(store));
   let nav = $state<HTMLElement>();
   let menu = $state<{ app: Owner; anchor: DOMRect } | null>(null);
   let tip = $state<{ text: string; y: number } | null>(null);
@@ -43,7 +43,7 @@
 
   const items = $derived(
     dockItems({
-      pins,
+      pins: dock.pins,
       running: [...new Set(wm.wins.map((w) => owner(w, openLocations)))].filter((o): o is AppId => o !== 'trash'),
       focusedApp,
       windows: (o) => windowsOf(o).length,
@@ -89,8 +89,8 @@
       hideOverview();
     } else if (id === 'new-window') open(app);
     else if ((id === 'pin' || id === 'unpin') && app !== 'trash') {
-      pins = id === 'pin' ? pinApp(pins, app) : unpinApp(pins, app);
-      savePins(store, pins);
+      dock.pins = id === 'pin' ? pinApp(dock.pins, app) : unpinApp(dock.pins, app);
+      savePins(store, dock.pins);
     } else if (id === 'quit') for (const w of windowsOf(app)) close(w.id);
     else if (id === 'empty-trash') emptyTrash();
   }
@@ -195,7 +195,7 @@
   <PopupMenu
     items={dockMenu(
       nameOf(m.app),
-      m.app === 'trash' ? null : pins.includes(m.app),
+      m.app === 'trash' ? null : dock.pins.includes(m.app),
       windowsOf(m.app).map((w) => ({ id: w.id, title: w.title })),
       m.app === 'trash' ? (trashFull ? [{ id: 'empty-trash', label: 'Empty Trash' }] : []) : (appById(m.app)?.actions ?? []),
     )}
@@ -209,10 +209,10 @@
 {/if}
 
 <style>
-  /* #dashtodockContainer.left.extended.shrink.fixed in the compiled Yaru shell CSS; 66px wide on real 26.04. */
-  .dock { position: fixed; left: 0; top: 32px; bottom: 0; width: 66px; z-index: 40; display: flex; flex-direction: column; padding: 3px 0; background: var(--dock-bg); }
+  /* #dashtodockContainer.left.extended.shrink.fixed: 66px of items and a 1px #202020 edge, in both styles. */
+  .dock { position: fixed; left: 0; top: 32px; bottom: 0; width: 67px; z-index: 40; display: flex; flex-direction: column; padding-top: 3px; border-right: 1px solid #202020; background: var(--dock-bg); }
   .apps { display: flex; flex-direction: column; gap: 4px; }
-  .tile { position: relative; display: block; padding: 1px 3px; }
+  .tile { position: relative; display: block; padding: 0 3px; }
   .icon-box { display: grid; place-items: center; width: 60px; height: 60px; padding: 6px; border-radius: 16px; transition: background-color 100ms; }
   .icon-box img { width: 48px; height: 48px; }
   .tile:hover .icon-box, .tile.focused .icon-box, .show-apps.checked .icon-box { background: var(--dock-hover); }
@@ -220,7 +220,7 @@
   /* Running dots (ubuntu-dock DOTS): one per window up to 4, on the side facing the screen edge. */
   .dots { position: absolute; left: 3px; top: 50%; translate: 0 -50%; display: grid; gap: 2.7px; }
   .dots i { width: 5.45px; height: 5.45px; border-radius: 50%; background: #f2f2f2; }
-  .separator { height: 1px; margin: 1px 3px; background: rgb(242 242 242 / .1); }
+  .separator { height: 1px; margin: -1px 9px; background: rgb(242 242 242 / .1); } /* 48 wide, 3px from each icon */
   .show-apps { margin-top: auto; padding-bottom: 3px; color: #f2f2f2; }
   .show-apps .sym { width: 48px; height: 48px; }
   /* .dash-label: dark pill 8px from the dock. */

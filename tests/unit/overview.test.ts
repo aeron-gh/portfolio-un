@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { PREVIEW_MAX, cardRect, pickerSlots, showThumbnails } from '../../src/desktop/shell/overview';
 
-const AREA_1080 = { x: 66, y: 32, w: 1854, h: 1048 };
-const AREA = { x: 66, y: 32, w: 1214, h: 768 };
+const AREA_1080 = { x: 67, y: 32, w: 1853, h: 1048 };
+const AREA = { x: 67, y: 32, w: 1213, h: 768 };
 
 describe('overview geometry', () => {
   test('the workspace card matches the real 26.04 screenshot at 1920×1080', () => {

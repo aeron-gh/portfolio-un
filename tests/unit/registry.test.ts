@@ -20,7 +20,7 @@ describe('app registry', () => {
   });
 
   test('the dock pins follow Ubuntu order with the owner apps', () => {
-    expect(PINNED_DEFAULT).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'music', 'app-center', 'help']);
+    expect(PINNED_DEFAULT).toEqual(['firefox', 'files', 'app-center', 'help']);
     for (const id of PINNED_DEFAULT) expect(appById(id).name.length).toBeGreaterThan(0);
   });
 });

@@ -84,8 +84,8 @@ export const APPS: AppEntry[] = [
   },
 ];
 
-/** Ubuntu's dock order with the owner's apps (Settings is not pinned on real Ubuntu). */
-export const PINNED_DEFAULT: AppId[] = ['firefox', 'files', 'terminal', 'text-editor', 'music', 'app-center', 'help'];
+/** Ubuntu's favorite-apps that a default install has: Firefox, Files, App Center, Help. */
+export const PINNED_DEFAULT: AppId[] = ['firefox', 'files', 'app-center', 'help'];
 
 export function testModeFrom(search: string): boolean {
   return new URLSearchParams(search).has('test-apps');
