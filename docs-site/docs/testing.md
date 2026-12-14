@@ -107,7 +107,7 @@ Speed is a feature. So the sizes that matter have hard limits, and a test fails 
 | The file system seed written into the page (gzip) | **15 KB** | `tests/build/desktop-budget.test.ts` |
 | Each surface and app loaded on demand (gzip) | **25 KB** (Files **30 KB**), and in its own file | `e2e/desktop-budget.e2e.ts` |
 | pdf.js, loaded only when the first PDF opens (gzip) | not limited: about 132 KB plus a 378 KB worker | none |
-| Icons downloaded during boot, login and the first session | **40 KB** | `e2e/desktop-budget.e2e.ts` |
+| Icons downloaded during boot, login and the first session | **54 KB** | `e2e/desktop-budget.e2e.ts` |
 | Homepage fonts preloaded | at most **2** files | `tests/build/shell.test.ts` |
 
 **gzip** is the compression the server uses when it sends a file. The limits are on the compressed size, because
