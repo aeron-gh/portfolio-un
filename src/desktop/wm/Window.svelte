@@ -211,7 +211,7 @@
   .alert { --win-radius: 18px; }
   /* Yaru's GTK3 decoration (gtk3-Yaru.css): rounded at the top only, and GTK3's own shadow. */
   .gtk3:not(.maximized, .tiled) .frame { border-radius: 15px 15px 0 0; outline: none; --edge: rgb(0 0 0 / .23); box-shadow: 0 3px 9px 1px rgb(0 0 0 / .5), 0 0 0 1px var(--edge); }
-  .gtk3[data-style="dark"] .frame { --edge: rgb(0 0 0 / .75); }
+  :global(:root[data-style="dark"]) .gtk3 .frame { --edge: rgb(0 0 0 / .75); }
   .gtk3.backdrop:not(.maximized, .tiled) .frame { box-shadow: 0 3px 9px 1px transparent, 0 2px 6px 2px rgb(0 0 0 / .2), 0 0 0 1px var(--edge); }
   .maximized .frame { border-radius: 0; box-shadow: none; outline: none; }
   .tiled .frame { border-radius: 0; outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
