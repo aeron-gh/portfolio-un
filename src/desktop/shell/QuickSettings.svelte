@@ -283,7 +283,7 @@
   .text { display: grid; min-width: 0; }
   .title, .subtitle, .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title { font-weight: 500; }
-  .subtitle { font-size: .818em; line-height: 16px; }
+  .subtitle { font-size: .818em; }
   .sep { width: 1px; background: var(--qs-sep); }
   .checked .sep { background: var(--qs-sep-on); }
   .arrow { display: grid; place-items: center; width: 36px; border-radius: 0 16.8px 16.8px 0; background: var(--qs-arrow); }
@@ -301,7 +301,7 @@
   .header-icon { display: grid; place-items: center; padding: 9px; border-radius: 999px; background: var(--qs-header-icon); }
   .header-icon .sym { width: 1.6365em; height: 1.6365em; }
   .header-icon.active { background: var(--accent); color: #fff; }
-  .header-title { align-self: start; margin-top: 7px; font-size: 1.364em; font-weight: 500; line-height: 25px; } /* St: 7px down, a 25px line */
+  .header-title { align-self: start; margin-top: 7px; font-size: 1.364em; font-weight: 500; }
   .item { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; border-radius: 12px; text-align: left; }
   .item:hover, .item:focus-visible { background: color-mix(in srgb, var(--pop-fg) 10%, transparent); box-shadow: none; }
   .item-icon { display: flex; align-items: flex-end; }
@@ -309,8 +309,8 @@
   .label { min-width: 0; }
   .separator { height: 1px; margin: 9px 12px; background: color-mix(in srgb, var(--pop-fg) 15%, transparent); }
   :global(:root[data-style='dark']) .separator { background: rgb(255 255 255 / .1); }
-  /* .bt-menu-placeholder: 2em 4em of padding, which St rounds to 35 and 69; two 22px lines in a 200px box. */
-  .placeholder { margin: 0; padding: 35px 69px; text-align: center; font-size: 1.182em; font-weight: 500; line-height: 22px; color: var(--qs-inactive); }
+  /* .bt-menu-placeholder: 2em 4em of padding, which St rounds to 35 and 69, leaving a 200px box. */
+  .placeholder { margin: 0; padding: 35px 69px; text-align: center; font-size: 1.182em; font-weight: 500; color: var(--qs-inactive); }
   /* boxpointer.js: the panel drops in from its button; quickSettings.js: a tile menu makes room, then fades in. */
   @keyframes qs-in { from { opacity: 0; scale: .96; translate: 0 -6px; } }
   @keyframes qs-menu-in { 0%, 50% { opacity: 0; } }
