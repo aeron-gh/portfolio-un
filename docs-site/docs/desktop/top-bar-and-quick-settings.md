@@ -7,9 +7,12 @@ title: Top bar and Quick Settings
 
 ## Top bar
 
-- **Left:** workspace dots (no "Activities" text). The active dot is wider. Click to open the Overview.
+- **Left:** workspace dots (no "Activities" text). The active dot is wider. There are always at least two, because
+  GNOME keeps a spare empty workspace (`MIN_NUM_WORKSPACES`). Click to open the Overview.
 - **Centre:** the clock, as GNOME prints it: `Oct 8␣09:05` (24-hour, zero-padded) or `Oct 8␣ 9:05 PM` (12-hour), where
   `␣` is an en space. It follows the visitor's locale. A dot appears next to it when there are unseen notifications.
+  The clock is centred in the work area (right of the dock), not the screen, as `panel.js` does, and drawn at regular
+  weight: Ubuntu's panel rule overrides Yaru's bold.
 - **Right:** status icons in GNOME's order: Night Light (when on), network, Do Not Disturb (when on), Airplane Mode
   (when on), volume, power profile (when not Balanced), battery.
 
