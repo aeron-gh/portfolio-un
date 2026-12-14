@@ -45,7 +45,7 @@ export default defineConfig({
       provider: fontProviders.fontsource(),
       name: 'Ubuntu Sans',
       cssVariable: '--font-ubuntu',
-      weights: [400, 700, 800],
+      weights: [400, 600, 700, 800], // 600: Firefox's own headings and buttons, downloaded when first drawn
       styles: ['normal'],
       subsets: ['latin'],
       fallbacks: ['sans-serif'],
