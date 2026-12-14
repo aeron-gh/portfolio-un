@@ -79,7 +79,8 @@
   --qs-arrow-on-hover: hsl(from var(--qs-arrow-on) h s calc(l - 4));
   --qs-sep: rgb(34 34 34 / .25);
   --qs-sep-on: color-mix(in srgb, var(--accent) 80%, #fff);
-  --qs-menu-bg: #fff;
+  --qs-menu-bg: #e4e4e4; /* .quick-toggle-menu:insensitive, the menu box takes no clicks */
+  --qs-inactive: #7b7b7b; /* inactive items, as St draws them */
   --qs-menu-border: rgb(0 0 0 / .09);
   --qs-menu-shadow: 0 1px 2px 0 rgb(0 0 0 / .03);
   --qs-header-icon: rgb(34 34 34 / .2);
@@ -151,7 +152,8 @@
   --qs-arrow-on-hover: hsl(from var(--qs-arrow-on) h s calc(l + 4));
   --qs-sep: rgb(255 255 255 / .25);
   --qs-sep-on: color-mix(in srgb, var(--accent) 70%, #fff);
-  --qs-menu-bg: #47474c;
+  --qs-menu-bg: #48484b;
+  --qs-inactive: #9b9b9d;
   --qs-menu-border: transparent;
   --qs-menu-shadow: none;
   --qs-header-icon: rgb(255 255 255 / .2);
