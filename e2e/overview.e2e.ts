@@ -30,8 +30,13 @@ test('the workspace pill opens the overview with the mouse', async ({ page }) =>
   await session(page, false);
   await activities(page).click();
   await expect(page.locator('.ov-back')).toBeVisible();
-  await expect(page.locator('input.search-entry')).toBeFocused();
+  await expect(page.locator('input.search-entry')).not.toBeFocused(); // GNOME focuses it once you type
   await expect(activities(page)).toHaveAttribute('aria-pressed', 'true');
+  expect((await page.locator('.search').boundingBox())!.width).toBe(370); // 24em plus 9px padding each side
+  await page.keyboard.type('te');
+  await expect(page.locator('input.search-entry')).toBeFocused();
+  await expect(page.locator('input.search-entry')).toHaveValue('te');
+  await page.keyboard.press('Escape'); // clears the search first
   await page.keyboard.press('Escape');
   await expect(page.locator('.ov-back')).toHaveCount(0);
 });

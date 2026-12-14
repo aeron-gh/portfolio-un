@@ -44,7 +44,8 @@
 
   onMount(() => {
     layer = openLayer();
-    entry?.focus();
+    // searchController.js: the entry takes key focus only once typing starts. Until then nothing has it.
+    (document.activeElement as HTMLElement | null)?.blur();
     return () => {
       layer?.close();
       slots.map = {};
@@ -195,13 +196,16 @@
   .ov-front { z-index: 20; pointer-events: none; }
   .ov-front > :global(*) { pointer-events: auto; }
   .ws-card { position: absolute; left: 0; top: 0; border-radius: 30px; background: center / cover; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
+  /* 24em of content with St's padding outside it, centred and floored like a Clutter allocation. */
   .search {
-    position: absolute; left: 50%; top: 12px; translate: -50% 0; width: 24em; display: flex; align-items: center; gap: 6px;
-    padding: 9px; border-radius: 999px; background: var(--search-bg); color: rgb(242 242 242 / .7);
+    position: absolute; left: round(down, 50%, 1px); top: 12px; translate: -50% 0; box-sizing: content-box; width: 24em;
+    display: flex; align-items: center; gap: 6px; padding: 9px; border-radius: 999px; background: var(--search-bg); color: rgb(242 242 242 / .7);
   }
+  .search .sym { margin: 0 4px; } /* .search-entry-icon's padding */
   .search:hover { background: #454545; color: #f2f2f2; }
-  .search:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .search:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); background: color-mix(in srgb, var(--accent) 5%, var(--search-bg)); }
   .search-entry { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: #f2f2f2; }
+  .search-entry:placeholder-shown { padding-left: 2px; } /* St nudges the hint text 2px right of the cursor */
   .search-entry::placeholder { color: rgb(242 242 242 / .7); }
   .search-entry::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
   .ws-thumbs { position: absolute; left: 50%; top: 66px; translate: -50% 0; display: flex; gap: 6px; padding: 6px; }
