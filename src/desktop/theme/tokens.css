@@ -92,6 +92,9 @@
   --cal-hover: #ededed;
   --cal-selected: #e8e8e8;
   --cal-weekend: #7b7b7b;
+  --cal-card: #fff;
+  --cal-card-off: #fff;
+  --fg-insensitive: rgb(34 34 34 / .4); /* St's :insensitive, for anything that takes no clicks */
   --menu-line: rgb(34 34 34 / .15);
   /* Desktop icons (Desktop Icons NG: GTK3 .view colour) and the rename popover (Yaru GTK3). */
   --icon-select: rgb(0 0 0 / .2);
@@ -164,6 +167,9 @@
   --cal-hover: #47474c;
   --cal-selected: #4c4c52;
   --cal-weekend: #9b9b9d;
+  --cal-card: #47474c;
+  --cal-card-off: #3f3f44; /* st-darken(#47474c, 3%) */
+  --fg-insensitive: rgb(255 255 255 / .5);
   --menu-line: rgb(255 255 255 / .1);
   --icon-select: rgb(255 255 255 / .2);
   --icon-hover: rgb(255 255 255 / .15);

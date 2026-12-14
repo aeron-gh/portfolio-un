@@ -43,7 +43,7 @@ test.describe('a first-time visitor', () => {
   });
 });
 
-test('the date menu: Today button, a six-week calendar, events and No Notifications', async ({ page }) => {
+test('the date menu: under the clock, Today button, a six-week calendar, events and No Notifications', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 9, 7, 10, 0) });
   await session(page);
   await page.locator('.panel .clock-display').click();
@@ -62,14 +62,22 @@ test('the date menu: Today button, a six-week calendar, events and No Notificati
   await expect(menu.locator('.event-placeholder')).toHaveText('No Events');
   await expect(menu).toContainText('No Notifications');
   await expect(menu.getByRole('button', { name: 'Clear all notifications' })).toHaveCount(0);
+  const clock = (await page.locator('.panel .clock-display').boundingBox())!;
+  const box = (await menu.boundingBox())!;
+  expect(box.x + box.width / 2).toBe(Math.floor(clock.x + clock.width / 2)); // boxpointer.js floors
+  await expect(menu.locator('.today-button')).toBeDisabled(); // no clicks while today is selected
   await menu.getByRole('button', { name: /^Thursday, October 8, 2026/ }).click();
   await expect(menu.locator('.events-title')).toHaveText('Tomorrow');
+  await expect(menu.locator('.today-button')).toBeEnabled();
   await menu.getByRole('button', { name: 'Next month' }).click();
   await expect(menu.locator('.month-label')).toHaveText('November');
   await menu.locator('.today-button').click();
   await expect(menu.locator('.month-label')).toHaveText('October');
   await expect(menu.locator('.events-title')).toHaveText('Today');
   await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await page.locator('.panel .clock-display').click();
+  await menu.getByRole('button', { name: 'Add World Clocks…' }).click(); // closes until there is a Clocks app
   await expect(menu).toHaveCount(0);
 });
 

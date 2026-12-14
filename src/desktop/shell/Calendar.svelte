@@ -40,15 +40,17 @@
 
 <style>
   /* .calendar in the compiled Yaru shell CSS. */
+  .calendar { margin: 0 4px 4px; border: 1px solid transparent; }
   .month-header { display: flex; align-items: center; justify-content: space-between; }
   .pager { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 999px; }
   .month-label { width: 10em; padding: 8px 0; border-radius: 999px; text-align: center; font-weight: 500; }
-  .pager:hover, .day:hover, .day-heading:hover { background: var(--cal-hover); }
+  .pager:hover, .day:hover { background: var(--cal-hover); }
   .grid { display: grid; grid-template-columns: repeat(7, auto); justify-content: center; }
-  .day-heading { margin: 4px; padding: 3px 6px; border-radius: 8px; font-size: .818em; font-weight: bold; text-align: center; }
-  .day { width: 3em; height: 3em; margin: 2px; border-radius: 999px; font-size: .818em; font-weight: bold; font-feature-settings: 'tnum'; }
+  /* Yaru's last typography rule makes both regular. */
+  .day-heading { margin: 4px; padding: 3px 6px; font-size: .818em; text-align: center; color: var(--fg-insensitive); }
+  .day { width: 3em; height: 3em; margin: 2px; border-radius: 999px; font-size: .818em; font-feature-settings: 'tnum'; }
   .day.weekend { color: var(--cal-weekend); }
-  .day.other-month { color: color-mix(in srgb, var(--pop-fg) 50%, transparent); font-weight: normal; }
+  .day.other-month { color: color-mix(in srgb, var(--pop-fg) 50%, transparent); }
   .day.selected { background: var(--cal-selected); }
   .day.today { background: var(--accent); color: #fff; }
   button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
