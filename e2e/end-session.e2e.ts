@@ -25,6 +25,8 @@ test('Power Off… asks first: title, the 60-second text, Cancel then Power Off;
   await expect(dialog).toContainText('The system will power off automatically in 60 seconds');
   await expect(dialog.getByRole('button')).toHaveText(['Cancel', 'Power Off']);
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCSS('box-shadow', /inset/); // St rings it after a click too
+  expect((await dialog.boundingBox())!.width).toBe(400); // 24em of content plus 24px padding each side
   await expect(page.locator('.lightbox')).toHaveCSS('background-image', /radial-gradient/);
   await expect(page.getByRole('dialog', { name: 'System' })).toHaveCount(0);
   await page.keyboard.press('Escape');

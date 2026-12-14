@@ -72,7 +72,8 @@
   --win-outline: rgb(255 255 255 / .07);
   /* Quick Settings tiles and tile menus (compiled Yaru shell CSS; st-darken = HSL lightness − 4). */
   --accent-hover: hsl(from var(--accent) h s calc(l - 4));
-  --focus-ring: color-mix(in srgb, var(--accent) 80%, transparent);
+  --focus-base: var(--accent);
+  --focus-ring: color-mix(in srgb, var(--focus-base) 80%, transparent);
   --qs-arrow: #d9d9d9;
   --qs-arrow-hover: #cfcfcf;
   --qs-arrow-on: color-mix(in srgb, var(--accent) 92%, #222222);
@@ -148,7 +149,8 @@
   --hb-shade: rgb(0 0 6 / .36);
   --accent-hover: hsl(from var(--accent) h s calc(l + 4));
   /* Dark style lightens the accent for focus rings: st-mix(accent, white, 60%) at 80%. */
-  --focus-ring: color-mix(in srgb, color-mix(in srgb, var(--accent) 60%, #fff) 80%, transparent);
+  --focus-base: color-mix(in srgb, var(--accent) 60%, #fff);
+  --focus-ring: color-mix(in srgb, var(--focus-base) 80%, transparent);
   --qs-arrow: #5a5a5f;
   --qs-arrow-hover: #646469;
   --qs-arrow-on: color-mix(in srgb, var(--accent) 85%, #fff);

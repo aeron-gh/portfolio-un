@@ -63,16 +63,18 @@
   }
   /* .modal-dialog and .end-session-dialog in the compiled Yaru shell CSS. */
   .modal-dialog {
-    display: grid; gap: 18px; width: 24em; padding: 24px; border-radius: 18px;
+    display: grid; gap: 18px; box-sizing: content-box; width: 24em; padding: 24px; border-radius: 18px; /* St adds padding outside */
     background: var(--modal-bg); color: var(--pop-fg); box-shadow: 0 12px 8px 12px rgb(0 0 0 / .03);
   }
   .content { display: grid; gap: 18px; padding-top: 12px; text-align: center; }
   h2 { margin: 0; font-size: 1.364em; font-weight: 550; }
   p { margin: 0; }
   .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 6px; }
-  .buttons button { padding: 12px; border-radius: 12px; font-weight: bold; background: color-mix(in srgb, var(--pop-fg) 10%, transparent); }
-  .buttons button:hover { background: color-mix(in srgb, var(--pop-fg) 13%, transparent); }
-  .buttons button:active { background: color-mix(in srgb, var(--pop-fg) 16%, transparent); }
-  .buttons button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+  .buttons button { --bg: color-mix(in srgb, var(--pop-fg) 10%, transparent); padding: 12px; border-radius: 12px; font-weight: bold; background: var(--bg); }
+  .buttons button:hover { --bg: color-mix(in srgb, var(--pop-fg) 13%, transparent); }
+  .buttons button:active { --bg: color-mix(in srgb, var(--pop-fg) 16%, transparent); }
+  .buttons button:active:hover { --bg: color-mix(in srgb, var(--pop-fg) 19%, transparent); }
+  /* St shows focus however it got there, and the dialog focuses Cancel, so the ring shows on open. */
+  .buttons button:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); background: color-mix(in srgb, var(--focus-base) 5%, var(--bg)); }
   @keyframes modal-in { from { opacity: 0; } }
 </style>
