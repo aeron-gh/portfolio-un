@@ -306,7 +306,7 @@ describe('moving and resizing', () => {
 describe('dynamic workspaces', () => {
   test('there is always exactly one empty workspace at the end', () => {
     const wm = fresh();
-    expect(workspaceCount(wm)).toBe(1);
+    expect(workspaceCount(wm)).toBe(2); // windowManager.js MIN_NUM_WORKSPACES, even with no windows
     const a = openWin(wm, 'test-window', SIZE, 'A');
     expect(workspaceCount(wm)).toBe(2);
     moveToWorkspace(wm, a, 1); // the active workspace is empty now, but it stays until we leave it

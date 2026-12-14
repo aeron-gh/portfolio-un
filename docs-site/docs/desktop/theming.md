@@ -95,9 +95,18 @@ generic icon instead of a hole. A unit test (`ubuntu-assets`) checks that every 
 
 ## Fonts
 
-**Ubuntu Sans**, the default font of Ubuntu 26.04, at 11 pt, as GNOME uses. Astro's font feature downloads it at
-build time from Fontsource and serves it from the site itself. No request goes to a font CDN. The homepage uses
-Geist and Geist Mono the same way.
+**Ubuntu Sans**, the default font of Ubuntu 26.04, at 11 pt, as GNOME uses. It is one variable file
+(`src/assets/fonts/ubuntu-sans-latin-wght.woff2`, Fontsource's latin weight-only build), so any weight renders. Yaru
+uses 500 for tile titles and menu headers and 550 for the calendar date, which fixed 400/700 files can't draw. The
+site serves it itself, preloaded. No request goes to a font CDN. The homepage uses Geist and Geist Mono, downloaded
+at build time from Fontsource.
+
+**Line height.** GNOME Shell rounds a line's ascent and descent up to whole pixels on their own. For Ubuntu Sans that
+is `ceil(0.94 × size) + ceil(0.26 × size)`: 16 px for 12 px text, 18 for 11 pt, 25 for 20 px. A browser adds them
+unrounded (1.2 × size), so `base.css` sets the rounded sum on every shell element with CSS `round(up, …)`. App windows,
+their popovers and the Files drag picture keep the browser's normal, as GTK 4 doesn't round either. The shell rule skips
+them completely: a rule that matches an element beats inheritance, so an app's own `line-height` would stop at its
+first child.
 
 **Ubuntu Sans Mono 11** is Ubuntu's monospace font (`ubuntu-settings` sets `monospace-font-name`). Apps like Text
 Editor use it, in regular, bold and italic. It is not preloaded: the browser downloads it the first time it draws text

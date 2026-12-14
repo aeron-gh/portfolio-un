@@ -32,11 +32,12 @@
     layer = openLayer();
     const w = box!.offsetWidth;
     const h = box!.offsetHeight;
+    // boxpointer.js floors the position.
     pos =
       side === 'right'
-        ? { x: anchor.right + GAP, y: clamp(anchor.top + anchor.height / 2 - h / 2, 32 + GAP, innerHeight - h - GAP) }
+        ? { x: anchor.right + GAP, y: Math.floor(clamp(anchor.top + anchor.height / 2 - h / 2, 32 + GAP, innerHeight - h - GAP)) }
         : {
-            x: clamp(anchor.left + anchor.width / 2 - w / 2, GAP, innerWidth - w - GAP),
+            x: Math.floor(clamp(anchor.left + anchor.width / 2 - w / 2, GAP, innerWidth - w - GAP)),
             y: side === 'top' ? anchor.top - h - GAP : anchor.bottom + GAP,
           };
     box!.focus();
@@ -116,7 +117,8 @@
     background: var(--pop-bg); color: var(--pop-fg); box-shadow: var(--pop-shadow);
     transform-origin: 50% 0; animation: popup-in 150ms var(--ease) both; outline: none;
   }
-  .popup-menu.right { transform-origin: 0 50%; animation-name: popup-in-right; }
+  /* 15em is the boxpointer's width with its 6px arrow strip, so a side-arrow menu is 6px narrower. */
+  .popup-menu.right { min-width: calc(15em - 6px); transform-origin: 0 50%; animation-name: popup-in-right; }
   .app-menu { max-width: 27.25em; }
   .item { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; }
   .item.ornamented { padding-left: 6px; } /* popupMenu.js: CHECK and NONE ornaments */
@@ -126,9 +128,10 @@
   .ornament { width: 1.091em; flex: none; display: grid; place-items: center; }
   .ornament .sym { width: 1.091em; height: 1.091em; }
   .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .separator { display: flex; align-items: center; gap: 6px; padding: 6px 12px; }
-  .separator.labelled { padding: 9px 12px; }
+  /* An insensitive .popup-menu-item: its padding and its colour. */
+  .separator { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: var(--menu-insensitive); }
   .line { flex: 1; height: 1px; background: color-mix(in srgb, var(--pop-fg) 15%, transparent); }
+  .labelled .line { margin-bottom: 1px; } /* Clutter floors the centring: 7px down in the 16px row, not 7.5 */
   :global(:root[data-style='dark']) .line { background: rgb(255 255 255 / .1); }
   .app-menu .separator.labelled:first-child .sep-label { font-size: .818em; font-weight: 500; margin-right: 8px; }
   /* boxpointer.js: opacity 0 → 1, scale 0.96 → 1, sliding in from the arrow side, 150ms ease-out-quad. */

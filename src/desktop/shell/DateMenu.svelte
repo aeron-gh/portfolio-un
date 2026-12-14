@@ -3,7 +3,8 @@
   import Calendar from './Calendar.svelte';
   import MessageCard from './MessageCard.svelte';
   import { icon } from '../icons';
-  import { eventsTitle, todayLabels } from '../system/calendar';
+  import { eventsTitle, sameDay, todayLabels } from '../system/calendar';
+  import { DOCK_W } from './layout';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { groupByApp } from '../system/notifications';
   import { acknowledgeAll, clearAll, dismiss, notifications } from '../system/notifications.svelte';
@@ -58,7 +59,8 @@
 <!-- On the window: Esc must reach the menu even when the expanded group took the focused button away. -->
 <svelte:window {onkeydown} />
 
-<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1">
+<!-- boxpointer.js centres it under the clock, in the middle of the work area, and floors the x. -->
+<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {Math.floor(DOCK_W / 2)}px)">
   <section class="message-list" aria-label="Notifications">
     {#if groups.length}
       <div class="message-view">
@@ -98,7 +100,8 @@
     </div>
   </section>
   <div class="column">
-    <button class="today-button" onclick={() => (selected = new Date(now))}>
+    <!-- dateMenu.js: the Today button takes no clicks while today is selected, and St dims it. -->
+    <button class="today-button" disabled={sameDay(selected, today)} onclick={() => (selected = new Date(now))}>
       <span class="day-label">{labels.day}</span>
       <span class="date-label">{labels.date}</span>
     </button>
@@ -107,22 +110,29 @@
       <span class="events-title">{eventsTitle(selected, today)}</span>
       <span class="event-placeholder">No Events</span>
     </div>
+    <!-- Shown when GNOME Clocks is installed. Until we have Clocks, a click just closes the menu. -->
+    <button class="world-clocks" onclick={closePanel}>Add World Clocks…</button>
   </div>
 </div>
 
 <style>
   /* dateMenu.js #calendarArea and the compiled Yaru shell CSS. */
   .date-menu {
-    position: fixed; top: 38px; left: 50%; translate: -50% 0; z-index: 300; display: flex; padding: 10px;
+    position: fixed; top: 38px; translate: -50% 0; z-index: 300; display: flex; padding: 10px;
     border: 1px solid var(--pop-border); border-radius: var(--pop-radius); background: var(--pop-bg); color: var(--pop-fg);
     box-shadow: var(--pop-shadow); outline: none; transform-origin: 50% 0; animation: dm-in 150ms var(--ease) both;
   }
-  .message-list { display: flex; flex-direction: column; width: 29em; margin-right: 4px; padding-right: 6px; border-right: 1px solid var(--menu-line); }
+  /* 29em of content, rounded by St, with the padding and border outside it. */
+  .message-list { position: relative; display: flex; flex-direction: column; box-sizing: content-box; width: 425px; margin-right: 4px; padding-right: 6px; border-right: 1px solid var(--menu-line); }
   .message-view { flex: 1; display: grid; align-content: start; gap: 12px; margin-right: 12px; overflow-y: auto; max-height: 34em; }
   .message-view :global(.message) { border-radius: 18px; }
-  .placeholder { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; color: color-mix(in srgb, var(--pop-fg) 45%, transparent); }
+  /* Centred on the whole list, controls included. */
+  .placeholder {
+    position: absolute; inset: 0 6px 0 0; display: grid; place-content: center; justify-items: center; gap: 12px;
+    font-size: 1.364em; font-weight: 500; color: color-mix(in srgb, var(--pop-fg) 45%, transparent);
+  }
   .placeholder .sym { width: 96px; height: 96px; }
-  .controls { display: flex; padding: 12px 12px 9px; min-height: 2.5em; }
+  .controls { display: flex; margin-top: auto; padding: 12px 12px 9px; }
   .clear { padding: 6px 12px; border-radius: 999px; background: var(--pop-button); font-weight: bold; }
   .clear:hover { background: var(--pop-button-hover); }
   .group.expanded { display: grid; gap: 12px; }
@@ -138,12 +148,19 @@
   .cover { position: absolute; inset: 0; border-radius: 18px; }
   .group.stack :global(.message) { position: relative; }
   .column { display: grid; align-content: start; gap: 6px; margin-left: 6px; }
-  .today-button { display: grid; justify-items: start; padding: 9px; border-radius: 12px; text-align: left; }
-  .today-button:hover { background: var(--cal-hover); }
-  .events:hover { background: var(--message-hover); }
+  .today-button { display: grid; justify-items: start; margin: 4px; padding: 9px; border: 1px solid transparent; border-radius: 12px; text-align: left; }
+  .today-button:disabled { color: var(--fg-insensitive); }
+  .today-button:enabled:hover { background: var(--cal-hover); }
   .day-label { font-weight: bold; }
   .date-label { font-size: 1.364em; font-weight: 550; }
-  .events { display: grid; padding: .818em; border-radius: 12px; border: 1px solid var(--message-border); background: var(--message-bg); }
+  /* Events takes no clicks without a calendar app, so it wears the insensitive colour. */
+  .events, .world-clocks {
+    display: grid; margin: 4px; padding: .818em; border-radius: 12px; border: 1px solid var(--message-border);
+    background: var(--cal-card); box-shadow: var(--message-shadow); text-align: left;
+  }
+  .events { background: var(--cal-card-off); }
+  .world-clocks { font-weight: 500; }
+  .world-clocks:hover { background: var(--message-hover); }
   .events-title { padding-bottom: 6px; color: var(--pop-dim); font-weight: 500; }
   .event-placeholder { color: var(--pop-dim); font-style: italic; }
   button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }

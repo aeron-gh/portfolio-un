@@ -1,21 +1,51 @@
-// The app grid as Ubuntu 26.04 shows it: 10 columns × 3 rows of 64px icons on wide screens (upstream GNOME uses 8),
-// app folders, and an order the visitor can change by dragging.
+// The app grid as Ubuntu 26.04 shows it: iconGrid.js tile fitting, app folders, a draggable order.
 import type { AppEntry, AppId } from '../apps/registry';
 
 export type GridTile = { kind: 'app'; id: AppId } | { kind: 'folder'; id: 'Utilities'; apps: AppId[] };
 
 export const ORDER_KEY = 'ubuntu.app-grid.v1';
+/** The app-picker-layout schema default for our apps: Settings 7, Utilities 12, Help 16. */
+export const DEFAULT_ORDER = ['settings', 'Utilities', 'help']; // the rest follow by name
+export const FOLDER_NAME_KEY = 'ubuntu.app-folder-name.v1';
+
+/** The Utilities folder's name, kept on a blank rename (appDisplay.js _maybeUpdateFolderName). */
+export function folderName(store: Store | null): string {
+  try {
+    return store?.getItem(FOLDER_NAME_KEY)?.trim() || 'Utilities';
+  } catch {
+    return 'Utilities';
+  }
+}
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-export function gridShape(width: number): { cols: number; rows: number; icon: number } {
-  if (width >= 1200) return { cols: 10, rows: 3, icon: 64 };
-  if (width >= 900) return { cols: 8, rows: 3, icon: 64 };
-  return { cols: 6, rows: 4, icon: 48 };
+export type GridLayout = { cols: number; rows: number; icon: number; tile: number; gapX: number; gapY: number; left: number; top: number };
+
+/** iconGrid.js adaptToSize and _calculateSpacing, with values read from the running shell. */
+export function gridLayout(w: number, h: number): GridLayout {
+  const padX = 18 + w * 0.1; // page-padding 18 + half of PAGE_PREVIEW_RATIO (0.2) for the page arrows
+  const padY = 24;
+  // Gap 32 grows to fill the row.
+  const fit = (room: number, pad: number, tile: number, n: number) => {
+    const empty = room - 2 * pad - n * tile - 32 * (n - 1);
+    const gap = n > 1 ? 32 + empty / (n - 1) : 36;
+    return gap > 36 ? { gap: 36, start: pad + Math.max((empty - 4 * (n - 1)) / 2, 0) } : { gap, start: pad }; // at most 36, the rest centres the tiles
+  };
+  let out!: GridLayout;
+  for (const icon of [64, 48, 32, 22, 16]) {
+    const tile = icon + 48; // 12px padding, a 6px gap and an 18px label
+    const cols = Math.max(1, 1 + Math.floor((w - 2 * padX - tile) / (tile + 32)));
+    const rows = Math.max(1, 1 + Math.floor((h - 2 * padY - tile) / (tile + 32)));
+    const x = fit(w, padX, tile, cols);
+    const y = fit(h, padY, tile, rows);
+    out = { cols, rows, icon, tile, gapX: x.gap, gapY: y.gap, left: x.start, top: y.start };
+    if (cols >= 2 && rows >= 2) break;
+  }
+  return out;
 }
 
 export function tiles(apps: AppEntry[], order: string[]): GridTile[] {
   const out: GridTile[] = apps.filter((a) => !a.folder).map((a) => ({ kind: 'app', id: a.id }));
-  const inFolder = apps.filter((a) => a.folder === 'Utilities').map((a) => a.id);
+  const inFolder = apps.filter((a) => a.folder === 'Utilities').sort((a, b) => a.name.localeCompare(b.name)).map((a) => a.id);
   if (inFolder.length) out.push({ kind: 'folder', id: 'Utilities', apps: inFolder });
   const name = (t: GridTile) => (t.kind === 'app' ? (apps.find((a) => a.id === t.id)?.name ?? t.id) : t.id);
   const rank = (t: GridTile) => {
@@ -39,12 +69,12 @@ export function moveTile(ids: string[], id: string, to: number): string[] {
 
 export function loadOrder(store: Store | null): string[] {
   try {
-    const v: unknown = JSON.parse(store?.getItem(ORDER_KEY) ?? '[]');
+    const v: unknown = JSON.parse(store?.getItem(ORDER_KEY) ?? 'null');
     if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v;
   } catch {
     /* corrupt: default order */
   }
-  return [];
+  return [...DEFAULT_ORDER];
 }
 
 export function saveOrder(store: Store | null, order: string[]): boolean {

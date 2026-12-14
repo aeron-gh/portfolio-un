@@ -19,12 +19,11 @@ test('a visitor sees the dock with the built apps and Show Apps', async ({ page 
   const dock = page.locator('nav.dock');
   await expect(dock).toBeVisible();
   const box = (await dock.boundingBox())!;
-  expect(box.width).toBe(66);
+  expect(box.width).toBe(67);
   expect(box.y).toBe(32);
-  await expect(dock.locator('.tile')).toHaveCount(7); // Firefox, Files, Terminal, Text Editor, App Center, Trash, Show Apps
+  await expect(dock.locator('.tile')).toHaveCount(5); // Firefox, Files, App Center, Trash, Show Apps
   await expect(tile(page, 'firefox')).toBeVisible();
   await expect(tile(page, 'files')).toBeVisible();
-  await expect(tile(page, 'text-editor')).toBeVisible();
   await expect(tile(page, 'app-center')).toBeVisible();
   await expect(dock.getByRole('button', { name: 'Show Apps' })).toBeVisible();
 });
@@ -115,7 +114,7 @@ test('desktop icons now start right of the dock', async ({ page }) => {
   await session(page, false);
   for (const icon of await page.locator('.desktop-icon').all()) {
     const b = (await icon.boundingBox())!;
-    expect(b.x).toBeGreaterThanOrEqual(66);
+    expect(b.x).toBeGreaterThanOrEqual(67);
   }
 });
 
@@ -127,6 +126,7 @@ test('the Trash opens in Files, and that window belongs to the Trash icon until 
   await trash(page).click({ button: 'right' });
   const menu = page.getByRole('menu', { name: 'Trash' });
   await expect(menu.getByRole('menuitem')).toHaveText(['New Window']); // empty: no Empty Trash; a location: no Pin
+  expect((await menu.boundingBox())!.width).toBe(214); // 15em, less the 6px arrow strip at its side
   await page.keyboard.press('Escape');
   await trash(page).click();
   await expect(filesWin(page)).toHaveAttribute('aria-label', 'Trash');

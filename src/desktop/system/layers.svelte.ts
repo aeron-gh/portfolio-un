@@ -9,14 +9,14 @@ let seq = 0;
 export function openLayer(): Layer {
   const id = ++seq;
   stack.push(id);
-  layers.open++;
+  layers.open = stack.length; // set, never ++: a read here can go stale and makes an opener's effect loop
   return {
     top: () => stack[stack.length - 1] === id,
     close() {
       const i = stack.indexOf(id);
       if (i < 0) return;
       stack.splice(i, 1);
-      layers.open--;
+      layers.open = stack.length;
     },
   };
 }

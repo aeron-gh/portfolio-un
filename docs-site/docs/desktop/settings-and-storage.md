@@ -17,6 +17,7 @@ device and is never sent anywhere.
 | `ubuntu.desktop-icons.v1` | Where each desktop icon sits (`path → cell`) | `shell/DesktopIcons.svelte` |
 | `ubuntu.desktop-arrange.v1` | The "Arrange By" choices | `shell/desktop-arrange.ts` |
 | `ubuntu.dock.v1` | Pinned dock apps, in order | `shell/dock.ts` |
+| `ubuntu.app-folder-name.v1` | The Utilities folder's name, after a rename | `shell/app-grid.ts` |
 | `ubuntu.app-grid.v1` | The visitor's own app grid order | `shell/app-grid.ts` |
 | `ubuntu.session.v1` | `ubuntu` or `fullscreen`, the last session picked at login | `system/fullscreen.ts` |
 | `ubuntu.welcome.v1` | `1` once the "Welcome to Ubuntu 26.04 LTS" note has been shown | `system/notifications.svelte.ts` |

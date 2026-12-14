@@ -10,7 +10,10 @@ Rules in `shell/dock.ts`, the right-click menu in `shell/dock-menu.ts` (loaded o
 
 ## Layout
 
-- Left edge, full height under the top bar, **66px** wide (48px icons + padding), opaque `#131313`.
+- Left edge, full height under the top bar, **67px** wide: 66px of items and a 1px `#202020` edge. Opaque `#131313`.
+  Items are 60px tall, 4px apart; the divider is 48px wide with 3px above and below.
+- Pinned by default: **Firefox, Files, App Center**, and Help once it is built. These are the `favorite-apps` a
+  default Ubuntu install has. Pinned apps are left out of the app grid.
 - Pinned apps, then running apps that are not pinned, then a divider, Trash, and **Show Apps** (the Ubuntu logo) at
   the bottom.
 - **Trash** opens the Trash in Files, and a Files window with a tab in the Trash counts as the Trash's. Its icon shows a

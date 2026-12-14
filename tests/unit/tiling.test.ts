@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { EDGE, freeTile, popupCandidates, snapFor, snapRect } from '../../src/desktop/wm/tiling';
 import { createWm, minimizeWin, openWin, tileRect } from '../../src/desktop/wm/windows';
 
-const AREA = { x: 66, y: 32, w: 1214, h: 768 };
+const AREA = { x: 67, y: 32, w: 1213, h: 768 };
 const MID = { x: 400, y: 300, w: 600, h: 400 };
 const ATTOP = { ...MID, y: AREA.y };
 

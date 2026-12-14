@@ -17,7 +17,8 @@ async function run(page: Page, line: string) {
 
 async function open(page: Page) {
   await session(page);
-  await page.locator('.dock .tile[data-app="terminal"]').click();
+  await page.getByRole('button', { name: 'Show Apps' }).click();
+  await page.locator('.overview-tile[data-tile="terminal"]').click();
   await expect(term(page).locator('.term .line').last()).toHaveText('ubuntu@aeron:~$  '); // the prompt, then the cursor's cell
 }
 

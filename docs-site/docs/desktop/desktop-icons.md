@@ -25,7 +25,10 @@ an icon at once.
 
 ## The grid
 
-- Each cell is **96 × 112 px**, with an 8 px margin around the grid.
+- The grid follows Desktop Icons NG at Ubuntu's *standard* size: as many 128 × 114 px slots as fit, then the space is
+  shared out evenly (on 1920 × 1080: 14 columns of 132 px, 9 rows of 116 px). Each icon is its cell less 2 px all
+  round: a 64 px picture and a label of up to two lines in the 11 pt system font.
+- The picture is Yaru's 256 px drawing scaled down, as GTK picks it for 64 px.
 - Icons fill from the **bottom-right corner**: up the rightmost column first, then the next column to the left.
 - Drag an icon and it lands on the free cell nearest to where you dropped it. A move under 4 px counts as a click.
 - After a drag, every icon's cell is saved (`ubuntu.desktop-icons.v1`), so the other icons stay where they are.

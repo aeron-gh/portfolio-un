@@ -65,12 +65,14 @@ export const APPS: AppEntry[] = [
   { id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'configuration'], built: false, window: WIDE },
   {
     id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: true,
+    folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS
     window: { w: 600, h: 498, minW: 360, minH: 294 }, // window.ui
     load: () => import('./image-viewer/ImageViewer.svelte'),
   },
   {
     // window-width and window-height (1280): the size a document opens at, trimmed to the screen.
     id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', keywords: ['pdf'], built: true,
+    folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS
     window: { w: 1280, h: 1280, minW: 360, minH: 360 }, // pps-window: at least 360 each way
     load: () => import('./document-viewer/DocumentViewer.svelte'),
   },
@@ -84,8 +86,8 @@ export const APPS: AppEntry[] = [
   },
 ];
 
-/** Ubuntu's dock order with the owner's apps (Settings is not pinned on real Ubuntu). */
-export const PINNED_DEFAULT: AppId[] = ['firefox', 'files', 'terminal', 'text-editor', 'music', 'app-center', 'help'];
+/** Ubuntu's favorite-apps that a default install has: Firefox, Files, App Center, Help. */
+export const PINNED_DEFAULT: AppId[] = ['firefox', 'files', 'app-center', 'help'];
 
 export function testModeFrom(search: string): boolean {
   return new URLSearchParams(search).has('test-apps');

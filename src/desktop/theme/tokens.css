@@ -72,14 +72,16 @@
   --win-outline: rgb(255 255 255 / .07);
   /* Quick Settings tiles and tile menus (compiled Yaru shell CSS; st-darken = HSL lightness − 4). */
   --accent-hover: hsl(from var(--accent) h s calc(l - 4));
-  --focus-ring: color-mix(in srgb, var(--accent) 80%, transparent);
+  --focus-base: var(--accent);
+  --focus-ring: color-mix(in srgb, var(--focus-base) 80%, transparent);
   --qs-arrow: #d9d9d9;
   --qs-arrow-hover: #cfcfcf;
   --qs-arrow-on: color-mix(in srgb, var(--accent) 92%, #222222);
   --qs-arrow-on-hover: hsl(from var(--qs-arrow-on) h s calc(l - 4));
   --qs-sep: rgb(34 34 34 / .25);
   --qs-sep-on: color-mix(in srgb, var(--accent) 80%, #fff);
-  --qs-menu-bg: #fff;
+  --qs-menu-bg: #e4e4e4; /* .quick-toggle-menu:insensitive, the menu box takes no clicks */
+  --menu-insensitive: #7b7b7b; /* .popup-menu-item:insensitive, for menu rows that take no clicks */
   --qs-menu-border: rgb(0 0 0 / .09);
   --qs-menu-shadow: 0 1px 2px 0 rgb(0 0 0 / .03);
   --qs-header-icon: rgb(34 34 34 / .2);
@@ -91,6 +93,9 @@
   --cal-hover: #ededed;
   --cal-selected: #e8e8e8;
   --cal-weekend: #7b7b7b;
+  --cal-card: #fff;
+  --cal-card-off: #fff;
+  --fg-insensitive: rgb(34 34 34 / .4); /* St's :insensitive, for anything that takes no clicks */
   --menu-line: rgb(34 34 34 / .15);
   /* Desktop icons (Desktop Icons NG: GTK3 .view colour) and the rename popover (Yaru GTK3). */
   --icon-select: rgb(0 0 0 / .2);
@@ -144,14 +149,16 @@
   --hb-shade: rgb(0 0 6 / .36);
   --accent-hover: hsl(from var(--accent) h s calc(l + 4));
   /* Dark style lightens the accent for focus rings: st-mix(accent, white, 60%) at 80%. */
-  --focus-ring: color-mix(in srgb, color-mix(in srgb, var(--accent) 60%, #fff) 80%, transparent);
+  --focus-base: color-mix(in srgb, var(--accent) 60%, #fff);
+  --focus-ring: color-mix(in srgb, var(--focus-base) 80%, transparent);
   --qs-arrow: #5a5a5f;
   --qs-arrow-hover: #646469;
   --qs-arrow-on: color-mix(in srgb, var(--accent) 85%, #fff);
   --qs-arrow-on-hover: hsl(from var(--qs-arrow-on) h s calc(l + 4));
   --qs-sep: rgb(255 255 255 / .25);
   --qs-sep-on: color-mix(in srgb, var(--accent) 70%, #fff);
-  --qs-menu-bg: #47474c;
+  --qs-menu-bg: #48484b;
+  --menu-insensitive: #9b9b9d;
   --qs-menu-border: transparent;
   --qs-menu-shadow: none;
   --qs-header-icon: rgb(255 255 255 / .2);
@@ -162,6 +169,9 @@
   --cal-hover: #47474c;
   --cal-selected: #4c4c52;
   --cal-weekend: #9b9b9d;
+  --cal-card: #47474c;
+  --cal-card-off: #3f3f44; /* st-darken(#47474c, 3%) */
+  --fg-insensitive: rgb(255 255 255 / .5);
   --menu-line: rgb(255 255 255 / .1);
   --icon-select: rgb(255 255 255 / .2);
   --icon-hover: rgb(255 255 255 / .15);

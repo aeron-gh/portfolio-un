@@ -23,15 +23,22 @@ thumbnail to move it there. Workspace thumbnails appear when there is more than 
 
 ## Search
 
-Start typing anywhere in the Overview and the text goes into the search entry ("Type to search"). App results come
+The search entry ("Type to search") has no focus when the Overview opens, as in GNOME. Start typing anywhere and the
+text goes into it. App results come
 first, then one section per search provider, at most 5 rows each. Search providers belong to apps (files need Files,
 settings need Settings), so until those apps exist only app results show. Esc clears the search first, then closes the
 Overview.
 
 ## App grid
 
-- **10 columns × 3 rows** of 64px icons on wide screens (what the real 26.04 shows), 8 columns below 1200px, smaller
-  icons below 900px.
+- Tiles are fitted the way `iconGrid.js` does it (`shell/app-grid.ts` `gridLayout`): 112px tiles of 64px icons, 32px
+  apart, the gap growing to at most 36px, with 10% of the width on each side kept for the page arrows. At 1920×1080
+  that is **10 columns × 5 rows**. Smaller boxes get fewer tiles, then smaller icons.
+- Two workspace previews above the grid at 15% size, 24px apart; the ones not in use shrink to 94%.
+- Pinned apps are not shown. On a first visit the grid has Utilities, Terminal and Text Editor: GNOME's saved
+  layout places Utilities, the rest follow by name.
+- **Utilities** holds Document Viewer and Image Viewer (`misc/config.js`). Its dialog is 550px square, centred on the
+  screen, over an 80% black shade. The pencil renames the folder; the name is saved (`ubuntu.app-folder-name.v1`).
 - Pages with dots below; scroll or drag to change page (400 ms).
 - Folders open as a dialog. Drag an icon to reorder it; the order is saved (`ubuntu.app-grid.v1`) and broken saved
   data falls back to the default order.

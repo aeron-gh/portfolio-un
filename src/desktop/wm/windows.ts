@@ -296,7 +296,7 @@ export function runningApps(wm: Wm): AppId[] {
 /** Dynamic workspaces: every workspace in use, plus exactly one empty one at the end. */
 export function workspaceCount(wm: Wm): number {
   const lastUsed = Math.max(-1, ...wm.wins.map((w) => w.workspace));
-  return Math.max(lastUsed + 2, wm.workspace + 1);
+  return Math.max(2, lastUsed + 2, wm.workspace + 1); // 2: windowManager.js MIN_NUM_WORKSPACES
 }
 
 /** Drop empty workspaces other than the active one, renumbering the rest. */

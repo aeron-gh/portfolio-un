@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// Empty top bar: no icon, button or window is under it, so nothing shows a hover.
+const park = (page: Page) => page.mouse.move(400, 16);
+
 // Fixed time and no Battery API, so screenshots are identical on every run.
 async function prepare(page: Page, style: 'light' | 'dark') {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -35,7 +38,7 @@ for (const style of ['light', 'dark'] as const) {
     await page.keyboard.press('Enter');
     await expect(page.locator('.wall.real.show')).toBeVisible();
     const shot = async (name: string) => {
-      await page.mouse.move(1270, 790);
+      await park(page);
       await expect(page).toHaveScreenshot(`${name}-${style}.png`);
       await page.keyboard.press('Escape');
     };
@@ -51,7 +54,7 @@ for (const style of ['light', 'dark'] as const) {
     await expect(page.locator('.app-grid')).toBeVisible();
     await shot('app-grid');
     await page.evaluate(() => (window as unknown as { ubuntu: { launch: (a: string) => Promise<string> } }).ubuntu.launch('test-window'));
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`window-${style}.png`);
     await page.locator('nav.dock .tile[data-app="test-window"]').click({ button: 'right' });
     await shot('dock-menu');
@@ -70,10 +73,10 @@ for (const style of ['light', 'dark'] as const) {
     await page.locator('.desktop-icon[data-path="/home/ubuntu/Desktop/README.md"]').dblclick();
     const win = page.locator('.window[data-app="text-editor"]');
     await expect(win.getByRole('textbox')).toBeFocused();
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`text-editor-${style}.png`);
     await win.getByRole('button', { name: 'Main Menu' }).click();
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`text-editor-menu-${style}.png`);
     await page.keyboard.press('Escape'); // focus goes back to the menu button, as in GTK
     await win.getByRole('textbox').focus();
@@ -81,7 +84,7 @@ for (const style of ['light', 'dark'] as const) {
     await page.keyboard.type('x');
     await win.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`text-editor-save-${style}.png`);
   });
 
@@ -96,24 +99,24 @@ for (const style of ['light', 'dark'] as const) {
     const win = page.locator('.window[data-app="files"]');
     const item = (name: string) => win.getByRole('listbox', { name: 'Content' }).getByRole('option', { name, exact: true });
     await expect(item('Documents')).toBeVisible();
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`files-${style}.png`);
     await item('Documents').click({ button: 'right' });
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`files-menu-${style}.png`);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(3100); // Esc moved the focus: GTK's ring stays 3 seconds, and would show on the next menu
     await win.getByRole('button', { name: 'View Options' }).click();
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`files-view-options-${style}.png`);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+Shift+N');
     await page.keyboard.type('Reports');
-    await page.mouse.move(1270, 790);
+    await park(page);
     await expect(page).toHaveScreenshot(`files-new-folder-${style}.png`);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+1');
-    await page.mouse.move(1270, 790);
+    await park(page);
     // The dates are relative to today, so they are left out of the picture.
     await expect(page).toHaveScreenshot(`files-list-${style}.png`, { mask: [win.locator('.date')] });
   });

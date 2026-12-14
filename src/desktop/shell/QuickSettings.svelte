@@ -22,9 +22,9 @@
 
   let box = $state<HTMLElement>();
   let menuEl = $state<HTMLElement>();
-  let open = $state<{ id: MenuId; top: number; from: HTMLElement } | null>(null);
+  let open = $state<{ id: MenuId; row: string; top: number; from: HTMLElement } | null>(null);
   let closing = $state(false);
-  let gridMin = $state(0);
+  let menuH = $state(0);
   const opener = document.activeElement as HTMLElement | null;
   const dark = $derived(currentStyle() === 'dark');
   const radios = $derived<Radios>({ wifi: settings.wifi, bluetooth: settings.bluetooth, airplane: settings.airplane });
@@ -49,7 +49,7 @@
 
   const tiles: Tile[] = $derived([
     {
-      id: 'wifi', title: 'Wi–Fi', subtitle: settings.wifi ? 'Home' : null, icon: wifiIcon(settings.wifi, devices.online),
+      id: 'wifi', title: 'Wi-Fi', subtitle: settings.wifi ? 'Home' : null, icon: wifiIcon(settings.wifi, devices.online),
       checked: settings.wifi, toggle: () => radio('wifi', !settings.wifi), menu: 'wifi', menuLabel: 'Open Wi–Fi menu',
     },
     {
@@ -80,23 +80,32 @@
     },
     wifi: {
       icon: 'network-wireless-symbolic', title: 'Wi–Fi', active: settings.wifi,
-      rows: settings.wifi ? [{ kind: 'item', id: 'home', label: 'Home', icon: 'network-wireless-signal-excellent-symbolic', secure: true, selected: true }] : [],
+      rows: [
+        ...(settings.wifi ? [{ kind: 'item' as const, id: 'home', label: 'Home', icon: 'network-wireless-signal-excellent-symbolic', secure: true, selected: true }] : []),
+        { kind: 'separator' },
+        { kind: 'item', id: 'all-networks', label: 'All Networks', run: closePanel },
+      ],
     },
     bluetooth: {
-      icon: 'bluetooth-active-symbolic', title: 'Bluetooth', active: settings.bluetooth, rows: [],
+      icon: 'bluetooth-active-symbolic', title: 'Bluetooth', active: settings.bluetooth,
       placeholder: settings.bluetooth ? 'No available or connected devices' : 'Turn on Bluetooth to connect to devices',
+      rows: [{ kind: 'separator' }, { kind: 'item', id: 'bluetooth-settings', label: 'Bluetooth Settings', run: closePanel }],
     },
     'power-mode': {
       icon: 'power-profile-balanced-symbolic', title: 'Power Mode', active: settings.powerMode !== 'balanced',
-      rows: PROFILES.map((p) => ({ kind: 'item' as const, id: p.id, label: p.name, icon: p.icon, ornament: p.id === settings.powerMode ? ('check' as const) : ('none' as const), run: () => setPowerMode(p.id) })),
+      rows: [
+        ...PROFILES.map((p) => ({ kind: 'item' as const, id: p.id, label: p.name, icon: p.icon, ornament: p.id === settings.powerMode ? ('check' as const) : ('none' as const), run: () => setPowerMode(p.id) })),
+        { kind: 'separator' },
+        { kind: 'item', id: 'power-settings', label: 'Power Settings', run: closePanel },
+      ],
     },
   });
 
-  // A tile's menu opens right under its row, across the whole grid; the panel grows when the menu needs the room.
+  // quickSettings.js: a menu opens under its row, across the grid, and pushes the later rows down.
   function toggleMenu(id: MenuId, from: HTMLElement, byKey: boolean) {
     if (open?.id === id) return closeMenu();
     const row = from.closest<HTMLElement>('[data-row]')!;
-    open = { id, top: row.offsetTop + row.offsetHeight, from };
+    open = { id, row: row.dataset.row!, top: row.offsetTop + row.offsetHeight, from };
     closing = false;
     if (byKey) tick().then(() => menuEl?.querySelector<HTMLElement>('.item')?.focus());
   }
@@ -111,8 +120,9 @@
     from?.focus();
   }
   $effect(() => {
-    gridMin = open && menuEl ? open.top + 12 + menuEl.offsetHeight : 0;
+    menuH = open && menuEl ? menuEl.offsetHeight : 0;
   });
+  const pairs = $derived(tiles.reduce<Tile[][]>((rows, t, i) => (i % 2 ? rows[rows.length - 1].push(t) : rows.push([t]), rows), []));
 
   onMount(() => {
     layer = openLayer();
@@ -144,14 +154,28 @@
   }
 </script>
 
+<!-- The room a menu takes under its row: it grows, then the menu fades in. -->
+{#snippet space(row: string)}
+  {#if open?.row === row}
+    <div class="menu-space" class:closing style:--h="{menuH + 12}px" onanimationend={closed}></div>
+  {/if}
+{/snippet}
+
 <div class="quick-settings" bind:this={box} role="dialog" aria-label="System" tabindex="-1" onkeydown={onkey}>
   <div class="qs-panel" class:dim={open && !closing}>
-    <div class="grid" style:min-height={gridMin ? `${gridMin}px` : null}>
-      <div class="system" data-row>
+    <div class="grid">
+      <div class="system" data-row="system">
         <div class="battery">
           <span class="sym" style:--icon={`url(${icon(batteryIcon(devices.battery))})`}></span>{batteryLabel(devices.battery)}
         </div>
         <span class="spacer"></span>
+        <!-- Screenshot and Settings close the panel until those apps exist. -->
+        <button class="round" aria-label="Take Screenshot" onclick={closePanel}>
+          <span class="sym" style:--icon={`url(${icon('screenshooter-symbolic')})`}></span>
+        </button>
+        <button class="round" aria-label="Settings" onclick={closePanel}>
+          <span class="sym" style:--icon={`url(${icon('org.gnome.Settings-symbolic')})`}></span>
+        </button>
         <button class="round" aria-label="Lock Screen" onclick={() => { closePanel(); dispatch('lock'); }}>
           <span class="sym" style:--icon={`url(${icon('system-lock-screen-symbolic')})`}></span>
         </button>
@@ -159,29 +183,35 @@
           <span class="sym" style:--icon={`url(${icon('system-shutdown-symbolic')})`}></span>
         </button>
       </div>
-      <div class="slider-row" data-row>
+      {@render space('system')}
+      <div class="slider-row">
         <button class="slider-icon" aria-label={settings.muted ? 'Unmute' : 'Mute'} onclick={toggleMute}>
           <span class="sym" style:--icon={`url(${icon(volumeIcon(settings.volume, settings.muted))})`}></span>
         </button>
         <Slider value={settings.muted ? 0 : settings.volume / 100} label="Volume" onchange={setVolume} />
       </div>
-      <div class="slider-row" data-row>
+      <div class="slider-row">
         <span class="slider-icon"><span class="sym" style:--icon={`url(${icon('display-brightness-symbolic')})`}></span></span>
         <Slider value={settings.brightness / 100} label="Brightness" onchange={(v) => updateSettings({ brightness: Math.round(v * 100) })} />
       </div>
-      {#each tiles as t (t.id)}
-        <div class="tile" class:checked={t.checked} class:has-menu={!!t.menu} data-row data-tile={t.id}>
-          <button class="tile-main" role="switch" aria-checked={t.checked} onclick={t.toggle}>
-            <span class="sym" style:--icon={`url(${icon(t.icon)})`}></span>
-            <span class="text"><span class="title">{t.title}</span>{#if t.subtitle}<span class="subtitle">{t.subtitle}</span>{/if}</span>
-          </button>
-          {#if t.menu}
-            <span class="sep"></span>
-            <button class="arrow" aria-label={t.menuLabel} aria-expanded={open?.id === t.menu} onclick={(e) => toggleMenu(t.menu!, e.currentTarget, e.detail === 0)}>
-              <span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span>
-            </button>
-          {/if}
+      {#each pairs as pair, ri (ri)}
+        <div class="tile-row" data-row="tiles-{ri}">
+          {#each pair as t (t.id)}
+            <div class="tile" class:checked={t.checked} class:has-menu={!!t.menu} data-tile={t.id}>
+              <button class="tile-main" role="switch" aria-checked={t.checked} onclick={t.toggle}>
+                <span class="sym" style:--icon={`url(${icon(t.icon)})`}></span>
+                <span class="text"><span class="title">{t.title}</span>{#if t.subtitle}<span class="subtitle">{t.subtitle}</span>{/if}</span>
+              </button>
+              {#if t.menu}
+                <span class="sep"></span>
+                <button class="arrow" aria-label={t.menuLabel} aria-expanded={open?.id === t.menu} onclick={(e) => toggleMenu(t.menu!, e.currentTarget, e.detail === 0)}>
+                  <span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span>
+                </button>
+              {/if}
+            </div>
+          {/each}
         </div>
+        {@render space(`tiles-${ri}`)}
       {/each}
     </div>
   </div>
@@ -189,19 +219,17 @@
     <!-- While a tile menu is open the rest of the panel is dimmed and inactive: a click there only closes the menu. -->
     <div class="catcher" role="presentation" onclick={closeMenu}></div>
     {@const m = menus[open.id]}
-    <div class="menu" class:closing bind:this={menuEl} role="menu" aria-label={m.title} style:top={`${19 + open.top + 12}px`} onanimationend={closed}>
+    <div class="menu" class:closing bind:this={menuEl} role="menu" aria-label={m.title} style:top={`${19 + open.top + 12}px`}>
       <div class="header">
         <span class="header-icon" class:active={m.active}><span class="sym" style:--icon={`url(${icon(m.icon)})`}></span></span>
         <span class="header-title">{m.title}</span>
       </div>
+      {#if m.placeholder}<p class="placeholder">{m.placeholder}</p>{/if}
       {#each m.rows as r, i (i)}
         {#if r.kind === 'separator'}
           <div class="separator" role="separator"></div>
         {:else}
-          <button class="item" class:ornamented={!!r.ornament} role={r.ornament ? 'menuitemradio' : 'menuitem'} aria-checked={r.ornament ? r.ornament === 'check' : undefined} data-id={r.id} onclick={() => r.run?.()}>
-            {#if r.ornament}
-              <span class="ornament">{#if r.ornament === 'check'}<span class="sym" style:--icon={`url(${icon('ornament-check-symbolic')})`}></span>{/if}</span>
-            {/if}
+          <button class="item" role={r.ornament ? 'menuitemradio' : 'menuitem'} aria-checked={r.ornament ? r.ornament === 'check' : undefined} data-id={r.id} onclick={() => r.run?.()}>
             {#if r.icon}
               <span class="item-icon">
                 <span class="sym" style:--icon={`url(${icon(r.icon)})`}></span>
@@ -209,11 +237,12 @@
               </span>
             {/if}
             <span class="label">{r.label}</span>
+            <!-- popupMenu.js PopupImageMenuItem: the ornament goes after the label -->
+            {#if r.ornament === 'check'}<span class="sym" style:--icon={`url(${icon('ornament-check-symbolic')})`}></span>{/if}
             {#if r.selected}<span class="sym" style:--icon={`url(${icon('object-select-symbolic')})`}></span>{/if}
           </button>
         {/if}
       {/each}
-      {#if m.placeholder}<p class="placeholder">{m.placeholder}</p>{/if}
     </div>
   {/if}
 </div>
@@ -230,12 +259,16 @@
   }
   .qs-panel.dim { filter: brightness(.6); }
   .catcher { position: absolute; inset: 0; }
-  .grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 12px; }
-  .system, .slider-row { grid-column: 1 / -1; display: flex; align-items: center; }
-  .system { gap: 12px; }
+  .grid { position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .system, .slider-row { display: flex; align-items: center; }
+  .system { gap: 12px; height: 38px; }
+  .tile-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  /* Pulled up over the row gap, so at height 0 nothing moves. */
+  .menu-space { flex: none; margin-top: -12px; height: var(--h); animation: space-in 200ms var(--ease) both; } /* --h: menu + 12px */
+  .menu-space.closing { animation: space-out 200ms 200ms var(--ease) both; } /* the menu fades first, then this shrinks */
   .spacer { flex: 1; }
-  .battery { display: flex; align-items: center; gap: 9px; padding: 10.5px 12px; border-radius: 16.8px; background: var(--pop-button); font-weight: 500; }
-  .round { display: grid; place-items: center; padding: 10.5px; border-radius: 999px; background: var(--pop-button); }
+  .battery { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px 0 15px; border-radius: 16.8px; background: var(--pop-button); font-weight: 500; }
+  .round { display: grid; place-items: center; padding: 11px; border-radius: 999px; background: var(--pop-button); }
   .round:hover { background: var(--pop-button-hover); }
   .round:active, .round[aria-expanded='true'] { background: var(--pop-button-active); }
   .slider-row { gap: 6px; }
@@ -253,7 +286,7 @@
   .subtitle { font-size: .818em; }
   .sep { width: 1px; background: var(--qs-sep); }
   .checked .sep { background: var(--qs-sep-on); }
-  .arrow { display: grid; place-items: center; padding: .409em .71575em; border-radius: 0 16.8px 16.8px 0; background: var(--qs-arrow); }
+  .arrow { display: grid; place-items: center; width: 36px; border-radius: 0 16.8px 16.8px 0; background: var(--qs-arrow); }
   .arrow:hover { background: var(--qs-arrow-hover); }
   .checked .arrow { background: var(--qs-arrow-on); color: #fff; }
   .checked .arrow:hover { background: var(--qs-arrow-on-hover); }
@@ -268,19 +301,20 @@
   .header-icon { display: grid; place-items: center; padding: 9px; border-radius: 999px; background: var(--qs-header-icon); }
   .header-icon .sym { width: 1.6365em; height: 1.6365em; }
   .header-icon.active { background: var(--accent); color: #fff; }
-  .header-title { font-size: 1.364em; font-weight: 500; }
+  .header-title { align-self: start; margin-top: 7px; font-size: 1.364em; font-weight: 500; }
   .item { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; border-radius: 12px; text-align: left; }
   .item:hover, .item:focus-visible { background: color-mix(in srgb, var(--pop-fg) 10%, transparent); box-shadow: none; }
-  .item.ornamented { padding-left: 6px; } /* popupMenu.js: CHECK and NONE ornaments */
-  .ornament { display: grid; place-items: center; width: 1.091em; flex: none; }
   .item-icon { display: flex; align-items: flex-end; }
   .secure { width: .5455em; height: .5455em; }
-  .label { flex: 1; }
-  .separator { height: 1px; margin: 6px 12px; background: color-mix(in srgb, var(--pop-fg) 15%, transparent); }
+  .label { min-width: 0; }
+  .separator { height: 1px; margin: 9px 12px; background: color-mix(in srgb, var(--pop-fg) 15%, transparent); }
   :global(:root[data-style='dark']) .separator { background: rgb(255 255 255 / .1); }
-  .placeholder { margin: 0; padding: 2em 4em; text-align: center; font-size: 1.182em; font-weight: 500; }
+  /* .bt-menu-placeholder: 2em 4em of padding, which St rounds to 35 and 69, leaving a 200px box. */
+  .placeholder { margin: 0; padding: 35px 69px; text-align: center; font-size: 1.182em; font-weight: 500; color: var(--menu-insensitive); }
   /* boxpointer.js: the panel drops in from its button; quickSettings.js: a tile menu makes room, then fades in. */
   @keyframes qs-in { from { opacity: 0; scale: .96; translate: 0 -6px; } }
   @keyframes qs-menu-in { 0%, 50% { opacity: 0; } }
   @keyframes qs-menu-out { to { opacity: 0; } }
+  @keyframes space-in { from { height: 0; } }
+  @keyframes space-out { to { height: 0; } }
 </style>

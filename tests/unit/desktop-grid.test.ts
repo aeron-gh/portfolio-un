@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { CELL, MARGIN, cellAt, cellToXY, gridSize, layout, nearestFree, neighbor } from '../../src/desktop/shell/desktop-grid';
+import { cellAt, cellToXY, gridSize, layout, nearestFree, neighbor } from '../../src/desktop/shell/desktop-grid';
 import { iconFor, noAppDialog, typeLabel } from '../../src/desktop/shell/file-icons';
 
 describe('desktop icon grid', () => {
-  test('grid size from the area left under the top bar', () => {
-    expect(gridSize(1280, 768)).toEqual({ cols: Math.floor((1280 - 2 * MARGIN) / CELL.w), rows: Math.floor((768 - 2 * MARGIN) / CELL.h) });
+  test('grid size: DING fits 128×114 slots, then shares the area out evenly', () => {
+    expect(gridSize(1853, 1048)).toEqual({ cols: 14, rows: 9, cw: 132, ch: 116 }); // 1920×1080 less the dock and top bar
+    expect(gridSize(1213, 768)).toEqual({ cols: 9, rows: 6, cw: 134, ch: 128 });
   });
 
   test('icons fill from the bottom-right corner upwards, then leftwards', () => {
@@ -24,9 +25,11 @@ describe('desktop icon grid', () => {
     expect(l.a).toEqual({ col: 0, row: 1 });
   });
 
-  test('cell ↔ pixel position', () => {
-    expect(cellToXY({ col: 0, row: 0 }, 1280, 768)).toEqual({ x: 1280 - MARGIN - CELL.w, y: 768 - MARGIN - CELL.h });
-    expect(cellAt(1280 - MARGIN - CELL.w / 2, 768 - MARGIN - CELL.h / 2, 1280, 768, 13, 6)).toEqual({ col: 0, row: 0 });
+  test('cell ↔ pixel position, as measured on Ubuntu (Home at 1789,965 on screen)', () => {
+    expect(cellToXY({ col: 0, row: 0 }, 1853, 1048)).toEqual({ x: 1789 - 67, y: 965 - 32 });
+    expect(cellToXY({ col: 0, row: 1 }, 1853, 1048)).toEqual({ x: 1722, y: 817 }); // README.md, one row up
+    expect(cellAt(1722 + 64, 933 + 56, 1853, 1048, 14, 9)).toEqual({ col: 0, row: 0 });
+    expect(cellAt(0, 0, 1853, 1048, 14, 9)).toEqual({ col: 13, row: 8 });
   });
 
   test('nearest free cell spirals out from the target', () => {

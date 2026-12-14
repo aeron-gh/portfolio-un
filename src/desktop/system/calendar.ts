@@ -1,7 +1,7 @@
 // The date menu's calendar and headings (GNOME Shell calendar.js and dateMenu.js).
 export type Day = { date: Date; inMonth: boolean; weekend: boolean; today: boolean };
 
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+export const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const DAY_MS = 86_400_000;
 // GNOME's date formats ("%B %-d %Y") have no comma; Intl adds one in some locales.
 const noComma = (s: string) => s.replace(/,/g, '');
