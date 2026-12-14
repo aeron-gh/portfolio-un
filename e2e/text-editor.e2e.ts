@@ -1,6 +1,14 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const README = '/home/ubuntu/Desktop/README.md';
+
+// The address a web row opens, read from the page check that Firefox then asks for
+async function opens(page: Page, row: Locator): Promise<string | null> {
+  await page.route('**/api/page?*', (r) => r.fulfill({ json: { url: '', error: 'dnsNotFound' } })); // no test goes online
+  const asked = page.waitForRequest('**/api/page?*');
+  await row.dispatchEvent('click'); // clicks even once Firefox covers the dialog
+  return new URL((await asked).url()).searchParams.get('url');
+}
 
 async function session(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -253,15 +261,16 @@ test('Discard Changes… asks first, then puts the saved text back', async ({ pa
 test('About Text Editor: name, developer and version, the real links, and the Credits and Legal pages', async ({ page }) => {
   await session(page);
   await openReadme(page);
-  await editor(page).getByRole('button', { name: 'Main Menu' }).click();
-  await page.getByRole('menu', { name: 'Main Menu' }).getByRole('menuitem', { name: 'About Text Editor' }).click();
+  const openAbout = async () => {
+    await editor(page).getByRole('button', { name: 'Main Menu' }).click();
+    await page.getByRole('menu', { name: 'Main Menu' }).getByRole('menuitem', { name: 'About Text Editor' }).click();
+  };
+  await openAbout();
   const about = page.getByRole('dialog', { name: 'About' });
   await expect(about.getByRole('heading', { name: 'Text Editor' })).toBeVisible();
   await expect(about).toContainText('The GNOME Project');
   await expect(about.getByRole('button', { name: '50.1' })).toBeVisible();
-  await expect(about.getByRole('link', { name: 'Website' })).toHaveAttribute('href', 'https://gitlab.gnome.org/GNOME/gnome-text-editor');
-  await expect(about.getByRole('link', { name: 'Report an Issue' })).toHaveAttribute('href', 'https://bugs.launchpad.net/ubuntu/+source/gnome-text-editor/+filebug?no-redirect');
-  await expect(about.getByRole('link', { name: 'Support Questions' })).toHaveCount(0); // Text Editor sets no support-url
+  await expect(about.getByRole('button', { name: 'Support Questions' })).toHaveCount(0); // Text Editor sets no support-url
   await expect(about.getByRole('button', { name: 'Troubleshooting' })).toBeDisabled();
 
   await about.getByRole('button', { name: 'Credits' }).click();
@@ -271,11 +280,17 @@ test('About Text Editor: name, developer and version, the real links, and the Cr
   await about.getByRole('button', { name: 'Back' }).click();
   await about.getByRole('button', { name: 'Legal' }).click();
   await expect(about).toContainText('© 2020-2025 Christian Hergert, et al.');
-  await expect(about.getByRole('link', { name: 'GNU General Public License, version 3 or later' })).toHaveAttribute('href', 'https://www.gnu.org/licenses/gpl-3.0.html');
   await page.keyboard.press('Escape'); // a subpage goes back first, as AdwNavigationView does
   await expect(about.getByRole('heading', { name: 'Text Editor' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(about).toHaveCount(0);
+
+  // The web rows open Firefox, which then covers the dialog, so they come last.
+  await openAbout();
+  expect(await opens(page, about.getByRole('button', { name: 'Website' }))).toBe('https://gitlab.gnome.org/GNOME/gnome-text-editor');
+  expect(await opens(page, about.getByRole('button', { name: 'Report an Issue' }))).toBe('https://bugs.launchpad.net/ubuntu/+source/gnome-text-editor/+filebug?no-redirect');
+  await about.getByRole('button', { name: 'Legal' }).dispatchEvent('click');
+  expect(await opens(page, about.getByRole('button', { name: 'GNU General Public License, version 3 or later' }))).toBe('https://www.gnu.org/licenses/gpl-3.0.html');
 });
 
 /** Start with saved recent documents, newest first, as an earlier visit would have left them. */
