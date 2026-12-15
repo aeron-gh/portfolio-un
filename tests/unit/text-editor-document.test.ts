@@ -82,8 +82,9 @@ describe('line endings (GtkSourceFile newline-type)', () => {
 
   test('edited with \\n only, and written back with the document\'s own ending', () => {
     expect(asEdited('a\r\nb\rc\nd')).toBe('a\nb\nc\nd');
-    expect(asWritten(doc({ text: 'a\nb\n', newline: '\r\n' }))).toBe('a\r\nb\r\n');
-    expect(asWritten(doc({ text: 'a\nb', newline: '\r' }))).toBe('a\rb');
-    expect(asWritten(doc({ text: 'a\nb' }))).toBe('a\nb');
+    expect(asEdited('a\r\n\r\n')).toBe('a\n'); // only the last line break is hidden
+    expect(asWritten(doc({ text: 'a\nb\n', newline: '\r\n' }))).toBe('a\r\nb\r\n\r\n');
+    expect(asWritten(doc({ text: 'a\nb', newline: '\r' }))).toBe('a\rb\r');
+    expect(asWritten(doc({ text: 'a\nb' }))).toBe('a\nb\n');
   });
 });

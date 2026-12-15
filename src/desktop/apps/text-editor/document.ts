@@ -16,10 +16,10 @@ export type Newline = '\n' | '\r\n' | '\r';
 
 /** gtk_source_buffer_output_stream_detect_newline_type: how the first line ends, else \n. */
 export const detectNewline = (raw: string): Newline => (/\r\n|\r|\n/.exec(raw)?.[0] as Newline | undefined) ?? '\n';
-/** The text as edited: every line ends in \n, as a text box keeps it. */
-export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n');
-/** GtkSourceBufferInputStream: each line written with the document's own ending. */
-export const asWritten = (doc: Doc) => (doc.newline === '\n' ? doc.text : doc.text.replaceAll('\n', doc.newline));
+/** The text as edited: every line ends in \n, and the file's last line break is not shown (implicit-trailing-newline). */
+export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+/** GtkSourceBufferInputStream: each line written with the document's own ending, and one more at the end. */
+export const asWritten = (doc: Doc) => `${doc.text}\n`.replaceAll('\n', doc.newline);
 
 const TITLE_MAX_LEN = 100;
 const TITLE_LAST_WORD_POS = 20;
