@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import { icon as themed } from '../../icons';
@@ -12,11 +14,13 @@
   // AdwAboutDialog (libadwaita 1.9, adw-about-dialog.ui): a 360px dialog over its window. The main page shows the
   // icon, name, developer and version, then rows; Credits and Legal are pages of an AdwNavigationView (Esc or Alt+Left
   // goes back, Esc on the main page closes). Rows for things this desktop cannot show are insensitive.
-  let { name, appIcon, developer, version, website, supportUrl, issueUrl, credits, copyright, license, onclose }: {
+  let { name, appIcon, developer, version, releaseNotes = false, website, supportUrl, issueUrl, credits, copyright, license, onclose }: {
     name: string;
     appIcon: string;
     developer: string;
     version: string;
+    /** Adds What’s New first, as release-notes from the metainfo does. */
+    releaseNotes?: boolean;
     website: string;
     /** Adds Support Questions, as support-url does. */
     supportUrl?: string;
@@ -84,6 +88,9 @@
           <button class="adw-button app-version" onclick={copyVersion}>{version}</button>
           <div class="groups">
             <div class="adw-boxed-list">
+              {#if releaseNotes}
+                <button class="adw-row activatable"><span class="titles">What’s New</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
+              {/if}
               <button class="adw-row activatable" onclick={() => openUrl(website)}><span class="titles">Website</span><span class="sym" style:--icon={`url(${external})`}></span></button>
             </div>
             <div class="adw-boxed-list">
@@ -91,7 +98,7 @@
                 <button class="adw-row activatable" onclick={() => openUrl(supportUrl!)}><span class="titles">Support Questions</span><span class="sym" style:--icon={`url(${external})`}></span></button>
               {/if}
               <button class="adw-row activatable" onclick={() => openUrl(issueUrl)}><span class="titles">Report an Issue</span><span class="sym" style:--icon={`url(${external})`}></span></button>
-              <button class="adw-row" disabled><span class="titles">Troubleshooting</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
+              <button class="adw-row activatable"><span class="titles">Troubleshooting</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
             </div>
             <div class="adw-boxed-list">
               <button class="adw-row activatable" onclick={() => go('credits')}><span class="titles">Credits</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
@@ -140,6 +147,8 @@
     display: grid; place-items: center; width: 24px; height: 24px; border-radius: 100%;
     background: color-mix(in srgb, currentColor 10%, transparent); /* the inset ring is high-contrast only */
   }
+  .close:focus-visible { outline: none; } /* the ring goes on its circle, as GTK's focus-visible says */
+  :global(:root[data-focus-ring]) .close:focus .ctl { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); }
   .close:hover .ctl { background: color-mix(in srgb, currentColor 15%, transparent); }
   .scroll { flex: 1; min-height: 0; overflow: auto; }
   .main { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px; text-align: center; }

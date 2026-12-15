@@ -51,7 +51,7 @@ export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promi
       starting.delete(app);
     }
   }
-  const id = W.openWin(wm, app, own?.size ?? entry.window, own?.title ?? entry.name, args, { alert: own?.alert, parent: own?.parent });
+  const id = W.openWin(wm, app, own?.size ?? { ...entry.window, ...(args === undefined && entry.empty) }, own?.title ?? entry.name, args, { alert: own?.alert, parent: own?.parent });
   if (own) ownViews[id] = own.view;
   phases[id] = 'opening';
   after(TIMES.open, () => {

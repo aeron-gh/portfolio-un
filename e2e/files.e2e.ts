@@ -2161,7 +2161,7 @@ test('About Files: the values Files and its metainfo give, with Support Question
   await expect(about.getByRole('heading', { name: 'Files' })).toBeVisible();
   await expect(about).toContainText('The GNOME Project');
   await expect(about.getByRole('button', { name: '50.2.2' })).toBeVisible();
-  await expect(about.getByRole('button', { name: 'Troubleshooting' })).toBeDisabled();
+  await expect(about.getByRole('button', { name: 'Troubleshooting' })).toBeEnabled(); // not built yet, but not greyed: the real row is not
 
   await about.getByRole('button', { name: 'Credits' }).click();
   await expect(about.getByRole('heading')).toHaveText(['Code by', 'Design by', 'Documentation by']);
