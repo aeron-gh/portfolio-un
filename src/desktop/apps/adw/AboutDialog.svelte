@@ -155,7 +155,7 @@
   .app-icon { filter: drop-shadow(0 1px 12px rgb(0 0 6 / 5%)) drop-shadow(0 1px rgb(0 0 6 / 30%)); }
   .title-1 { margin: 0; font-size: 181%; font-weight: 800; }
   p { margin: 0; }
-  .app-version { margin-top: 3px; min-height: 0; padding: 3px 18px; border-radius: 999px; color: var(--adw-accent); }
+  .app-version { margin-top: 3px; min-height: 30px; padding: 3px 18px; border-radius: 999px; color: var(--adw-accent); } /* GTK min-height 24 + padding */
   .groups { align-self: stretch; display: flex; flex-direction: column; gap: 18px; margin: 18px 0 6px; text-align: left; }
   .subpage { display: flex; flex-direction: column; gap: 18px; margin: 18px 12px; }
   .heading { margin: 0; font-size: 1em; }
