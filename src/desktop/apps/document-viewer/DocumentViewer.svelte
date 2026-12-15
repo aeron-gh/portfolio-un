@@ -16,8 +16,11 @@
   import Scrollbar from '../adw/Scrollbar.svelte';
   import StatusPage from '../adw/StatusPage.svelte';
   import type { AppProps } from '../registry';
+  import appIcon from './icons/org.gnome.Papers.png?url';
   import { drawPage, openPdf, pageSize, type Pdf } from './pdf';
-  import { currentPage, docTitle, fitScale, maxScale, MIN_SCALE, pageTops, SPACING, titles, zoomIn, zoomOut, type Sizing } from './view';
+  import PropertiesDialog from './PropertiesDialog.svelte';
+  import { papers, setNight } from './settings.svelte';
+  import { currentPage, docTitle, fitScale, maxScale, MIN_SCALE, place, recentre, SPACING, titles, turned, zoomIn, zoomOut, type Sizing } from './view';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
   const sym = (name: string) => icons[`./icons/${name}.svg`] ?? icon(name);
@@ -43,6 +46,7 @@
       const opened = await openPdf(url);
       if (mine !== loads) return void opened.doc.destroy();
       [mode, page, sidebar] = ['automatic', 0, width > 720]; // collapsed at 720sp and less: hidden at first
+      [continuous, dual, oddLeft, rtl, rotation] = [true, false, false, false, 0]; // its GSettings defaults
       shown = { kind: 'doc', path, pdf: opened };
     } catch (e) {
       if (mine === loads) shown = { kind: 'error', message: (e as Error).message };
@@ -71,39 +75,52 @@
   let mode = $state<Sizing>('automatic');
   let scale = $state(1);
   let page = $state(0);
-  let night = $state(false);
-  let sidebar = $state(false);
-  const biggest = $derived(pdf ? { w: Math.max(...pdf.sizes.map((s) => s.w)), h: Math.max(...pdf.sizes.map((s) => s.h)) } : null);
+  const night = $derived(papers.night);
+  // set_night_mode: the pages inverted, and the whole app forced dark.
   $effect(() => {
-    if (biggest && mode !== 'free' && view.w > 0) scale = fitScale(mode, biggest, view);
+    w.win.style = night ? 'dark' : undefined;
   });
-  const sizes = $derived(pdf ? pdf.sizes.map((s) => pageSize(s, scale)) : []);
-  const heights = $derived(sizes.map((s) => s.h));
-  const tops = $derived(pageTops(heights));
+  let sidebar = $state(false);
+  let sidebarPage = $state<'thumbnails' | 'annotations'>('thumbnails'); // a PDF has both; Outline needs one in it
+  // The document model: its layout and rotation (doc.continuous, doc.dual-page, doc.dual-odd-left, doc.rtl).
+  let continuous = $state(true);
+  let dual = $state(false);
+  let oddLeft = $state(false);
+  let rtl = $state(false);
+  let rotation = $state(0);
+  const pages = $derived(pdf ? pdf.sizes.map((s) => turned(s, rotation)) : []);
+  const biggest = $derived(pages.length ? { w: Math.max(...pages.map((s) => s.w)), h: Math.max(...pages.map((s) => s.h)) } : null);
+  $effect(() => {
+    if (biggest && mode !== 'free' && view.w > 0) scale = fitScale(mode, biggest, view, dual && pages.length > 1);
+  });
+  const sizes = $derived(pages.map((s) => pageSize(s, scale)));
+  const laid = $derived(place(sizes, { continuous, dual, oddLeft, rtl }, view, page));
 
   // Every page is drawn again at each size: a long PDF would want only the ones in view.
   let canvases = $state<HTMLCanvasElement[]>([]);
   $effect(() => {
-    if (pdf) sizes.forEach((s, i) => canvases[i] && void drawPage(pdf, i, canvases[i], s.w));
+    if (pdf) laid.boxes.forEach((b, i) => b && canvases[i] && void drawPage(pdf, i, canvases[i], b.w, rotation));
   });
   let thumbs = $state<HTMLCanvasElement[]>([]);
   $effect(() => {
-    if (pdf && sidebar) thumbs.forEach((c, i) => c && void drawPage(pdf, i, c, 180));
+    if (pdf && sidebar) thumbs.forEach((c, i) => c && void drawPage(pdf, i, c, 180, rotation));
   });
 
-  const onscroll = () => viewEl && (page = currentPage(tops, heights, viewEl.scrollTop, viewEl.clientHeight));
-  function goTo(n: number) {
+  const onscroll = () => viewEl && continuous && (page = currentPage(laid.boxes, viewEl.scrollTop, viewEl.clientHeight));
+  async function goTo(n: number) {
     if (!pdf || !viewEl) return;
     page = Math.max(0, Math.min(n, pdf.sizes.length - 1));
-    viewEl.scrollTop = tops[page] - SPACING;
+    await tick();
+    viewEl.scrollTop = continuous ? laid.boxes[page]!.y - SPACING : 0;
   }
-  /** A zoom keeps the same spot of the same page in view. */
+  /** A zoom keeps what is at the middle of the view there. */
   async function zoomTo(next: number) {
     if (!viewEl) return;
-    const [p, past] = [page, (viewEl.scrollTop - tops[page]) / heights[page]];
+    const [w, h] = [laid.w, laid.h];
     [mode, scale] = ['free', next];
     await tick();
-    viewEl.scrollTop = tops[p] + past * heights[p];
+    viewEl.scrollLeft = recentre(viewEl.scrollLeft, w, viewEl.clientWidth, laid.w);
+    viewEl.scrollTop = recentre(viewEl.scrollTop, h, viewEl.clientHeight, laid.h);
   }
   const largest = $derived(biggest ? maxScale(biggest) : 1);
 
@@ -119,31 +136,54 @@
   }
 
   // ---- menus --------------------------------------------------------------
-  let menu = $state<{ anchor: HTMLElement; sections: MenuSection[] } | null>(null);
+  let menu = $state<{ anchor: HTMLElement; sections: MenuSection[]; point?: { x: number; y: number } } | null>(null);
+  // view-popup-menu over the page: nothing is selected, so Copy and the markup kinds are off.
+  const COLOURS = [ // annot-color: the dots in Yaru's colours, the markup in Papers' own hex
+    ['yellow', '#faa82f', '#f5c211'], ['orange', '#ed764d', '#ff7800'], ['red', '#de374c', '#ed333b'],
+    ['purple', '#762572', '#c061cb'], ['blue', '#19b6ee', '#3584e4'], ['green', '#34b948', '#33d17a'],
+  ] as const;
+  let colour = $state<(typeof COLOURS)[number][0]>('yellow');
+  const markColour = $derived(COLOURS.find(([n]) => n === colour)![2]);
+  const viewItems: MenuSection[] = [
+    [{ label: 'Copy', disabled: true }, { label: 'Select All' }],
+    markups,
+    [{ label: 'Add Text Annotation', accel: 'S' }],
+  ];
+  function oncontextmenu(e: MouseEvent) {
+    e.preventDefault();
+    menu = { anchor: e.currentTarget as HTMLElement, sections: viewItems, point: { x: e.clientX, y: e.clientY } };
+  }
   let mainButton = $state<HTMLElement>();
   let docButton = $state<HTMLElement>();
-  const appItems: MenuSection = [{ label: 'Keyboard Shortcuts', disabled: true }, { label: 'Help', accel: 'F1', disabled: true }, { label: 'About Document Viewer', disabled: true }];
+  // Not built yet, as in the rest: they look as the real ones do and a click only closes the menu.
+  let properties = $state(false);
+  let about = $state<Promise<typeof import('../adw/AboutDialog.svelte')> | null>(null);
+  const appItems: MenuSection = [
+    { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
+    { label: 'Help', accel: 'F1' },
+    { label: 'About Document Viewer', onactivate: () => (about = import('../adw/AboutDialog.svelte')) },
+  ];
   const mainMenu = (): MenuSection[] => [
     [{ label: 'Open…', accel: 'Ctrl+O', onactivate: () => void openFiles() }],
-    [{ label: 'Night Mode', accel: 'Ctrl+I', checked: night, onactivate: () => (night = !night) }],
+    [{ label: 'Night Mode', accel: 'Ctrl+I', checked: night, onactivate: () => setNight(!night) }],
     appItems,
   ];
   const docMenu = (): MenuSection[] => [
-    [{ label: 'Print…', accel: 'Ctrl+P', disabled: true }, { label: 'Fullscreen', accel: 'F11', disabled: true }, { label: 'Present as Slideshow', accel: 'F5', disabled: true }],
-    [{ label: 'Sign Digitally…', accel: 'Ctrl+Alt+S', disabled: true }],
+    [{ label: 'Print…', accel: 'Ctrl+P' }, { label: 'Fullscreen', accel: 'F11' }, { label: 'Present as Slideshow', accel: 'F5' }],
+    [{ label: 'Sign Digitally…', accel: 'Ctrl+Alt+S' }],
     [
       { label: 'Open a Copy', accel: 'Shift+Ctrl+N', onactivate: () => shown.kind === 'doc' && void launch('document-viewer', { path: shown.path }) },
-      { label: 'Open With…', accel: 'Shift+Ctrl+O', disabled: true },
-      { label: 'Save As…', accel: 'Ctrl+S', disabled: true },
+      { label: 'Open With…', accel: 'Shift+Ctrl+O' },
+      { label: 'Save As…' },
     ],
     [
-      { label: 'Continuous', accel: 'C', checked: true, disabled: true },
-      { label: 'Dual', accel: 'D', checked: false, disabled: true },
-      { label: 'Odd Pages Left', accel: 'O', checked: false, disabled: true },
-      { label: 'Right to Left Document', checked: false, disabled: true },
+      { label: 'Continuous', accel: 'C', checked: continuous, onactivate: () => (continuous = !continuous) },
+      { label: 'Dual', accel: 'D', checked: dual, onactivate: () => (dual = !dual) },
+      { label: 'Odd Pages Left', accel: 'O', checked: oddLeft, disabled: !dual, onactivate: () => (oddLeft = !oddLeft) }, // on only in dual
+      { label: 'Right to Left Document', checked: rtl, onactivate: () => (rtl = !rtl) },
     ],
-    [{ label: 'Rotate ⤵', accel: 'Ctrl+Right', disabled: true }],
-    [{ label: 'Document Properties', accel: 'Alt+Return', disabled: true }],
+    [{ label: 'Rotate ⤵\uFE0E', accel: 'Ctrl+Right', onactivate: () => (rotation = (rotation + 90) % 360) }],
+    [{ label: 'Document Properties', accel: 'Alt+Return', onactivate: () => (properties = true) }],
   ];
   const toggle = (anchor: HTMLElement | undefined, sections: () => MenuSection[]) =>
     (menu = menu?.anchor === anchor || !anchor ? null : { anchor, sections: sections() });
@@ -155,9 +195,10 @@
     if (ctrl && k.toLowerCase() === 'o') return e.preventDefault(), void openFiles();
     if (!pdf || (e.target as HTMLElement).closest('input')) return;
     const act = (fn: () => void) => (e.preventDefault(), fn());
-    if (ctrl && k.toLowerCase() === 'i') act(() => (night = !night));
+    if (ctrl && k.toLowerCase() === 'i') act(() => setNight(!night));
     else if (ctrl && k.toLowerCase() === 'l') act(() => entry?.select());
     else if (k === 'F9') act(() => (sidebar = !sidebar));
+    else if (e.altKey && k === 'Enter') act(() => (properties = true));
     else if ((k === 'n' && !ctrl) || (ctrl && k === 'PageDown')) act(() => goTo(page + 1));
     else if ((k === 'p' && !ctrl) || (ctrl && k === 'PageUp')) act(() => goTo(page - 1));
     else if (e.shiftKey && k === 'PageDown') act(() => goTo(page + 10));
@@ -170,6 +211,11 @@
     else if (!ctrl && k === 'w') act(() => (mode = 'fit-width'));
     else if (!ctrl && k === 'f') act(() => (mode = 'fit-page'));
     else if (!ctrl && k === 'a') act(() => (mode = 'automatic'));
+    else if (!ctrl && k === 'c') act(() => (continuous = !continuous));
+    else if (!ctrl && k === 'd') act(() => (dual = !dual));
+    else if (!ctrl && k === 'o' && dual) act(() => (oddLeft = !oddLeft));
+    else if (ctrl && k === 'ArrowRight') act(() => (rotation = (rotation + 90) % 360));
+    else if (ctrl && k === 'ArrowLeft') act(() => (rotation = (rotation + 270) % 360));
   }
 </script>
 
@@ -183,7 +229,6 @@
 <div class="app" bind:clientWidth={width} onkeydown={keys} onmousedown={keepFocus}>
   {#if shown.kind !== 'doc'}
     <HeaderBar flat>
-      {#snippet title()}{#if shown.kind === 'loading'}<span class="title">Document Viewer</span>{/if}{/snippet}
       {#snippet end()}{#if shown.kind !== 'loading'}{@render mainMenuButton()}{/if}{/snippet}
     </HeaderBar>
     {#if shown.kind === 'start'}
@@ -204,21 +249,33 @@
       {#if sidebar}
         <aside class="sidebar" style:width="{Math.min(300, Math.max(210, width * 0.25))}px">
           <HeaderBar flat controls={false}>
+            {#snippet start()}
+              <!-- Its find sidebar is not built yet: the button is there as on Ubuntu. -->
+              <button class="adw-button flat image" aria-label="Search" title="Search" aria-pressed="false">
+                <span class="sym" style:--icon={`url(${sym('edit-find-symbolic')})`}></span>
+              </button>
+            {/snippet}
             {#snippet title()}<span class="title">Document Viewer</span>{/snippet}
             {#snippet end()}{@render mainMenuButton()}{/snippet}
           </HeaderBar>
+          {#if sidebarPage === 'annotations'}
+            <StatusPage compact icon={sym('chat-bubble-text-symbolic')} title="No Annotations" />
+          {:else}
           <div class="thumbnails" role="listbox" aria-label="Thumbnails">
             {#each pdf.sizes as s, i (i)}
               <div class="thumb" class:selected={i === page} role="option" tabindex="-1" aria-selected={i === page} aria-label="Page {i + 1}" onclick={() => goTo(i)} onkeydown={(e) => e.key === 'Enter' && goTo(i)}>
-                <canvas bind:this={thumbs[i]} class:night style:width="180px" style:aspect-ratio="{s.w} / {s.h}"></canvas>
+                <canvas bind:this={thumbs[i]} class:night style:width="180px" style:aspect-ratio="{pages[i].w} / {pages[i].h}"></canvas>
                 <span class="label">{i + 1}</span>
               </div>
             {/each}
           </div>
+          {/if}
           <div class="switcher">
-            <button class="adw-button flat image" aria-label="Thumbnails" title="Thumbnails" aria-pressed="true">
-              <span class="sym" style:--icon={`url(${sym('grid-large-symbolic')})`}></span>
-            </button>
+            {#each [['thumbnails', 'Thumbnails', 'grid-large-symbolic'], ['annotations', 'Annotations', 'chat-bubble-text-symbolic']] as const as [name, label, glyph] (name)}
+              <button class="adw-button flat image" aria-label={label} title={label} aria-pressed={sidebarPage === name} onclick={() => (sidebarPage = name)}>
+                <span class="sym" style:--icon={`url(${sym(glyph)})`}></span>
+              </button>
+            {/each}
           </div>
         </aside>
       {/if}
@@ -257,19 +314,21 @@
         </HeaderBar>
         <div class="view-wrap" bind:clientWidth={view.w} bind:clientHeight={view.h}>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div class="view" bind:this={viewEl} {onscroll} tabindex="0" role="document" aria-label={names.title}>
-            <div class="column">
-              {#each sizes as s, i (i)}
-                <div class="page card" class:night style:width="{s.w}px" style:height="{s.h}px" aria-label="Page {i + 1}">
-                  <canvas bind:this={canvases[i]}></canvas>
-                </div>
+          <div class="view" bind:this={viewEl} {onscroll} {oncontextmenu} tabindex="0" role="document" aria-label={names.title}>
+            <div class="area" style:width="{laid.w}px" style:height="{laid.h}px">
+              {#each laid.boxes as b, i (i)}
+                {#if b}
+                  <div class="page card" class:night style:left="{b.x}px" style:top="{b.y}px" style:width="{b.w}px" style:height="{b.h}px" aria-label="Page {i + 1}">
+                    <canvas bind:this={canvases[i]}></canvas>
+                  </div>
+                {/if}
               {/each}
             </div>
           </div>
           <Scrollbar target={viewEl} />
           <div class="zoom-overlay">
             {#if mode !== 'automatic'}
-              <button class="adw-button circular card" aria-label="Fit Automatically" title="Fit Automatically" onclick={() => (mode = 'automatic')}>
+              <button class="adw-button circular card fit" aria-label="Fit Automatically" title="Fit Automatically" onclick={() => (mode = 'automatic')}>
                 <span class="sym" style:--icon={`url(${sym('zoom-fit-best-symbolic')})`}></span>
               </button>
             {/if}
@@ -280,17 +339,71 @@
               <span class="sym" style:--icon={`url(${sym('zoom-out-symbolic')})`}></span>
             </button>
           </div>
+          <!-- annot_toolbar: its drawing tools are not built yet, the button is there as on Ubuntu. -->
+          <div class="annot card">
+            <button class="adw-button flat circular" aria-label="Edit Document" title="Edit Document">
+              <span class="sym" style:--icon={`url(${sym('document-edit-symbolic')})`}></span>
+            </button>
+          </div>
         </div>
       </section>
     </div>
   {/if}
 </div>
 
+{#snippet markups()}
+  <div class="markups" style:--mark={markColour}>
+    <div class="kinds">
+      {#each [['Highlight (h)', 'text-highlight'], ['Strikethrough (k)', 'text-strikethrough'], ['Underline (u)', 'text-underline'], ['Squiggly (q)', 'text-squiggly']] as [label, glyph] (label)}
+        <button class={['adw-button flat image', glyph === 'text-highlight' && 'highlight']} aria-label={label} title={label} aria-pressed="false" disabled>
+          <span class="sym" style:--icon={`url(${sym(`${glyph}-symbolic`)})`}></span>
+        </button>
+      {/each}
+    </div>
+    <div class="dots">
+      {#each COLOURS as [name, dot] (name)}
+        <button class="dot" aria-label={name} aria-pressed={colour === name} style:--dot={dot} onclick={() => (colour = name)}></button>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
 {#if menu}
-  <Popover anchor={menu.anchor} label="Menu" menu onclose={() => (menu = null)}>
+  <Popover anchor={menu.anchor} point={menu.point} arrow={!menu.point} align={menu.point ? 'start' : 'center'} label="Menu" menu onclose={() => (menu = null)}>
     <PopoverMenu sections={menu.sections} onclose={() => (menu = null)} />
   </Popover>
 {/if}
+{#if properties && pdf && shown.kind === 'doc'}
+  <PropertiesDialog {pdf} path={shown.path} {sym} onclose={() => (properties = false)} />
+{/if}
+{#await about then mod}
+  {#if mod}
+    <!-- application.rs show_about: AdwAboutDialog from its metainfo, then its own credits -->
+    <mod.default
+      name="Document Viewer"
+      {appIcon}
+      developer="The GNOME Project"
+      version="50.2"
+      releaseNotes
+      website="https://apps.gnome.org/Papers"
+      issueUrl="https://gitlab.gnome.org/GNOME/papers/-/issues"
+      credits={[
+        {
+          title: 'Code by',
+          people: [
+            'Martin Kretzschmar', 'Jonathan Blandford', 'Marco Pesenti Gritti', 'Nickolay V. Shmyrev', 'Bryan Clark',
+            'Carlos Garcia Campos', 'Wouter Bolsterlee', 'Christian Persch', 'Germán Poo-Caamaño', 'Qiu Wenbo',
+            'Pablo Correa Gómez', 'Markus Göllnitz',
+          ],
+        },
+        { title: 'Documented by', people: ['Nickolay V. Shmyrev', 'Phil Bull', 'Tiffany Antpolski'] },
+      ]}
+      copyright="© 1996–2025 The Papers authors"
+      license={{ name: 'GNU General Public License, version 2 or later', url: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html' }}
+      onclose={() => (about = null)}
+    />
+  {/if}
+{/await}
 
 <style>
   .app { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--win-bg); color: var(--win-fg); }
@@ -326,18 +439,31 @@
   /* pps-view: pages 12px apart and 12px from the edges, centred. */
   .view-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
   .view { flex: 1; overflow: auto; scrollbar-width: none; outline: none; }
-  .column { display: flex; flex-direction: column; align-items: safe center; gap: 12px; padding: 12px; min-width: max-content; }
+  .area { position: relative; }
+  /* annot_menu_child: four flat kinds sharing 210px 12px apart, then 24px dots 6px apart under them. */
+  .markups { display: flex; flex-direction: column; gap: 12px; padding: 6px; }
+  .kinds { display: flex; gap: 12px; }
+  .kinds button { flex: 1; }
+  /* #text-highlight > image: the colour behind the icon, as wide as the button's 5px padding leaves. */
+  .highlight { background: linear-gradient(var(--mark), var(--mark)) center / calc(100% - 10px) 16px no-repeat; }
+  .dots { display: flex; gap: 6px; justify-content: center; }
+  /* .color-button: a 24px dot inside 3px of room, ringed 3px when chosen. */
+  .dot { width: 30px; height: 30px; padding: 3px; border-radius: 9999px; background: var(--dot); background-clip: content-box; }
+  .dot[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--dot); }
   .card {
     background: #fff;
     box-shadow: 0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
   }
-  .page { flex: none; border-radius: 0; } /* papers.css: square corners */
+  .page { position: absolute; border-radius: 0; } /* papers.css: square corners */
   .page canvas { display: block; width: 100%; height: 100%; }
   /* Night mode (.inverted): the page goes black and its colours turn round. */
   .page.night { background: #000; }
   canvas.night, .page.night canvas { filter: invert(1) hue-rotate(180deg); }
 
-  /* zoom_toolbar: round card buttons at the bottom right, 9px apart and 18px from the edges. */
-  .zoom-overlay { position: absolute; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 9px; }
-  .zoom-overlay .card { border-radius: 9999px; padding: 3px; color: var(--win-fg); background: var(--card); }
+  /* zoom_toolbar: 40px round cards 9px apart, 18px in, 70px up, and a 1px spacer under it and over Zoom In. */
+  .zoom-overlay { position: absolute; right: 18px; bottom: 80px; display: flex; flex-direction: column; align-items: end; gap: 9px; }
+  .zoom-overlay .card, .annot { width: 40px; height: 40px; border-radius: 9999px; color: var(--win-fg); background: var(--card); }
+  .fit { margin-bottom: 10px; }
+  /* annot_toolbar: a .box-circular card 18px in, and 2px more from the bottom. */
+  .annot { position: absolute; right: 18px; bottom: 20px; display: grid; place-items: center; }
 </style>

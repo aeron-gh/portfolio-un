@@ -104,6 +104,26 @@ test('Night Mode turns the pages dark; F9 hides and shows the sidebar', async ({
   await expect(page.getByRole('menuitemcheckbox', { name: 'Night Mode' })).toHaveAttribute('aria-checked', 'true');
 });
 
+test('Dual sets pages side by side like a book; a right-click and Properties show what the real one does', async ({ page }) => {
+  await openResume(page);
+  const win = viewer(page);
+  await win.locator('.view').focus();
+  await page.keyboard.press('d');
+  const box = async (n: number) => (await pages(page).nth(n).boundingBox())!;
+  await expect.poll(async () => Math.round((await box(1)).y - (await box(2)).y)).toBe(0); // pages 2 and 3 share a row
+  expect((await box(0)).x).toBeGreaterThan((await box(1)).x); // page 1 alone on the right
+  const view = (await win.locator('.view').boundingBox())!;
+  await page.mouse.click(view.x + view.width / 2, view.y + 100, { button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Highlight (h)' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await win.locator('.view').focus();
+  await page.keyboard.press('Alt+Enter');
+  const dialog = win.getByRole('dialog', { name: 'Properties' });
+  await expect(dialog.getByText(RESUME)).toBeVisible();
+  await expect(dialog.getByText('A4, Portrait (8.26 × 11.69 inch)')).toBeVisible();
+});
+
 test('with no document: Open a Document, and Open… picks a PDF in Files', async ({ page }) => {
   await withResume(page);
   await session(page);
