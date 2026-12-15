@@ -67,8 +67,9 @@ export function openWin(
   const a = wm.area;
   const w = Math.min(size.w, a.w);
   const h = Math.min(size.h, a.h);
-  let x = Math.round(a.x + (a.w - w) / 2);
-  let y = Math.round(a.y + (a.h - h) / 2);
+  // place.c:1022: C integer division, so an odd spare pixel stays right of and below the window
+  let x = a.x + Math.trunc((a.w - w) / 2);
+  let y = a.y + Math.trunc((a.h - h) / 2);
   const taken = (px: number, py: number) =>
     wm.wins.some((o) => o.workspace === wm.workspace && !o.minimized && o.state === 'normal' && o.rect.x === px && o.rect.y === py);
   while (taken(x, y) && x + CASCADE + w <= a.x + a.w && y + CASCADE + h <= a.y + a.h) {
@@ -211,10 +212,10 @@ export function fitWin(wm: Wm, id: string, h: number, w?: number): void {
   if (!win) return;
   const a = wm.area;
   win.rect.h = Math.min(Math.max(Math.round(h), win.minH), a.h);
-  win.rect.y = Math.round(a.y + (a.h - win.rect.h) / 2);
+  win.rect.y = a.y + Math.trunc((a.h - win.rect.h) / 2);
   if (w !== undefined) {
     win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
-    win.rect.x = Math.round(a.x + (a.w - win.rect.w) / 2);
+    win.rect.x = a.x + Math.trunc((a.w - win.rect.w) / 2);
   }
   settle(wm, rootOf(wm, win)); // a dialog is centred on its window, not on the screen
 }

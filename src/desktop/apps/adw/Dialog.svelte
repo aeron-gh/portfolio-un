@@ -65,6 +65,15 @@
     border-radius: 15px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg);
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
+  /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
+  @container (max-width: 450px) or (max-height: 360px) {
+    .sheet {
+      align-self: end; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
+      border-radius: 15px 15px 0 0;
+    }
+  }
+  /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
+  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the window button in its small round style. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
   .hb-title { grid-column: 2; font-weight: bold; }

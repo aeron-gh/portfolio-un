@@ -28,6 +28,7 @@
 
   let { winId, args }: AppProps = $props();
   const w = useWindow();
+  w.win.style = 'dark'; // application.rs: Loupe forces the dark style
   const startPath = (args as { path?: string } | undefined)?.path ?? null;
 
   // ---- the image and its folder (file_model.rs) ---------------------------
@@ -40,6 +41,13 @@
   const at = $derived(path ? list.indexOf(path) : -1);
   $effect(() => {
     w.win.title = path ? basename(path) : 'Image Viewer';
+  });
+  // The title's full width, so the header centres and shortens it as GtkCenterLayout does.
+  let titleEl = $state<HTMLElement>();
+  let titleW = $state(0);
+  $effect(() => {
+    void path;
+    void document.fonts.ready.then(tick).then(() => titleEl && (titleW = titleEl.scrollWidth));
   });
 
   let natural = $state<Size | null>(null);
@@ -54,6 +62,8 @@
   }
   const step = (by: number, animate: boolean) => list[at + by] && show(list[at + by], animate ? by : 0);
 
+  // The page stack is homogeneous, so the window is never shorter than the start page's natural height.
+  const START_PAGE_H = 404;
   let sized = false;
   function loaded(e: Event) {
     const img = e.currentTarget as HTMLImageElement;
@@ -61,7 +71,7 @@
     if (sized || path !== startPath) return;
     sized = true; // window.rs: only the window's first image sizes it, plus the 47px header
     const s = firstSize(natural, { w: innerWidth, h: innerHeight });
-    fitToContent(winId, s.h + 47, s.w);
+    fitToContent(winId, Math.max(s.h, START_PAGE_H) + 46, s.w);
   }
 
   async function openFiles() {
@@ -142,6 +152,7 @@
     timer = setTimeout(() => (controls = over || !!menu || zoomMenu), 3000);
   }
   $effect(() => () => clearTimeout(timer));
+  wake(); // image_window.rs:862: the first image shows the controls, then they hide
 
   // ---- fullscreen: the browser's, on this window --------------------------
   let root = $state<HTMLElement>();
@@ -213,19 +224,20 @@
   let about = $state<Promise<typeof import('../adw/AboutDialog.svelte')> | null>(null);
   const mainMenu = (): MenuSection[] => [
     [{ label: 'New Window', accel: 'Ctrl+N', onactivate: () => void launch('image-viewer') }, { label: 'Open…', accel: 'Ctrl+O', onactivate: () => void openFiles() }],
-    [{ label: 'Open With…', accel: 'Shift+Ctrl+O', disabled: true }, { label: 'Print…', accel: 'Ctrl+P', disabled: true }],
+    [{ label: 'Open With…', accel: 'Shift+Ctrl+O', disabled: !path }, { label: 'Print…', accel: 'Ctrl+P', disabled: !path }],
     rotateRow,
-    [{ label: 'Set as Background…', accel: 'Ctrl+F8', disabled: true }, { label: 'Delete', accel: 'Delete', disabled: !path, onactivate: trash }],
+    [{ label: 'Set as Background…', accel: 'Ctrl+F8', disabled: !path }, { label: 'Delete', accel: 'Delete', disabled: !path, onactivate: trash }],
     [
-      { label: 'Help', accel: 'F1', disabled: true },
-      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?', disabled: true },
+      { label: 'Help', accel: 'F1' },
+      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
       { label: 'About Image Viewer', onactivate: () => ((menu = null), (about = import('../adw/AboutDialog.svelte'))) },
     ],
   ];
   const pageMenu = (): MenuSection[] => [
-    [{ label: 'Open With…', accel: 'Shift+Ctrl+O', disabled: true }, { label: 'Print…', accel: 'Ctrl+P', disabled: true }],
+    [{ label: 'Open With…', accel: 'Shift+Ctrl+O' }, { label: 'Print…', accel: 'Ctrl+P' }],
     rotateRow,
-    [{ label: 'Set as Background…', accel: 'Ctrl+F8', disabled: true }, { label: 'Delete', accel: 'Delete', onactivate: trash }, { label: 'Copy', accel: 'Ctrl+C', onactivate: () => void copy() }],
+    // image_page.ui: win.copy-image has no accel of its own
+    [{ label: 'Set as Background…', accel: 'Ctrl+F8' }, { label: 'Delete', accel: 'Delete', onactivate: trash }, { label: 'Copy', onactivate: () => void copy() }],
   ];
   const toggleMain = () => (menu = menu?.anchor === mainButton || !mainButton ? null : { anchor: mainButton, sections: mainMenu() });
   function oncontextmenu(e: MouseEvent) {
@@ -274,7 +286,6 @@
 
 {#snippet rotateRow()}
   <div class="inline-row">
-    <span class="mark"></span>
     <span class="caption">Rotate</span>
     <button class="adw-button flat inline" aria-label="Rotate Left" title="Rotate Left" disabled={!shape} onclick={() => rotate(-90)}>
       <span class="sym" style:--icon={`url(${sym('object-rotate-left-symbolic')})`}></span>
@@ -304,10 +315,10 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="app" class:osd class:idle={!controls} bind:this={root} bind:clientWidth={width} tabindex="-1" onkeydown={keys} onmousedown={keepFocus} onpointermove={wake}>
-  <div class="top">
-    <HeaderBar flat={!path || broken || osd} controls={!full}>
+  <div class="top" class:raised={path && !broken && !osd}>
+    <HeaderBar flat controls={!full} natural={titleW}>
       {#snippet start()}{@render button(full ? 'view-restore-symbolic' : 'view-fullscreen-symbolic', 'Toggle Fullscreen', fullscreen, !path)}{/snippet}
-      {#snippet title()}<span class="title">{path ? basename(path) : 'Image Viewer'}</span>{/snippet}
+      {#snippet title()}<span class="title" bind:this={titleEl}>{path ? basename(path) : 'Image Viewer'}</span>{/snippet}
       {#snippet end()}
         {@render button('crop-symbolic', 'Edit Image', () => {}, true)} <!-- the crop editor is not built -->
         {@render button('info-outline-symbolic', 'Image Properties', () => (props = !props), !path, props)}
@@ -446,8 +457,11 @@
     outline: none; position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--win-bg); color: var(--win-fg);
   }
   :global([data-style="dark"]) .app { --osd: rgb(0 0 0 / 65%); }
-  .title { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title { display: block; padding: 0 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top { flex: none; z-index: 2; transition: opacity 200ms; }
+  /* image_window.rs: ToolbarStyle::RaisedBorder, a 1px line drawn over the content, not inside the bar. */
+  .top.raised { background: var(--hb-bg); box-shadow: 0 1px var(--hb-darker-shade); }
+  :global(.window.backdrop) .top.raised { background: var(--win-bg); }
   /* Fullscreen: the header lies over the image in the OSD colours, and fades with the controls. */
   .osd .top { position: absolute; inset: 0 0 auto; color: rgb(255 255 255 / 90%); background: var(--osd); }
   .osd.idle .top { opacity: 0; transition-duration: 1000ms; }
@@ -482,14 +496,16 @@
     flex: none; display: flex; flex-direction: column; gap: 24px; padding: 24px 12px; overflow: auto;
     width: clamp(255px, 25%, 280px); background: var(--adw-sidebar-bg); color: var(--adw-sidebar-fg);
   }
-  .narrow .properties { width: auto; max-height: 316px; box-shadow: 0 -1px var(--hb-shade); }
+  .narrow .properties { width: auto; max-height: 316px; box-shadow: 0 -1px var(--hb-darker-shade); }
+  /* GtkBox: each side gets its minimum, then the rest is split evenly (213 / 190 in a 450px window). */
+  .narrow .view { flex: 1 1 82px; }
+  .narrow .properties { flex: 1 1 59px; } /* ponytail: 59 is measured; GTK caps the image at its size first */
   .dim { opacity: .55; }
 
-  /* box.inline-buttons in a menu: the mark's width, the caption, then 32px flat buttons. */
+  /* The rotate row: a caption, then Loupe's own flat image buttons (24px + 5px padding), not 32px model buttons. */
   .inline-row { display: flex; align-items: center; padding: 0 12px; }
-  .mark { flex: none; width: 18px; margin: 0 6px 0 -2px; }
   .caption { flex: 1; margin-right: 12px; white-space: nowrap; }
-  .inline { min-width: 32px; min-height: 32px; padding: 0; transition: none; }
+  .inline { min-width: 34px; min-height: 34px; padding: 0; transition: none; }
   .zoom-entry { display: flex; align-items: center; gap: 6px; padding: 6px; }
   .zoom-entry input {
     min-width: 0; height: 34px; padding: 0 9px; border: 0; border-radius: 6px; font: inherit; color: inherit;

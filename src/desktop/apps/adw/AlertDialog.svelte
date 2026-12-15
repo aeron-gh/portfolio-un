@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';
@@ -26,6 +26,14 @@
   const layer = openLayer();
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
+  // allocate_heading: a .title-2 heading that does not fit on one line gives way to a wrapping .title-4 one.
+  let headingEl = $state<HTMLElement>();
+  let small = $state(false);
+  $effect(() => {
+    void heading;
+    small = false;
+    void tick().then(() => headingEl && (small = headingEl.scrollWidth > headingEl.clientWidth));
+  });
 
   onMount(() => {
     sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
@@ -47,7 +55,7 @@
   {#if !windowed}<div class="dimming"></div>{/if}
   <div bind:this={sheet} class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
     <div class="message-area">
-      <h2 id="{id}-heading" class="heading">{heading}</h2>
+      <h2 id="{id}-heading" class="heading" class:small bind:this={headingEl}>{heading}</h2>
       <p id="{id}-body" class="body">{body}</p>
       {#if children}<div class="child">{@render children()}</div>{/if}
     </div>
@@ -71,7 +79,8 @@
   .windowed .sheet { box-shadow: none; }
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
-  .heading { margin: 0; font-size: 136%; font-weight: 800; }
+  .heading { margin: 0; font-size: 136%; font-weight: 800; white-space: nowrap; overflow: hidden; }
+  .heading.small { font-size: 118%; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
   .body { margin: 0; line-height: 140%; overflow-wrap: anywhere; } /* .body */
   .child { margin-top: 8px; text-align: start; }
   .response-area { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; padding: 12px 24px 24px; }

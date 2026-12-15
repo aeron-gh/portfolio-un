@@ -27,8 +27,8 @@ test('a launched app opens centred in the work area, focused', async ({ page }) 
   const w = frame(page, id);
   await expect(w.locator('.title')).toHaveText('Test Window');
   const box = (await w.boundingBox())!;
-  expect(Math.round(box.x)).toBe(67 + Math.round((1213 - 640) / 2));
-  expect(Math.round(box.y)).toBe(32 + Math.round((768 - 420) / 2));
+  expect(Math.round(box.x)).toBe(67 + Math.trunc((1213 - 640) / 2)); // place.c truncates the odd half pixel
+  expect(Math.round(box.y)).toBe(32 + Math.trunc((768 - 420) / 2));
   await expect(w).not.toHaveClass(/backdrop/);
 });
 

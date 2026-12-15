@@ -32,9 +32,9 @@ async function open(page: Page, name: string, broken = false) {
 
 test('a picture opens at best fit, and the window takes its size', async ({ page }) => {
   await open(page, 'photo.svg');
-  // 800x600 fits a 1280x800 screen at 100 %: the window is the picture plus the 47px header
+  // 800x600 fits a 1280x800 screen at 100 %: the window is the picture plus the 46px header
   await expect.poll(async () => (await viewer(page).boundingBox())?.width).toBe(800);
-  expect((await viewer(page).boundingBox())?.height).toBe(647);
+  expect((await viewer(page).boundingBox())?.height).toBe(646);
   await expect.poll(() => width(page)).toBe('800px');
   await expect(viewer(page).getByRole('button', { name: 'Edit Image' })).toBeDisabled();
 });
@@ -126,4 +126,15 @@ test('from the Utilities folder it opens on the start page, and Open Files asks 
   await expect(viewer(page).getByRole('button', { name: 'Toggle Fullscreen' })).toBeDisabled();
   await viewer(page).getByRole('button', { name: 'Open Files…' }).click();
   await expect(page.getByRole('dialog', { name: 'Open Image' })).toBeVisible();
+});
+
+test('with a picture open the menu items are enabled, and a long delete heading wraps at the smaller size', async ({ page }) => {
+  await open(page, 'photo.svg');
+  await page.keyboard.press('F10');
+  for (const name of ['Open With…', 'Print…', 'Set as Background…', 'Help', 'Keyboard Shortcuts']) await expect(page.getByRole('menuitem', { name })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+Delete');
+  const heading = page.getByRole('alertdialog').getByRole('heading', { name: 'Permanently Delete Image?' });
+  // adw-alert-dialog.c allocate_heading: the .title-2 text does not fit 252px, so .title-4 shows
+  await expect(heading).toHaveCSS('font-weight', '700'); // .title-2 is 800
 });
