@@ -66,6 +66,7 @@
   --view-bg: #fff;
   --hb-bg: #fff;
   --hb-shade: rgb(0 0 6 / .12);
+  --hb-darker-shade: rgb(0 0 6 / .12);
   --win-radius: 15px;
   --win-shadow: 0 0 14px 5px rgb(0 0 0 / .15), 0 0 5px 2px rgb(0 0 0 / .1), 0 0 0 1px rgb(0 0 0 / .05);
   --win-shadow-backdrop: 0 0 14px 5px transparent, 0 0 10px 5px rgb(0 0 0 / .08), 0 0 0 1px rgb(0 0 0 / .05);
@@ -147,6 +148,7 @@
   --view-bg: #1d1d20;
   --hb-bg: #2e2e32;
   --hb-shade: rgb(0 0 6 / .36);
+  --hb-darker-shade: rgb(0 0 12 / .9);
   --accent-hover: hsl(from var(--accent) h s calc(l + 4));
   /* Dark style lightens the accent for focus rings: st-mix(accent, white, 60%) at 80%. */
   --focus-base: color-mix(in srgb, var(--accent) 60%, #fff);
