@@ -24,12 +24,12 @@
 </label>
 
 <style>
-  /* row.entry in a boxed list: 50px high, its title in the .subtitle style once it has moved up. */
-  .row { position: relative; display: block; min-height: 50px; padding: 0 12px; cursor: text; }
+  /* row.entry in a boxed list: 54px high as measured, its title in the .subtitle style once it has moved up. */
+  .row { position: relative; display: block; min-height: 54px; padding: 0 12px; cursor: text; }
   .row.focused { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -1px; }
-  .title { position: absolute; left: 12px; top: 15px; transform-origin: 0 0; opacity: .55; transition: transform 150ms ease-out; pointer-events: none; }
+  .title { position: absolute; left: 12px; top: 17px; transform-origin: 0 0; opacity: .55; transition: transform 150ms ease-out; pointer-events: none; }
   .raised .title { transform: translateY(-9px) scale(.8333); }
-  input { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 22px; padding: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; caret-color: currentColor; }
+  input { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 22px; padding: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; caret-color: currentColor; }
   .warning, .warning .title { color: var(--adw-warning); }
   .warning .title { opacity: 1; }
 </style>

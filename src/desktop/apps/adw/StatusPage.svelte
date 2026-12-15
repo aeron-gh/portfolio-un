@@ -20,10 +20,14 @@
   .statuspage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; }
   .box { margin: 36px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 600px; text-align: center; }
   .icon { width: 128px; height: 128px; color: color-mix(in srgb, currentColor 55%, transparent); }
+  .icon:not(:last-child) { margin-bottom: 24px; }
   .title { margin: 0; font-size: 181%; font-weight: 800; }
   /* .compact: 24px round the box; the title is .title-2. */
   .compact .box { margin: 24px 12px; }
   .compact .title { font-size: 136%; }
+  .compact .icon { width: 96px; height: 96px; }
+  .compact .icon:not(:last-child) { margin-bottom: 12px; }
   .description { margin: 0; }
   .child { margin-top: 24px; }
+  .child:empty { display: none; } /* a child bin with nothing in it is hidden, and takes no room */
 </style>

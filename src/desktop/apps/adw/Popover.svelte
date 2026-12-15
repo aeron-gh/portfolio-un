@@ -5,7 +5,7 @@
 
   // GtkPopover (GTK 4.22) in libadwaita 1.9 style, under its button with the arrow's tip at the button's centre.
   // It lives in the window layer: above its window, below the top bar and dock, and never clipped by the frame.
-  let { anchor, point, onclose, label, menu = false, flush = false, arrow = true, align = 'center', refocus, children }: {
+  let { anchor, point, onclose, label, menu = false, flush = false, arrow = true, align = 'center', above = false, refocus, children }: {
     anchor: HTMLElement;
     /** Point at this spot (a right-click) and not at the whole anchor. */
     point?: { x: number; y: number };
@@ -19,6 +19,8 @@
     arrow?: boolean;
     /** halign start: the popover's left edge lines up with the button's (the arrow still points at its centre). */
     align?: 'center' | 'start';
+    /** gtk_popover_set_position (GTK_POS_TOP): above the button, below it only when there is no room. */
+    above?: boolean;
     /** Where Esc sends the focus; the button by default. */
     refocus?: () => void;
     children: Snippet;
@@ -49,7 +51,7 @@
     // GDK_ANCHOR_FLIP_Y: with no room below the button, the popover opens above it, its arrow pointing down.
     const gap = arrow ? 12 : 0;
     const h = box!.offsetHeight + gap;
-    const up = r.bottom + h > innerHeight && r.top - h >= 0;
+    const up = above ? r.top - h >= 0 || r.bottom + h > innerHeight : r.bottom + h > innerHeight && r.top - h >= 0;
     at = { x, y: up ? r.top - h : r.bottom, tip, z: (win ? Number(getComputedStyle(win).zIndex) || 0 : 0) + 1, up };
   }
 
@@ -93,7 +95,7 @@
 
 <div use:portal class="popover" class:up={at.up} style="left: {at.x}px; top: {at.y}px; z-index: {at.z}; --tip: {at.tip}px; {tint}">
   {#if arrow}<svg class="arrow" width="26" height="13" viewBox="0 0 26 13" aria-hidden="true"><path d="M.5 13 13 .5 25.5 13" /></svg>{/if}
-  <div bind:this={box} class="contents" class:menu class:flush class:bare={!arrow} role={menu ? 'menu' : 'dialog'} aria-label={label} tabindex="-1">
+  <div bind:this={box} class="contents" class:menu class:flush class:bare={!arrow} data-at-pointer={point ? '' : undefined} role={menu ? 'menu' : 'dialog'} aria-label={label} tabindex="-1">
     {@render children()}
   </div>
 </div>

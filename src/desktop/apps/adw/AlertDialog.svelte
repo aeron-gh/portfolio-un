@@ -59,15 +59,15 @@
 
 <style>
   /* dialog-host, floating-sheet > dimming / sheet, dialog.alert .message-area / .response-area (libadwaita 1.9). */
-  .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 12px; }
+  .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; container-type: size; }
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
-    position: relative; width: fit-content; min-width: 300px; max-width: min(600px, 100%);
+    position: relative; width: fit-content; min-width: 300px; max-width: min(600px, var(--sheet-max-width));
     border-radius: 18px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg);
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
   /* window.dialog-window.alert: the sheet is the whole window; the window draws the frame and its shadow. */
-  .windowed { position: static; display: block; padding: 0; }
+  .windowed { position: static; display: block; container-type: normal; }
   .windowed .sheet { box-shadow: none; }
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
