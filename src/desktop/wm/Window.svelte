@@ -8,10 +8,15 @@
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
-  import { ACCENTS } from '../system/settings';
-  import { settings } from '../system/settings.svelte';
+  import { ADW_ACCENTS } from '../system/settings';
+  import { currentStyle, settings } from '../system/settings.svelte';
 
   let { win, hidden = false }: { win: Win; hidden?: boolean } = $props();
+  // Ubuntu's libadwaita: the Yaru accent for this window's style, also read by its popovers.
+  const accentVars = $derived.by(() => {
+    const [color, bg, link] = ADW_ACCENTS[settings.accent][win.style ?? currentStyle()];
+    return `--accent: ${bg}; --adw-accent: ${color}; --adw-link: ${link};`;
+  });
 
   const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
   let el = $state<HTMLElement>();
@@ -175,7 +180,7 @@
   data-style={win.style}
   tabindex="-1"
   onfocusin={(e) => (lastFocus = e.target as HTMLElement)}
-  style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {win.z}; {target}{win.style ? `--accent: ${ACCENTS[settings.accent][win.style]};` : ''}"
+  style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {win.z}; {target}{accentVars}"
   onpointerdowncapture={() => focus(win.id)}
 >
   <div class="frame" inert={dimmed}>

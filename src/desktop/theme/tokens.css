@@ -60,11 +60,11 @@
   --gtk-menu-disabled: #9c9c9c;
   --gtk-menu-sep: #c7c7c7;
   --gtk-menu-shadow: 0 1px 2px 1px rgb(0 0 0 / .3), 0 0 0 1px rgb(0 0 0 / .23);
-  /* App windows: libadwaita 1.9. */
-  --win-bg: #fafafb;
-  --win-fg: rgb(0 0 6 / .8);
+  /* App windows: Ubuntu's libadwaita 1.9 with its Yaru palette (view and header shades stay stock). */
+  --win-bg: #fafafa;
+  --win-fg: #3d3d3d;
   --view-bg: #fff;
-  --hb-bg: #fff;
+  --hb-bg: #fafafa;
   --hb-shade: rgb(0 0 6 / .12);
   --hb-darker-shade: rgb(0 0 6 / .12);
   --win-radius: 15px;
@@ -143,10 +143,10 @@
   --gtk-menu-disabled: #929292;
   --gtk-menu-sep: #4b4b4b;
   --gtk-menu-shadow: 0 1px 2px 1px rgb(0 0 0 / .4), 0 0 0 1px #4b4b4b;
-  --win-bg: #222226;
-  --win-fg: #fff;
+  --win-bg: #2c2c2c;
+  --win-fg: #f7f7f7;
   --view-bg: #1d1d20;
-  --hb-bg: #2e2e32;
+  --hb-bg: #393939;
   --hb-shade: rgb(0 0 6 / .36);
   --hb-darker-shade: rgb(0 0 12 / .9);
   --accent-hover: hsl(from var(--accent) h s calc(l + 4));
