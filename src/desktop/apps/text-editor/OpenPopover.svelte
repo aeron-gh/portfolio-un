@@ -78,7 +78,7 @@
     {:else}
       <div class="empty">
         <span class="sym big" style:--icon={`url(${icon('document-open-recent-symbolic')})`}></span>
-        <span>No Recent Documents</span>
+        <span class="title">No Recent Documents</span>
       </div>
     {/if}
   </div>
@@ -112,5 +112,6 @@
   .remove { min-width: 24px; min-height: 24px; width: 30px; height: 30px; padding: 3px; }
   .empty { display: flex; flex-direction: column; align-items: center; gap: 24px; margin: 36px 6px; }
   .empty > * { opacity: .55; }
+  .empty .title { font-weight: bold; font-size: 1.4em; } /* Pango weight bold, scale 1.4 */
   .big { width: 96px; height: 96px; }
 </style>

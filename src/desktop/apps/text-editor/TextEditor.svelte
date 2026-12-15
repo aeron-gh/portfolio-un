@@ -76,14 +76,16 @@
     if (top < view.scrollTop || top + el.offsetHeight > view.scrollTop + view.clientHeight) view.scrollTop = Math.max(0, top - view.clientHeight * 0.1);
   }
 
-  function openSearch() {
+  /** _editor_page_set_search_visible: Ctrl+F opens plain search, Ctrl+H opens replace. */
+  function openSearch(replace = false) {
     if (!doc || !view) return;
     saved = [view.selectionStart, view.selectionEnd];
     const selected = doc.text.slice(...saved);
     if (search) {
       if (selected) search.query = selected;
+      search.replace = replace;
       searchBar?.focusEntry();
-    } else search = { ...lastSearch, query: selected || lastSearch.query, position: 0 };
+    } else search = { ...lastSearch, query: selected || lastSearch.query, position: 0, replace };
   }
 
   function closeSearch() {
@@ -279,7 +281,24 @@
     failure = saveTo(d, path, lineEndingFrom(answer.choices.line_ending) || d.newline); // written as UTF-8, whatever the Encoding
   }
 
+  /** AdwTabView's shortcuts, less Ctrl+Home and Ctrl+End, which editor-window.c removes for the text. */
+  function tabKeys(e: KeyboardEvent): boolean {
+    const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+    const [n, at] = [editor.docs.length, editor.docs.findIndex((d) => d.id === editor.active)];
+    const page = e.key === 'PageUp' ? -1 : e.key === 'PageDown' ? 1 : 0;
+    let to = -1;
+    if (ctrl && e.key === 'Tab') to = (at + (e.shiftKey ? -1 : 1) + n) % n; // Ctrl+Tab goes round
+    else if (ctrl && !e.shiftKey && page) to = Math.min(Math.max(at + page, 0), n - 1); // Ctrl+Page Up/Down stops at the ends
+    else if (ctrl && e.shiftKey && page && doc) moveTab(doc.id, page as -1 | 1);
+    else if (e.altKey && !e.ctrlKey && !e.metaKey && /^[0-9]$/.test(e.key)) to = (Number(e.key) + 9) % 10; // Alt+1…9, Alt+0 the 10th
+    else return false;
+    e.preventDefault();
+    if (editor.docs[to]) editor.active = editor.docs[to].id;
+    return true;
+  }
+
   function keys(e: KeyboardEvent) {
+    if (tabKeys(e)) return;
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.altKey && (e.key === 'PageUp' || e.key === 'PageDown') && doc) {
       e.preventDefault();
       return moveTab(doc.id, e.key === 'PageUp' ? -1 : 1);
@@ -297,13 +316,13 @@
     else if (k === 'k') openOpen = true; // win.focus-search pops the Open menu
     else if (k === 'o') void openFiles();
     else if (k === 'f') openSearch();
+    else if (k === 'h') openSearch(true);
     else if (k === 'w' && doc) closeTab(doc.id);
     else return;
     e.preventDefault();
   }
 
-  // editor-window.ui primary_menu_model, with the theme and zoom rows added by editor-window.c. Items that need parts
-  // not built yet are shown insensitive.
+  // editor-window.ui primary_menu_model, with the theme and zoom rows added by editor-window.c.
   const sections: MenuSection[] = $derived([
     themeRow,
     zoomRow,
@@ -315,12 +334,12 @@
     ],
     [
       { label: 'Find/Replace…', accel: 'Ctrl+F', onactivate: () => void tick().then(openSearch) },
-      { label: 'Print…', accel: 'Ctrl+P', disabled: true },
+      { label: 'Print…', accel: 'Ctrl+P' },
     ],
-    [{ label: 'Fullscreen', accel: 'F11', disabled: true }],
+    [{ label: 'Fullscreen', accel: 'F11' }],
     [
-      { label: 'Preferences', accel: 'Ctrl+,', disabled: true },
-      { label: 'Keyboard Shortcuts', disabled: true },
+      { label: 'Preferences', accel: 'Ctrl+,' },
+      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
       { label: 'About Text Editor', onactivate: () => (about = true) },
     ],
   ]);
@@ -479,7 +498,7 @@
     <button class="adw-button flat circular" aria-label="Zoom out" title="Zoom Out" onclick={() => zoom(-1)}>
       <span class="sym" style:--icon={`url(${icon('zoom-out-symbolic')})`}></span>
     </button>
-    <button class="adw-button flat pill" title="Reset Zoom" onclick={() => zoom(0)}>{zoomLabel}</button>
+    <button class="adw-button flat pill" title="Reset Zoom" disabled={scale === 0} onclick={() => zoom(0)}>{zoomLabel}</button>
     <button class="adw-button flat circular" aria-label="Zoom in" title="Zoom In" onclick={() => zoom(1)}>
       <span class="sym" style:--icon={`url(${icon('zoom-in-symbolic')})`}></span>
     </button>
@@ -511,7 +530,8 @@
     --gsv-quote: #77767b; --gsv-link: #e01b24; --gsv-url: #3584e4; --gsv-label: #c64600; --gsv-special: #ed333b; --gsv-note: #fcf7b5;
   }
   .editor, .layer {
-    margin: 0; padding: 12px; border: 0; font: inherit; font-family: var(--font-ubuntu-mono), monospace; line-height: 1.2;
+    margin: 0; padding: 12px; border: 0; font: inherit; font-family: var(--font-ubuntu-mono), monospace;
+    line-height: 1.44; /* line-height 1.2 times the font's own height: Ubuntu Sans Mono is 1.2em (940 + 260) */
     tab-size: 8; white-space: pre-wrap; overflow-wrap: break-word; scrollbar-width: none;
   }
   .layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -536,5 +556,5 @@
   :global(.window[data-style="light"]) .match { color: #3d3846; background: #f8e45c; }
   /* editor-window.c zoom_box: 12px apart, 18px in from the menu's sides; the label fills the middle. */
   .zoom { display: flex; align-items: center; gap: 12px; margin: 0 18px; }
-  .zoom .pill { flex: 1; }
+  .zoom .pill { flex: 1; align-self: stretch; min-height: 0; padding: 0; } /* style.css: popover button.pill.flat */
 </style>
