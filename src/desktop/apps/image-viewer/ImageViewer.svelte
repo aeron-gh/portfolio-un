@@ -496,7 +496,10 @@
     flex: none; display: flex; flex-direction: column; gap: 24px; padding: 24px 12px; overflow: auto;
     width: clamp(255px, 25%, 280px); background: var(--adw-sidebar-bg); color: var(--adw-sidebar-fg);
   }
-  .narrow .properties { width: auto; max-height: 316px; box-shadow: 0 -1px var(--hb-darker-shade); }
+  /* image_window.ui: narrow puts it in a plain GtkRevealer, so the window colour shows, not the sidebar's. */
+  .narrow .properties {
+    width: auto; max-height: 316px; background: var(--win-bg); color: var(--win-fg); box-shadow: 0 -1px var(--hb-darker-shade);
+  }
   /* GtkBox: each side gets its minimum, then the rest is split evenly (213 / 190 in a 450px window). */
   .narrow .view { flex: 1 1 82px; }
   .narrow .properties { flex: 1 1 59px; } /* ponytail: 59 is measured; GTK caps the image at its size first */
