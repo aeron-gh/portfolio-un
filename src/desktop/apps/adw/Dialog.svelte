@@ -4,7 +4,6 @@
   import { onMount, type Snippet } from 'svelte';
   import { icon } from '../../icons';
   import { trapFocus } from '../../shell/focus-trap';
-  import { onSecondFrame } from './focus-ring';
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';
 
@@ -27,7 +26,7 @@
 
   onMount(() => {
     // focus-widget: the entry if there is one, not the close button that comes first.
-    onSecondFrame(() => (sheet?.querySelector<HTMLElement>('input') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus());
+    (sheet?.querySelector<HTMLElement>('input') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
     return () => {
       layer.close();
       if (before?.isConnected) before.focus({ preventScroll: true });

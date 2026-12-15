@@ -4,7 +4,6 @@
   import { onMount } from 'svelte';
   import { icon as themed } from '../../icons';
   import { trapFocus } from '../../shell/focus-trap';
-  import { onSecondFrame } from './focus-ring';
   import { openLayer } from '../../system/layers.svelte';
   import { openUrl } from '../web';
   import Toast from './Toast.svelte';
@@ -39,7 +38,7 @@
   const TITLES = { main: '', credits: 'Credits', legal: 'Legal' };
 
   onMount(() => {
-    onSecondFrame(() => sheet?.querySelector<HTMLElement>('button, a')?.focus());
+    sheet?.querySelector<HTMLElement>('button, a')?.focus();
     return () => {
       layer.close();
       if (before?.isConnected) before.focus();

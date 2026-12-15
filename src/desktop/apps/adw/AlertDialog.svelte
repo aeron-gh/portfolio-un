@@ -6,7 +6,6 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
   import { trapFocus } from '../../shell/focus-trap';
-  import { onSecondFrame } from './focus-ring';
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';
 
@@ -37,7 +36,7 @@
   });
 
   onMount(() => {
-    onSecondFrame(() => sheet?.querySelector<HTMLElement>('input, button')?.focus()); // the first focusable widget
+    sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
     return () => {
       layer.close();
       if (!windowed && before?.isConnected) before.focus(); // a window's focus goes where the window manager says
