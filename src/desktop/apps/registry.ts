@@ -18,6 +18,8 @@ export type AppEntry = {
   testOnly?: boolean;
   folder?: 'Utilities';
   window: { w: number; h: number; minW: number; minH: number };
+  /** The first size when it opens with no file, if that differs. */
+  empty?: { w: number; h: number };
   load?: () => Promise<{ default: Component<AppProps> }>;
   /** Opens a file in this app when a new window is not always the answer (a tab in the window already open). */
   open?: (path: string) => Promise<void>;
@@ -73,7 +75,8 @@ export const APPS: AppEntry[] = [
     // window-width and window-height (1280): the size a document opens at, trimmed to the screen.
     id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', keywords: ['pdf'], built: true,
     folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS
-    window: { w: 1280, h: 1280, minW: 360, minH: 360 }, // pps-window: at least 360 each way
+    window: { w: 1280, h: 1280, minW: 360, minH: 360 }, // window-width and -height in its GSettings, at least 360
+    empty: { w: 600, h: 600 }, // pps-window.blp's default size
     load: () => import('./document-viewer/DocumentViewer.svelte'),
   },
   {
