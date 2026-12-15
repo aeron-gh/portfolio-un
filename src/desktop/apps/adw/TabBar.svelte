@@ -51,7 +51,7 @@
 
 <style>
   /* toolbarview > .top-bar tabbar .box, tabbar tabbox, tabbar tab, tabbar tab button.image-button, separator. */
-  /* Under a header the toolbar view collapses spacing: header 3 + 40, then tabbox 3 + 34 + 3, then 3 (no gap above). */
+  /* Under a header, AdwToolbarView's collapse-spacing leaves no gap above the tabs and 6px below. */
   .tabbar { flex: none; display: flex; gap: 5px; padding: 0 1px 6px; min-height: 40px; user-select: none; }
   .tab {
     position: relative; flex: 1 1 0; min-width: 0; height: 34px; padding: 4px; border-radius: 9px;

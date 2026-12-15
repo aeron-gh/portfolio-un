@@ -5,7 +5,7 @@
   import { NEWLINE_NAMES, statistics, type Doc, type Indent } from './document';
 
   // EditorPropertiesPanel (editor-properties-panel.ui): an AdwPreferencesPage in the window's end sidebar.
-  // Document Type, Encoding, Line Feed and Character look as in Text Editor but do not open their choosers yet.
+  // Document Type, Encoding, Line Feed and Character do not open their choosers yet.
   let { doc, markdown, indent = $bindable() }: { doc: Doc; markdown: boolean; indent: Indent } = $props();
 
   let page = $state<HTMLElement>();
@@ -69,7 +69,7 @@
 </aside>
 
 <style>
-  /* AdwOverlaySplitView sidebar: min-sidebar-width 350 wins over the 280 maximum; .sidebar-pane colours. */
+  /* AdwOverlaySplitView sidebar: min-sidebar-width 350 beats the 280 maximum. */
   .panel { position: relative; flex: none; display: flex; width: 350px; border-left: 1px solid var(--adw-sidebar-border);
     background: var(--adw-sidebar-bg); color: var(--adw-sidebar-fg); }
   /* AdwPreferencesPage: a clamp with 24px above and below, 12px at the sides, the groups 24px apart. */

@@ -48,7 +48,7 @@
   // GtkSourceView picks the Markdown language for .md files; other files stay plain text for now. Search matches are
   // drawn in the same layer (the scheme's search-match style).
   const markdown = $derived(!!doc?.path?.toLowerCase().endsWith('.md'));
-  // The Document Properties sidebar (properties_button) and each page's indent settings, from the defaults at first.
+  // The Document Properties sidebar, and each page's indent settings (from the defaults at first).
   let properties = $state(false);
   const indents: Record<string, Indent> = $state({});
   $effect(() => {

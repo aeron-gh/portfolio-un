@@ -11,7 +11,7 @@
   import Popover from '../adw/Popover.svelte';
   import PopoverMenu from '../adw/PopoverMenu.svelte';
 
-  // EditorSearchBar (editor-search-bar.ui): a raised bar at the bottom of the page, its grid clamped to 500px.
+  // EditorSearchBar (editor-search-bar.ui): a raised bar at the page bottom, clamped to 500px.
   // Row 0: search entry ("n of m"), previous/next, Search & Replace, Search Options, Close. Row 1: replace entry, Replace,
   // Replace All. Up/Down in the entry move between matches; Enter takes the match and closes; Esc puts the cursor back.
   let { search, count, onmove, onaccept, oncancel, onclose, onreplace, onreplaceall }: {
@@ -118,7 +118,7 @@
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
   .entry:focus-within { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
-  /* editor-search-bar.c: no match for a non-empty query; .error makes the entry's colours the error colour. */
+  /* editor-search-bar.c: .error when a non-empty query has no match. */
   .entry.error { color: var(--adw-destructive); }
   .entry.error:focus-within { outline-color: color-mix(in srgb, var(--adw-destructive) 50%, transparent); }
   .entry > .sym { opacity: .7; }

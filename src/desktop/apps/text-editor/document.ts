@@ -16,9 +16,9 @@ export type Newline = '\n' | '\r\n' | '\r';
 
 /** gtk_source_buffer_output_stream_detect_newline_type: how the first line ends, else \n. */
 export const detectNewline = (raw: string): Newline => (/\r\n|\r|\n/.exec(raw)?.[0] as Newline | undefined) ?? '\n';
-/** The text as edited: every line ends in \n, and the file's last line break is not shown (implicit-trailing-newline). */
+/** The text as edited: lines end in \n, the last line break hidden (implicit-trailing-newline). */
 export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n').replace(/\n$/, '');
-/** GtkSourceBufferInputStream: each line written with the document's own ending, and one more at the end. */
+/** GtkSourceBufferInputStream: lines end in the document's own ending, plus one at the end. */
 export const asWritten = (doc: Doc) => `${doc.text}\n`.replaceAll('\n', doc.newline);
 
 const TITLE_MAX_LEN = 100;
@@ -90,12 +90,12 @@ export const NEWLINE_NAMES: Record<Newline, string> = { '\n': 'Unix/Linux (LF)',
 
 /** indentWidth -1 means "the tab width", as in GtkSourceView. */
 export type Indent = { auto: boolean; spaces: boolean; tabWidth: number; indentWidth: number };
-/** editor-page-defaults.c for the one language we pick (Markdown), else the gsettings defaults: tabs, 8 wide. */
+/** editor-page-defaults.c for Markdown, else the gsettings defaults: tabs, 8 wide. */
 export const indentDefaults = (markdown: boolean): Indent => ({ auto: true, spaces: markdown, tabWidth: markdown ? 4 : 8, indentWidth: -1 });
 
-/** editor-document-statistics.c: Pango marks a word start at each run of letters and digits; spaces include line ends. */
+/** editor-document-statistics.c: a Pango word starts each run of letters and digits. */
 export function statistics(text: string) {
   const chars = [...text].length;
-  const spaces = text.match(/\s/gu)?.length ?? 0;
+  const spaces = text.match(/\s/gu)?.length ?? 0; // line ends count as spaces
   return { lines: text.split('\n').length, words: text.match(/[\p{L}\p{N}\p{M}]+/gu)?.length ?? 0, printable: chars - spaces, chars };
 }
