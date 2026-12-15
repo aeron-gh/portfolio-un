@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { icon as themed } from '../../icons';
   import { trapFocus } from '../../shell/focus-trap';
+  import { onSecondFrame } from './focus-ring';
   import { openLayer } from '../../system/layers.svelte';
   import { openUrl } from '../web';
   import Toast from './Toast.svelte';
@@ -38,7 +39,7 @@
   const TITLES = { main: '', credits: 'Credits', legal: 'Legal' };
 
   onMount(() => {
-    sheet?.querySelector<HTMLElement>('button, a')?.focus();
+    onSecondFrame(() => sheet?.querySelector<HTMLElement>('button, a')?.focus());
     return () => {
       layer.close();
       if (before?.isConnected) before.focus();
@@ -136,8 +137,22 @@
   .sheet {
     position: relative; display: flex; flex-direction: column; width: 360px; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height);
     border-radius: 15px; background: var(--win-bg); color: var(--win-fg); overflow: hidden;
-    box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%); outline: 1px solid rgb(255 255 255 / 7%); outline-offset: -1px;
+    box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%); outline: 1px solid var(--line); outline-offset: -1px;
+    --line: rgb(255 255 255 / 7%);
   }
+  /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
+  @container (max-width: 450px) or (max-height: 360px) {
+    .sheet {
+      align-self: end; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
+      border-radius: 15px 15px 0 0;
+      outline: none; box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%),
+        inset 0 1px var(--line), inset 1px 0 var(--line), inset -1px 0 var(--line);
+    }
+    /* flush-left.flush-right: a sheet as wide as the window keeps only its top outline. */
+    @container (max-width: 360px) { .sheet { box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%), inset 0 1px var(--line); } }
+  }
+  /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
+  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the dialog's own close button. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
   .back { grid-column: 1; justify-self: start; }

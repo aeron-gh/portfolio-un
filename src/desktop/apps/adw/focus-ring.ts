@@ -3,6 +3,9 @@
 // the browser's own :focus-visible guesses differently once a script moves the focus.
 const VISIBLE_FOCUS_DURATION = 3000;
 
+/** adw-dialog.c map_tick_cb: a new dialog takes the focus on its second frame, so a quick key press shows no ring. */
+export const onSecondFrame = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
 if (typeof document !== 'undefined') {
   const root = document.documentElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
