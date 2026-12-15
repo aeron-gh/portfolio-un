@@ -65,11 +65,11 @@
 
 <style>
   /* dialog-host, floating-sheet > dimming / sheet (AdwDialog) */
-  .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 12px; }
+  .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; container-type: size; }
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
     --properties-bg: var(--adw-dialog-bg);
-    position: relative; display: flex; flex-direction: column; width: 480px; max-width: 100%; max-height: 100%;
+    position: relative; display: flex; flex-direction: column; width: 480px; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height);
     border-radius: 15px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg); overflow: hidden;
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
@@ -80,7 +80,7 @@
   .close { min-width: 24px; padding: 5px; display: grid; place-items: center; }
   .ctl {
     display: grid; place-items: center; width: 24px; height: 24px; border-radius: 100%;
-    background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+    background: color-mix(in srgb, currentColor 10%, transparent); /* the inset ring is high-contrast only */
   }
   .close:hover .ctl { background: color-mix(in srgb, currentColor 15%, transparent); }
 </style>

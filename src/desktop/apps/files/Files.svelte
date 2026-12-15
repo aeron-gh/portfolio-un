@@ -20,6 +20,7 @@
   import { appById, isAvailable, type AppProps } from '../registry';
   import FileView from './FileView.svelte';
   import FloatingBar from './FloatingBar.svelte';
+  import NetworkBar from './NetworkBar.svelte';
   import { accepted, acceptsFiles, canAccept, destinationStart, labels, makesFolders, passesFilter, saveName, singleSelection } from './chooser';
   import { back, forward, goTo, startAt, type History } from './history';
   import { sym } from './icons';
@@ -199,6 +200,8 @@
   function setView(view: ViewMode) {
     prefs.view = view;
     savePrefs();
+    // The new view has no rows yet when it takes the focus, so GTK selects the first (gtklistbase.c).
+    if (!selection.selected.length && entries.length) selectOnly([entries[0].path]);
     void tick().then(() => fileView?.focus({ preventScroll: true }));
   }
   function toggleHidden() {
@@ -782,7 +785,7 @@
 
   const toSections = (m: Item[][]): MenuSection[] =>
     m.map((section) =>
-      section.map((i): MenuItem => ({ label: i.label, disabled: i.disabled, submenu: i.submenu && toSections(i.submenu), onactivate: () => act(i.id) })),
+      section.map((i): MenuItem => ({ label: i.label, accel: i.accel, disabled: i.disabled, submenu: i.submenu && toSections(i.submenu), onactivate: () => act(i.id) })),
     );
 
   // nautilus-window.blp app_menu; the Undo and Redo rows name what they would do (update_undo_redo_menu_items).
@@ -798,9 +801,9 @@
       { label: canRedo ? undoState.op!.redoLabel : 'Redo', accel: 'Shift+Ctrl+Z', disabled: !canRedo, onactivate: doRedo },
     ],
     [
-      { label: 'Preferences', accel: 'Ctrl+,', disabled: true },
-      { label: 'Keyboard Shortcuts', disabled: true },
-      { label: 'Help', accel: 'F1', disabled: true },
+      { label: 'Preferences', accel: 'Ctrl+,' },
+      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
+      { label: 'Help', accel: 'F1' },
       { label: 'About Files', onactivate: () => (about = import('./AboutFiles.svelte')) },
     ],
   ]);
@@ -1068,6 +1071,7 @@
       {sort}
       inTrash={inTrash && !results}
       inRecent={location === RECENT && !results}
+      disabled={location === NETWORK && !results}
       ontoggle={() => setView(prefs.view === 'list' ? 'grid' : 'list')}
       onzoom={zoomBy}
       onhidden={toggleHidden}
@@ -1114,7 +1118,8 @@
     />
   </aside>
   <section class="content">
-    <HeaderBar flat fill>
+    <!-- 817, measured on Nautilus 50: the 777px stack (max-width-chars 88), 6px, then Search. -->
+    <HeaderBar flat natural={817}>
       {#snippet start()}
         {#if collapsed && !chooser}
           {@render sidebarToggle()}
@@ -1224,6 +1229,7 @@
         <FloatingBar {picked} />
       {/if}
     </div>
+    {#if location === NETWORK && !results}<NetworkBar />{/if}
     {#if chooser && barUi}
       {#await barUi then { default: ChooserBar }}
         <ChooserBar

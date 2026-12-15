@@ -24,14 +24,14 @@
 <Dialog title="New Folder" width={450} {onclose}>
   <div class="page">
     <EntryRow title="Folder Name" bind:value={name} warning={!!feedback} onactivate={accept} />
-    {#if feedback}<p class="feedback">{feedback}</p>{/if}
+    <div>{#if feedback}<p class="feedback">{feedback}</p>{/if}</div>
     <button class="adw-button suggested pill create" disabled={!check.passed} onclick={accept}>Create</button>
   </div>
 </Dialog>
 
 <style>
-  /* preferencespage > … > box: 24px and 12px in; the label and the button 6px below the row. */
-  .page { display: flex; flex-direction: column; padding: 24px 12px; }
+  /* preferencespage: 24px and 12px in. The group puts 12px between children, its empty revealer too. */
+  .page { display: flex; flex-direction: column; gap: 12px; padding: 24px 12px; }
   .feedback { margin: 6px 0 0; font-size: 82%; line-height: 140%; color: var(--adw-warning); }
   .create { align-self: center; margin-top: 6px; }
 </style>

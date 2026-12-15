@@ -4,30 +4,37 @@
   import { useWindow } from '../../wm/window-context';
   import { close, minimize, toggleMaximize } from '../../wm/wm.svelte';
   import './focus-ring';
+  import { centre } from './center-layout';
 
   // AdwHeaderBar: the app's own controls at the start and the end, a centred title, then the window buttons.
   // Dragging it moves the window and a double-click maximises, as on any GTK header bar.
   // flat: the header of an AdwToolbarView, which has no background or edge of its own (most libadwaita apps).
   // controls: the window buttons; in a split view only the pane at the window's edge has them.
-  // fill: a title widget that expands. GtkCenterLayout keeps it centred: size - 2 * MAX (start, end).
-  let { start, title, end, flat = false, controls = true, fill = false }: {
+  // natural: the title's natural width. GtkCenterLayout shrinks it to fit, centred where it can be.
+  let { start, title, end, flat = false, controls = true, natural }: {
     start?: Snippet;
     title?: Snippet;
     end?: Snippet;
     flat?: boolean;
     controls?: boolean;
-    fill?: boolean;
+    natural?: number;
   } = $props();
 
   const w = useWindow();
   const maximized = $derived(w.win.state === 'maximized');
   let startWidth = $state(0);
   let endWidth = $state(0);
-  const side = $derived(`${Math.max(startWidth, endWidth) + 6}px`); // and the 6px each side keeps from the title
+  let boxWidth = $state(0);
+  const columns = $derived.by(() => {
+    if (natural === undefined) return undefined;
+    // The box's 7px padding each side; each side keeps a 6px margin toward the title.
+    const { pos, width } = centre(boxWidth - 14, startWidth + 6, endWidth + 6, natural);
+    return `${pos}px ${width}px minmax(0, 1fr)`;
+  });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<header class="headerbar" class:flat class:fill style:--side={fill ? side : undefined} onpointerdown={w.startMove} ondblclick={(e) => !(e.target as Element).closest('button') && toggleMaximize(w.win.id)}>
+<header class="headerbar" class:flat class:fill={!!columns} style:grid-template-columns={columns} bind:clientWidth={boxWidth} onpointerdown={w.startMove} ondblclick={(e) => !(e.target as Element).closest('button') && toggleMaximize(w.win.id)}>
   <div class="start" bind:clientWidth={startWidth}>{@render start?.()}</div>
   <div class="title-box">
     {#if title}{@render title()}{:else}<span class="title">{w.win.title}</span>{/if}
@@ -60,7 +67,6 @@
   :global(.window.backdrop) .headerbar { background: var(--win-bg); }
   /* toolbarview > .top-bar headerbar, and its box's padding-bottom. */
   .headerbar.flat, :global(.window.backdrop) .headerbar.flat { min-height: 46px; padding-bottom: 6px; background: none; box-shadow: none; transition: none; }
-  .headerbar.fill { grid-template-columns: var(--side) minmax(0, 1fr) var(--side); }
   .fill .start, .fill .end { width: max-content; margin: 0; }
   .fill .end { justify-self: end; }
   .headerbar > * { transition: opacity 200ms ease-out; }
@@ -74,8 +80,7 @@
   .controls button { min-width: 24px; padding: 5px; display: grid; place-items: center; }
   .ctl {
     display: grid; place-items: center; width: 24px; height: 24px; border-radius: 100%;
-    background: color-mix(in srgb, currentColor 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+    background: color-mix(in srgb, currentColor 10%, transparent); /* the inset ring is high-contrast only */
     transition: background 200ms var(--ease), box-shadow 200ms var(--ease);
   }
   .controls button:hover .ctl { background: color-mix(in srgb, currentColor 15%, transparent); }

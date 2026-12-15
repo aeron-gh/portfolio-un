@@ -98,13 +98,11 @@ describe('the selection menu (update_selection_menu, nautilus_files_view_update_
     expect(labels(selectionMenu({ ...base, count: 2, folders: 1 })).flat()).not.toContain('Open');
     expect(labels(selectionMenu({ ...base, count: 2, folders: 1 })).flat()).not.toContain('Open With…');
   });
-  test('what is not built yet is shown but off', () => {
+  test('what is not built yet looks as on as the real one', () => {
     const items = selectionMenu(folder).flat();
-    expect(items.find((i) => i.id === 'compress')?.disabled).toBe(true);
-    expect(items.find((i) => i.id === 'properties')?.disabled).toBeFalsy();
+    expect(items.find((i) => i.id === 'compress')?.disabled).toBeFalsy();
     const sub = selectionMenu(folder)[0][0].submenu!.flat();
-    for (const id of ['open-with']) expect(sub.find((i) => i.id === id)?.disabled).toBe(true);
-    for (const id of ['open-tab', 'open-window', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
+    for (const id of ['open-with', 'open-tab', 'open-window', 'terminal']) expect(sub.find((i) => i.id === id)?.disabled).toBeFalsy();
   });
 });
 
@@ -235,14 +233,14 @@ test('a path bar button\'s menu (nautilus-pathbar-context-menu.ui button-menu)',
 
 describe('inside a file chooser (nautilus-files-view.c: most actions are for browsing only)', () => {
   const place = { canCreate: true, canPaste: true, inTrash: false, special: false, trashHasItems: false, mode: 'list' as const };
-  const grey = (id: string, label: string) => ({ id, label, disabled: true });
+  const grey = (id: string, label: string, accel?: string) => ({ id, label, accel, disabled: true });
 
   test('a file: Open With its app, Cut, Copy, Move to and Copy to greyed; Rename and Move to Trash work; the rest hidden', () => {
     const menu = selectionMenu({ ...base, app: 'Text Editor', canPaste: true, images: 1, chooser: 'open-files' });
     expect(menu).toEqual([
-      [grey('open', 'Open With Text Editor')],
-      [grey('cut', 'Cut'), grey('copy', 'Copy'), grey('move-to', 'Move to…'), grey('copy-to', 'Copy to…')],
-      [{ id: 'rename', label: 'Rename…', disabled: false }, { id: 'trash', label: 'Move to Trash' }],
+      [grey('open', 'Open With Text Editor', 'Return')],
+      [grey('cut', 'Cut', 'Ctrl+X'), grey('copy', 'Copy', 'Ctrl+C'), grey('move-to', 'Move to…'), grey('copy-to', 'Copy to…')],
+      [{ id: 'rename', label: 'Rename…', accel: 'F2', disabled: false }, { id: 'trash', label: 'Move to Trash', accel: 'Delete' }],
     ]);
   });
 
@@ -252,7 +250,7 @@ describe('inside a file chooser (nautilus-files-view.c: most actions are for bro
       {
         id: 'open-menu',
         label: 'Open',
-        submenu: [[grey('open', 'Open'), grey('open-tab', 'Open in New Tab'), grey('open-window', 'Open in New Window')], [grey('terminal', 'Open in Terminal')]],
+        submenu: [[grey('open', 'Open', 'Return'), grey('open-tab', 'Open in New Tab', 'Ctrl+Return'), grey('open-window', 'Open in New Window', 'Shift+Return')], [grey('terminal', 'Open in Terminal')]],
       },
     ]);
   });
@@ -268,11 +266,11 @@ describe('inside a file chooser (nautilus-files-view.c: most actions are for bro
 
   test('the background: New Folder only where the chooser makes folders, Paste greyed, no Properties', () => {
     expect(backgroundMenu({ ...place, chooser: 'save-file' })).toEqual([
-      [{ id: 'new-folder', label: 'New Folder…', disabled: false }, grey('open-with', 'Open With…'), grey('terminal', 'Open in Terminal')],
-      [grey('paste', 'Paste'), grey('select-all', 'Select All'), grey('view-setup', 'Visible Columns…')],
+      [{ id: 'new-folder', label: 'New Folder…', accel: 'Shift+Ctrl+N', disabled: false }, grey('open-with', 'Open With…'), grey('terminal', 'Open in Terminal', 'Ctrl+.')],
+      [grey('paste', 'Paste', 'Ctrl+V'), grey('select-all', 'Select All', 'Ctrl+A'), grey('view-setup', 'Visible Columns…')],
     ]);
-    expect(backgroundMenu({ ...place, chooser: 'open-files' })[0][0]).toEqual(grey('new-folder', 'New Folder…'));
-    expect(backgroundMenu({ ...place, chooser: 'open-files' })[1][1]).toEqual({ id: 'select-all', label: 'Select All' });
+    expect(backgroundMenu({ ...place, chooser: 'open-files' })[0][0]).toEqual(grey('new-folder', 'New Folder…', 'Shift+Ctrl+N'));
+    expect(backgroundMenu({ ...place, chooser: 'open-files' })[1][1]).toEqual({ id: 'select-all', label: 'Select All', accel: 'Ctrl+A' });
   });
 
   test('the current folder menu offers Open in File Manager instead of Properties', () => {

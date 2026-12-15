@@ -7,13 +7,15 @@
 
   // NautilusViewControls (nautilus-view-controls.blp): an AdwSplitButton. The button shows the view it switches to;
   // the arrow opens the view menu.
-  let { mode, zoom, hidden, sort, inTrash, inRecent, ontoggle, onzoom, onhidden, onsort }: {
+  let { mode, zoom, hidden, sort, inTrash, inRecent, disabled = false, ontoggle, onzoom, onhidden, onsort }: {
     mode: ViewMode;
     zoom: number;
     hidden: boolean;
     sort: Sort;
     inTrash: boolean;
     inRecent: boolean;
+    /** The network view has no view modes: both halves greyed. */
+    disabled?: boolean;
     ontoggle: () => void;
     onzoom: (by: 1 | -1) => void;
     onhidden: () => void;
@@ -37,17 +39,17 @@
     iconSize,
     { title: 'Sort', items: sortItems },
     [{ label: 'Show Hidden Files', accel: 'Ctrl+H', checked: hidden, onactivate: onhidden }],
-    // hidden-when action-disabled: each view has only its own one. Their dialogs are not built yet.
-    [{ label: mode === 'list' ? 'Visible Columns…' : 'Captions…', disabled: true }],
+    // hidden-when action-disabled: each view has only its own one.
+    [{ label: mode === 'list' ? 'Visible Columns…' : 'Captions…' }], // not built yet: a click only closes the menu
   ]);
 </script>
 
 <div class="splitbutton">
-  <button class="part main" aria-label={tooltip} title={tooltip} onclick={ontoggle}>
+  <button class="part main" aria-label={tooltip} title={tooltip} {disabled} onclick={ontoggle}>
     <span class="sym" style:--icon={`url(${sym(mode === 'list' ? 'view-grid-symbolic' : 'view-list-symbolic')})`}></span>
   </button>
   <span class="separator"></span>
-  <button bind:this={arrow} class="part arrow" aria-label="View Options" title="View Options" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
+  <button bind:this={arrow} class="part arrow" aria-label="View Options" title="View Options" aria-haspopup="menu" aria-expanded={open} {disabled} onclick={() => (open = !open)}>
     <span class="sym" style:--icon={`url(${sym('pan-down-symbolic')})`}></span>
   </button>
 </div>
@@ -76,6 +78,8 @@
   .splitbutton:hover, .splitbutton:has(.arrow[aria-expanded="true"]) { background: color-mix(in srgb, currentColor 7%, transparent); }
   .separator { width: 1px; height: 22px; background: color-mix(in srgb, currentColor 30%, transparent); }
   .splitbutton:hover .separator, .splitbutton:has(.arrow[aria-expanded="true"]) .separator { background: none; }
+  .splitbutton:has(.part:disabled) { opacity: .3; } /* splitbutton.flat:disabled, the line included */
+  .part:disabled { pointer-events: none; }
   .part { display: grid; place-items: center; height: 34px; border-radius: 9px; transition: background 200ms var(--ease); }
   .part:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
   .part:active { background: color-mix(in srgb, currentColor 16%, transparent); }
