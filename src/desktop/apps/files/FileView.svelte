@@ -431,6 +431,7 @@
   /* .nautilus-grid-view gridview (18px, 6px apart, at most 20 columns); nautilus-grid-cell.c: an 18px emblem margin
      either side of the icon, inside the cell's 6px. */
   .grid { display: grid; gap: 6px; padding: 18px; grid-template-columns: repeat(auto-fill, minmax(max(calc(var(--icon) + 48px), calc((100% - 114px) / 20)), 1fr)); }
+  .grid .item { justify-self: center; align-self: start; width: calc(var(--icon) + 48px); } /* centred, as tall as its own label */
 
   /* .nautilus-list-view: columnview 24px in, its listview 16px down and 24px up, rows 8px apart (4px when compact). The
      name column takes the room left; the others are as wide as their widest cell. The rows share the header's columns. */
@@ -439,11 +440,10 @@
   .header { position: sticky; top: 0; z-index: 1; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; margin-bottom: 16px; background: var(--view-bg); }
   .list .item { scroll-margin-top: 40px; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; margin-bottom: 8px; border-radius: 9px; }
   .compact .item { margin-bottom: 4px; }
-  /* columnview > header > button */
-  .col { display: flex; align-items: center; gap: 6px; padding: 3px 6px; line-height: 100%; font-size: 82%; font-weight: 700; color: color-mix(in srgb, currentColor 40%, transparent); text-align: start; }
+  /* columnview > header > button: a button's 24px min-height plus 3px each way; the titles sit at the start. */
+  .col { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 6px; line-height: 100%; font-size: 82%; font-weight: 700; color: color-mix(in srgb, currentColor 40%, transparent); text-align: start; }
   button.col:hover { color: color-mix(in srgb, currentColor 70%, transparent); }
   button.col:active { color: currentColor; }
-  .col.date_modified, .col.trashed_on { justify-content: flex-end; }
   .indicator { width: 16px; height: 16px; }
   .list .cell { padding: 6px; }
   .compact .cell { padding-top: 3px; padding-bottom: 3px; }
@@ -457,6 +457,7 @@
   /* its popover: 18px in, 65 characters wide, 10 lines at most */
   .snippet { margin: 0; padding: 18px; max-width: 65ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; line-clamp: 10; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
   .dim { opacity: .55; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .size, .date { font-variant-numeric: tabular-nums; } /* nautilus-label-cell.c: .numeric */
   .date { text-align: right; }
   .star { display: grid; justify-items: end; }
   /* button.star, .flat.circular, margins reaching into the row's padding */

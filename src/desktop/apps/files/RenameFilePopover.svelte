@@ -17,6 +17,7 @@
   // svelte-ignore state_referenced_locally
   let text = $state(name);
   let entry = $state<HTMLInputElement>();
+  let edited = $state(false); // the first name is set with the validator blocked: Rename waits for a change
   const check = $derived(checkName(text, { folder, exists, original: name }));
   const title = $derived(folder ? 'Rename Folder' : 'Rename File');
   let clash = $state(false);
@@ -28,7 +29,7 @@
     return () => clearTimeout(timer);
   });
   const feedback = $derived(clash ? `A ${folder ? 'folder' : 'file'} with that name already exists` : check.feedback);
-  const accept = () => check.passed && onrename(text.trim());
+  const accept = () => check.passed && onrename(text.trim()); // Enter checks afresh, edited or not
 
   onMount(() => {
     entry?.focus();
@@ -38,7 +39,7 @@
   const chars = Math.min(Math.max(name.length, 30), 50);
 </script>
 
-<Popover {anchor} label={title} flush {onclose}>
+<Popover {anchor} label={title} {onclose}>
   <div class="box">
     <h2 class="heading">{title}</h2>
     <input
@@ -48,6 +49,7 @@
       aria-label="New Filename"
       style:width="{chars}ch"
       spellcheck="false"
+      oninput={() => (edited = true)}
       onkeydown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -56,7 +58,7 @@
       }}
     />
     {#if feedback}<p class="feedback">{feedback}</p>{/if}
-    <button class="adw-button suggested rename" disabled={!check.passed} onclick={accept}>Rename</button>
+    <button class="adw-button suggested rename" disabled={!edited || !check.passed} onclick={accept}>Rename</button>
   </div>
 </Popover>
 

@@ -209,7 +209,7 @@
         {#if facts.parent}
           <div class="adw-boxed-list">
             <!-- An activatable row with its own button: two buttons side by side, as the row is not a button inside a button. -->
-            <div class="adw-row activatable parent-row">
+            <div class="adw-row activatable parent-row property">
               <button class="row-main" onclick={openParent}>
                 <span class="titles"><span>Parent Folder</span><span class="subtitle">{facts.parent}</span></span>
               </button>
@@ -222,16 +222,16 @@
 
         {#if facts.trash}
           <div class="adw-boxed-list">
-            <div class="adw-row"><span class="titles"><span>Original Folder</span><span class="subtitle">{facts.trash.original}</span></span></div>
-            <div class="adw-row"><span class="titles"><span>Trashed On</span><span class="subtitle">{facts.trash.on}</span></span></div>
+            <div class="adw-row property"><span class="titles"><span>Original Folder</span><span class="subtitle">{facts.trash.original}</span></span></div>
+            <div class="adw-row property"><span class="titles"><span>Trashed On</span><span class="subtitle">{facts.trash.on}</span></span></div>
           </div>
         {/if}
 
         {#if facts.modified}
           <div class="adw-boxed-list">
-            {#if facts.accessed}<div class="adw-row"><span class="titles"><span>Accessed</span><span class="subtitle">{facts.accessed}</span></span></div>{/if}
-            <div class="adw-row"><span class="titles"><span>Modified</span><span class="subtitle">{facts.modified}</span></span></div>
-            <div class="adw-row"><span class="titles"><span>Created</span><span class="subtitle">{facts.created}</span></span></div>
+            {#if facts.accessed}<div class="adw-row property"><span class="titles"><span>Accessed</span><span class="subtitle">{facts.accessed}</span></span></div>{/if}
+            <div class="adw-row property"><span class="titles"><span>Modified</span><span class="subtitle">{facts.modified}</span></span></div>
+            <div class="adw-row property"><span class="titles"><span>Created</span><span class="subtitle">{facts.created}</span></span></div>
           </div>
         {/if}
 
@@ -278,7 +278,7 @@
           </div>
         {/each}
         <div class="adw-boxed-list">
-          <div class="adw-row"><span class="titles"><span>Security Context</span><span class="subtitle">Unknown</span></span></div>
+          <div class="adw-row property"><span class="titles"><span>Security Context</span><span class="subtitle">Unknown</span></span></div>
         </div>
         {#if items.some((s) => s.node.kind === 'dir')}
           <div class="adw-boxed-list">
@@ -329,6 +329,9 @@
   .contents { white-space: pre-line; }
 
   .adw-row .subtitle { opacity: .55; user-select: text; }
+  /* row.property: the title small and dim, the value at full size. */
+  .property .titles > :first-child { font-size: smaller; opacity: .55; }
+  .property .subtitle { font-size: inherit; opacity: 1; }
   .value { opacity: .55; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* the Permissions summary is a dim-label; a combo row's value is not */
   .combo .value { opacity: 1; }

@@ -134,11 +134,11 @@
 </div>
 
 <style>
-  /* .navigation-sidebar and its rows (libadwaita 1.9), nautilus-sidebar-row.blp (icon margin 8px, label margin 2px). */
+  /* .navigation-sidebar rows, plus placessidebar's revealer padding (named in nautilus-sidebar.c). */
   .scroll { position: relative; flex: 1; min-height: 0; display: flex; }
   .places { flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 0 4px; display: flex; flex-direction: column; }
   .row {
-    flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 8px; margin: 0 6px 2px; border-radius: 9px;
+    flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 14px; margin: 0 6px 2px; border-radius: 9px;
     text-align: start; outline: none; transition: background-color 200ms var(--ease);
   }
   .row:hover, .row.has-open-popup { background: color-mix(in srgb, currentColor 7%, transparent); }
@@ -147,7 +147,7 @@
   .row[aria-selected="true"]:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
   .row[aria-selected="true"]:active { background: color-mix(in srgb, currentColor 19%, transparent); }
   :global(:root[data-focus-ring]) .row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
-  .sym { flex: none; margin-right: 8px; }
+  .sym { flex: none; margin-right: 8px; } /* nautilus-sidebar-row.blp: icon 8, label 2 */
   .label { flex: 1; min-width: 0; margin-right: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .separator { flex: none; height: 1px; margin: 6px; background: color-mix(in srgb, currentColor 15%, transparent); }
   /* _file-chooser.scss, placessidebar: the drop target, the New bookmark row, the line where a bookmark would go. An

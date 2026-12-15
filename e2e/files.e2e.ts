@@ -136,6 +136,23 @@ test('the empty pages say what the real ones say', async ({ page }) => {
   }
 });
 
+test('Network takes a server address and fails to reach it as gvfs does', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Network').click();
+  const address = files(page).getByRole('textbox', { name: 'Server address' });
+  const connect = files(page).getByRole('button', { name: 'Connect', exact: true });
+  await expect(connect).toBeDisabled();
+  await expect(files(page).getByRole('button', { name: 'View Options' })).toBeDisabled(); // no view modes here
+  await address.fill('http://example.org');
+  await expect(connect).toBeDisabled(); // gvfs has http, the bar turns it away
+  await address.fill('smb://192.0.2.1/share');
+  await address.press('Enter');
+  const alert = page.getByRole('alertdialog', { name: 'Unable to access location' });
+  await expect(alert).toContainText('Failed to mount Windows share: Network is unreachable');
+  await alert.getByRole('button', { name: 'Close' }).click();
+  await expect(address).toBeFocused();
+});
+
 test('double-clicking a text file opens it in Text Editor', async ({ page }) => {
   await openHome(page);
   await place(page, 'Documents').click();
