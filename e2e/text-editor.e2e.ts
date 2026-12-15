@@ -597,3 +597,34 @@ test('a save that fails says why, in GIO\'s words, and the document keeps its fi
   await expect(editor(page).locator('.headerbar .subtitle')).toHaveText('/etc');
   expect(await readFile(page, '/etc/hostname')).toBe('aeron\n');
 });
+
+test('Document Properties shows the file, its indent settings and statistics in a sidebar', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const win = editor(page);
+  const toggle = win.getByRole('button', { name: 'Document Properties' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const panel = win.getByRole('complementary', { name: 'Document Properties' });
+  await expect(panel).toHaveCSS('width', '350px');
+  for (const text of ['README.md', '/home/ubuntu/Desktop', 'Markdown', 'Unicode (UTF-8)', 'Unix/Linux (LF)', 'Space']) {
+    await expect(panel.getByText(text, { exact: true })).toBeVisible();
+  }
+  await expect(panel.getByRole('switch')).toBeChecked();
+  const perTab = panel.getByRole('group', { name: 'Spaces Per Tab' });
+  const perIndent = panel.getByRole('group', { name: 'Spaces Per Indent' });
+  await expect(perIndent).toContainText('4'); // indent width -1 follows the tab width
+  await perTab.getByRole('button', { name: 'Increase' }).click();
+  await expect(perTab).toContainText('5');
+  await expect(perIndent).toContainText('5');
+  await expect(panel).toContainText('Lines8');
+  await expect(panel).toContainText('Words39'); // Pango splits "26.04.1" and "about.md" into words
+  await expect(panel).toContainText('All Characters233');
+  // A draft has no file: "—", "Draft", and the folder row cannot be used.
+  await win.getByRole('button', { name: 'New Tab' }).click();
+  await expect(panel.getByRole('button', { name: /Location/ })).toBeDisabled();
+  await expect(panel).toContainText('Plain Text');
+  await expect(panel).toContainText('Tab');
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+});

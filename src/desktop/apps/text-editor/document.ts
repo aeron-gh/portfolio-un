@@ -84,3 +84,18 @@ export function suggestedName(doc: Doc): string {
   const suffix = doc.path && dot > 0 ? title.slice(dot) : '.txt';
   return dot >= 0 && title.slice(dot) === suffix ? title : `${title}${suffix}`;
 }
+
+/** editor-newline-model.c: the Line Feed row's names. */
+export const NEWLINE_NAMES: Record<Newline, string> = { '\n': 'Unix/Linux (LF)', '\r\n': 'Windows (CR+LF)', '\r': 'Mac OS Classic (CR)' };
+
+/** indentWidth -1 means "the tab width", as in GtkSourceView. */
+export type Indent = { auto: boolean; spaces: boolean; tabWidth: number; indentWidth: number };
+/** editor-page-defaults.c for the one language we pick (Markdown), else the gsettings defaults: tabs, 8 wide. */
+export const indentDefaults = (markdown: boolean): Indent => ({ auto: true, spaces: markdown, tabWidth: markdown ? 4 : 8, indentWidth: -1 });
+
+/** editor-document-statistics.c: Pango marks a word start at each run of letters and digits; spaces include line ends. */
+export function statistics(text: string) {
+  const chars = [...text].length;
+  const spaces = text.match(/\s/gu)?.length ?? 0;
+  return { lines: text.split('\n').length, words: text.match(/[\p{L}\p{N}\p{M}]+/gu)?.length ?? 0, printable: chars - spaces, chars };
+}
