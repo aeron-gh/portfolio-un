@@ -16,10 +16,10 @@ export type Newline = '\n' | '\r\n' | '\r';
 
 /** gtk_source_buffer_output_stream_detect_newline_type: how the first line ends, else \n. */
 export const detectNewline = (raw: string): Newline => (/\r\n|\r|\n/.exec(raw)?.[0] as Newline | undefined) ?? '\n';
-/** The text as edited: every line ends in \n, as a text box keeps it. */
-export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n');
-/** GtkSourceBufferInputStream: each line written with the document's own ending. */
-export const asWritten = (doc: Doc) => (doc.newline === '\n' ? doc.text : doc.text.replaceAll('\n', doc.newline));
+/** The text as edited: lines end in \n, the last line break hidden (implicit-trailing-newline). */
+export const asEdited = (raw: string) => raw.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+/** GtkSourceBufferInputStream: lines end in the document's own ending, plus one at the end. */
+export const asWritten = (doc: Doc) => `${doc.text}\n`.replaceAll('\n', doc.newline);
 
 const TITLE_MAX_LEN = 100;
 const TITLE_LAST_WORD_POS = 20;
@@ -83,4 +83,19 @@ export function suggestedName(doc: Doc): string {
   // A file keeps its own suffix, as if its language suggested it (no .lang files here).
   const suffix = doc.path && dot > 0 ? title.slice(dot) : '.txt';
   return dot >= 0 && title.slice(dot) === suffix ? title : `${title}${suffix}`;
+}
+
+/** editor-newline-model.c: the Line Feed row's names. */
+export const NEWLINE_NAMES: Record<Newline, string> = { '\n': 'Unix/Linux (LF)', '\r\n': 'Windows (CR+LF)', '\r': 'Mac OS Classic (CR)' };
+
+/** indentWidth -1 means "the tab width", as in GtkSourceView. */
+export type Indent = { auto: boolean; spaces: boolean; tabWidth: number; indentWidth: number };
+/** editor-page-defaults.c for Markdown, else the gsettings defaults: tabs, 8 wide. */
+export const indentDefaults = (markdown: boolean): Indent => ({ auto: true, spaces: markdown, tabWidth: markdown ? 4 : 8, indentWidth: -1 });
+
+/** editor-document-statistics.c: a Pango word starts each run of letters and digits. */
+export function statistics(text: string) {
+  const chars = [...text].length;
+  const spaces = text.match(/\s/gu)?.length ?? 0; // line ends count as spaces
+  return { lines: text.split('\n').length, words: text.match(/[\p{L}\p{N}\p{M}]+/gu)?.length ?? 0, printable: chars - spaces, chars };
 }

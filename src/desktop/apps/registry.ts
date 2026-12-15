@@ -53,7 +53,8 @@ export const APPS: AppEntry[] = [
     load: () => import('./terminal/Terminal.svelte'),
   },
   {
-    id: 'text-editor', name: 'Text Editor', icon: 'org.gnome.TextEditor', keywords: ['text', 'edit', 'notes'], built: true, window: NORMAL,
+    id: 'text-editor', name: 'Text Editor', icon: 'org.gnome.TextEditor', keywords: ['text', 'edit', 'notes'], built: true,
+    window: { w: 700, h: 520, minW: 360, minH: 240 }, // editor-window.c's default size, width-request 360
     load: () => import('./text-editor/TextEditor.svelte'),
     open: (path) => import('./text-editor/session.svelte').then((m) => m.openDocument(path)),
   },

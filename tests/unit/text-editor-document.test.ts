@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { asEdited, asWritten, detectNewline, draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from '../../src/desktop/apps/text-editor/document';
+import { asEdited, asWritten, detectNewline, indentDefaults, statistics, draftTitle, isModified, subtitleOf, subtitleVisible, suggestedName, titleOf, windowTitle, type Doc } from '../../src/desktop/apps/text-editor/document';
 
 const doc = (over: Partial<Doc> = {}): Doc => ({ id: 'd1', path: null, text: '', saved: '', readonly: false, newline: '\n', ...over });
 
@@ -82,8 +82,24 @@ describe('line endings (GtkSourceFile newline-type)', () => {
 
   test('edited with \\n only, and written back with the document\'s own ending', () => {
     expect(asEdited('a\r\nb\rc\nd')).toBe('a\nb\nc\nd');
-    expect(asWritten(doc({ text: 'a\nb\n', newline: '\r\n' }))).toBe('a\r\nb\r\n');
-    expect(asWritten(doc({ text: 'a\nb', newline: '\r' }))).toBe('a\rb');
-    expect(asWritten(doc({ text: 'a\nb' }))).toBe('a\nb');
+    expect(asEdited('a\r\n\r\n')).toBe('a\n'); // only the last line break is hidden
+    expect(asWritten(doc({ text: 'a\nb\n', newline: '\r\n' }))).toBe('a\r\nb\r\n\r\n');
+    expect(asWritten(doc({ text: 'a\nb', newline: '\r' }))).toBe('a\rb\r');
+    expect(asWritten(doc({ text: 'a\nb' }))).toBe('a\nb\n');
+  });
+});
+
+describe('properties panel', () => {
+  test('statistics count words as Pango does: dots and apostrophes split them', () => {
+    expect(statistics("It's 26.04.1\nabout.md")).toEqual({ lines: 2, words: 7, printable: 19, chars: 21 });
+    expect(statistics('')).toEqual({ lines: 1, words: 0, printable: 0, chars: 0 });
+    // Measured in the real panel for the Desktop README with " edited" typed at the end.
+    const readme = "# Welcome to Abhishek's computer\n\nThis is Ubuntu 26.04.1 LTS, running in your browser.\n\n- Documents/about.md: who I am\n- Projects: what I am building\n- Open-Source: my merged pull requests\n- Terminal: try `cat ~/Documents/contact.md` edited";
+    expect(statistics(readme)).toEqual({ lines: 8, words: 40, printable: 202, chars: 240 });
+  });
+
+  test('Markdown indents with 4 spaces, anything else with 8-wide tabs', () => {
+    expect(indentDefaults(true)).toEqual({ auto: true, spaces: true, tabWidth: 4, indentWidth: -1 });
+    expect(indentDefaults(false)).toEqual({ auto: true, spaces: false, tabWidth: 8, indentWidth: -1 });
   });
 });

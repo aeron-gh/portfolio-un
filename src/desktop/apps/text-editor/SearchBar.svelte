@@ -11,7 +11,7 @@
   import Popover from '../adw/Popover.svelte';
   import PopoverMenu from '../adw/PopoverMenu.svelte';
 
-  // EditorSearchBar (editor-search-bar.ui): a raised bar at the bottom of the page, its grid clamped to 600px.
+  // EditorSearchBar (editor-search-bar.ui): a raised bar at the page bottom, clamped to 500px.
   // Row 0: search entry ("n of m"), previous/next, Search & Replace, Search Options, Close. Row 1: replace entry, Replace,
   // Replace All. Up/Down in the entry move between matches; Enter takes the match and closes; Esc puts the cursor back.
   let { search, count, onmove, onaccept, oncancel, onclose, onreplace, onreplaceall }: {
@@ -52,7 +52,7 @@
   <div class="reveal">
     <div class="clamp">
       <div class="toolbar">
-        <label class="entry" style="grid-area: 1 / 1">
+        <label class="entry" class:error={search.query && !count} style="grid-area: 1 / 1">
           <span class="sym" style:--icon={`url(${icon('edit-find-symbolic')})`}></span>
           <input bind:this={entry} type="search" bind:value={search.query} placeholder="Search" aria-label="Search" onkeydown={onentrykey} />
           <span class="search-info">{info}</span>
@@ -111,13 +111,16 @@
   }
   @keyframes reveal { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
   .reveal { min-height: 0; overflow: hidden; }
-  .clamp { max-width: 600px; margin: 0 auto; }
+  .clamp { max-width: 500px; margin: 0 auto; } /* editor-page.ui AdwClamp maximum-size 500 */
   .toolbar { display: grid; grid-template-columns: 1fr auto auto auto auto; align-items: center; gap: 6px; padding: 6px; }
   .entry {
     min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 9px; border-radius: 9px;
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
   .entry:focus-within { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
+  /* editor-search-bar.c: .error when a non-empty query has no match. */
+  .entry.error { color: var(--adw-destructive); }
+  .entry.error:focus-within { outline-color: color-mix(in srgb, var(--adw-destructive) 50%, transparent); }
   .entry > .sym { opacity: .7; }
   .entry input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; }
   .entry input::placeholder { color: inherit; opacity: .55; }

@@ -72,7 +72,7 @@
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
   .heading { margin: 0; font-size: 136%; font-weight: 800; }
-  .body { margin: 0; overflow-wrap: anywhere; }
+  .body { margin: 0; line-height: 140%; overflow-wrap: anywhere; } /* .body */
   .child { margin-top: 8px; text-align: start; }
   .response-area { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; padding: 12px 24px 24px; }
   /* GTK's min-width/min-height size the content, inside the padding: 60px + 2 × 20px = 100px here (border-box). */

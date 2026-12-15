@@ -200,15 +200,17 @@ test('the main menu: theme picker, zoom, the real items with their shortcuts, un
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('radio', { name: 'Follow System Style' })).toBeChecked();
   await expect(menu.getByTitle('Reset Zoom')).toHaveText('100%');
+  await expect(menu.getByTitle('Reset Zoom')).toBeDisabled(); // page.zoom-one is off at 100%
   const items = menu.getByRole('menuitem');
   await expect(items).toHaveText([
     /^New WindowCtrl\+N$/, /^SaveCtrl\+S$/, /^Save As…Shift\+Ctrl\+S$/, /^Discard Changes…$/,
     /^Find\/Replace…Ctrl\+F$/, /^Print…Ctrl\+P$/, /^FullscreenF11$/,
-    /^PreferencesCtrl\+,$/, /^Keyboard Shortcuts$/, /^About Text Editor$/,
+    /^PreferencesCtrl\+,$/, /^Keyboard ShortcutsCtrl\+\?$/, /^About Text Editor$/,
   ]);
-  for (const name of ['Print…', 'Fullscreen', 'Preferences', 'Keyboard Shortcuts', 'Discard Changes…']) {
-    await expect(menu.getByRole('menuitem', { name })).toBeDisabled();
+  for (const name of ['Print…', 'Fullscreen', 'Preferences', 'Keyboard Shortcuts']) {
+    await expect(menu.getByRole('menuitem', { name })).toBeEnabled();
   }
+  await expect(menu.getByRole('menuitem', { name: 'Discard Changes…' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
   await expect(win.getByRole('button', { name: 'Main Menu' })).toBeFocused();
@@ -446,6 +448,7 @@ test('a popover with no room below its button opens above it (the search options
   await session(page);
   await openReadme(page);
   const win = editor(page);
+  await page.keyboard.press('Meta+ArrowUp'); // maximized, so the bar sits at the bottom of the screen
   await page.keyboard.press('Control+f');
   const button = win.getByRole('button', { name: 'Search Options' });
   await button.click();
@@ -566,7 +569,7 @@ test('Save on a draft is Save As, and the next one starts where the last save we
   await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Documents' }).click();
   await chooser.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(editor(page).locator('.headerbar .title')).toHaveText('Shopping list.txt');
-  expect(await readFile(page, '/home/ubuntu/Documents/Shopping list.txt')).toBe('Shopping list');
+  expect(await readFile(page, '/home/ubuntu/Documents/Shopping list.txt')).toBe('Shopping list\n'); // the hidden last line break is written back
   await page.keyboard.press('Control+t');
   await page.keyboard.press('Shift+Control+s');
   // last-save-directory: a draft's Save As starts in the folder saved to last.
@@ -593,4 +596,35 @@ test('a save that fails says why, in GIO\'s words, and the document keeps its fi
   await alert.getByRole('button', { name: 'Close' }).click();
   await expect(editor(page).locator('.headerbar .subtitle')).toHaveText('/etc');
   expect(await readFile(page, '/etc/hostname')).toBe('aeron\n');
+});
+
+test('Document Properties shows the file, its indent settings and statistics in a sidebar', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const win = editor(page);
+  const toggle = win.getByRole('button', { name: 'Document Properties' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const panel = win.getByRole('complementary', { name: 'Document Properties' });
+  await expect(panel).toHaveCSS('width', '350px');
+  for (const text of ['README.md', '/home/ubuntu/Desktop', 'Markdown', 'Unicode (UTF-8)', 'Unix/Linux (LF)', 'Space']) {
+    await expect(panel.getByText(text, { exact: true })).toBeVisible();
+  }
+  await expect(panel.getByRole('switch')).toBeChecked();
+  const perTab = panel.getByRole('group', { name: 'Spaces Per Tab' });
+  const perIndent = panel.getByRole('group', { name: 'Spaces Per Indent' });
+  await expect(perIndent).toContainText('4'); // indent width -1 follows the tab width
+  await perTab.getByRole('button', { name: 'Increase' }).click();
+  await expect(perTab).toContainText('5');
+  await expect(perIndent).toContainText('5');
+  await expect(panel).toContainText('Lines8');
+  await expect(panel).toContainText('Words39'); // Pango splits "26.04.1" and "about.md" into words
+  await expect(panel).toContainText('All Characters233');
+  // A draft has no file: "—", "Draft", and the folder row cannot be used.
+  await win.getByRole('button', { name: 'New Tab' }).click();
+  await expect(panel.getByRole('button', { name: /Location/ })).toBeDisabled();
+  await expect(panel).toContainText('Plain Text');
+  await expect(panel).toContainText('Tab');
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
 });
