@@ -10,6 +10,8 @@ export type SeedInput = {
   github: GithubData;
   system: { osRelease: string; lsbRelease: string; issue: string; bashrc: string; profileRc: string; bashLogout: string };
   assets: { avatar: string; wallpaperLight: string; wallpaperDark: string };
+  /** The same files' sizes in bytes, as ls and Properties show them. */
+  sizes: { avatar: number; wallpaperLight: number; wallpaperDark: number };
   /** URL of the resume PDF, or null when the owner has not added one. */
   resume: string | null;
   /** Modified time for generated files. */
@@ -30,7 +32,7 @@ const sysDir = (name: string, kids: FsNode[] = [], extra: Partial<FsNode> = {}) 
 const plain = (text: string, vars?: Record<string, string>) => toPlainText(formatRich(text, vars));
 
 export function buildSeed(input: SeedInput): FsNode {
-  const { profile: p, github: g, system: s, assets: a, now } = input;
+  const { profile: p, github: g, system: s, assets: a, sizes: z, now } = input;
   const asOf = new Date(g.fetchedAt);
   const vars = { total: roundedTotal(g.total), since: sinceLabel(g.firstMergedAt, asOf) || String(asOf.getUTCFullYear()) };
 
@@ -105,7 +107,7 @@ export function buildSeed(input: SeedInput): FsNode {
       dir('Documents', [file('about.md', about, now), file('skills.md', skills, now), file('contact.md', contact, now)], now),
       dir('Downloads', [], now),
       dir('Music', [], now),
-      dir('Pictures', [blob('abhishek.avif', a.avatar, 9_000, now), dir('Wallpapers', [blob('ubuntu-light.avif', a.wallpaperLight, 140_000, SYSTEM_MTIME), blob('ubuntu-dark.avif', a.wallpaperDark, 120_000, SYSTEM_MTIME)], SYSTEM_MTIME)], now),
+      dir('Pictures', [blob('abhishek.avif', a.avatar, z.avatar, now), dir('Wallpapers', [blob('ubuntu-light.avif', a.wallpaperLight, z.wallpaperLight, SYSTEM_MTIME), blob('ubuntu-dark.avif', a.wallpaperDark, z.wallpaperDark, SYSTEM_MTIME)], SYSTEM_MTIME)], now),
       dir('Public', [], now),
       dir('Templates', [], now),
       dir('Videos', [], now),

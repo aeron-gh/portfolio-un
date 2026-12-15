@@ -11,6 +11,7 @@ const input = {
   github: snapshot as unknown as GithubData,
   system: { osRelease: 'PRETTY_NAME="Ubuntu 26.04.1 LTS"\n', lsbRelease: 'DISTRIB_RELEASE=26.04\n', issue: 'Ubuntu 26.04.1 LTS \\n \\l\n', bashrc: '# bashrc\n', profileRc: '# profile\n', bashLogout: '# logout\n' },
   assets: { avatar: '/_astro/avatar.avif', wallpaperLight: '/_astro/l.avif', wallpaperDark: '/_astro/d.avif' },
+  sizes: { avatar: 12_877, wallpaperLight: 22_367, wallpaperDark: 15_381 },
   resume: null,
   now: '2026-10-07T10:00:00.000Z',
 };

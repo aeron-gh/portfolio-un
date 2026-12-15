@@ -1,4 +1,6 @@
 ---
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { Font } from 'astro:assets';
 import Desktop from '../../desktop/Desktop.svelte';
 import '../../desktop/theme/base.css';
@@ -20,6 +22,7 @@ import avatar from '../../desktop/assets/avatar.avif?url';
 import placeholders from '../../desktop/assets/wallpapers/placeholders.json';
 
 const { data } = await loadGithub();
+const sizeOf = (file: string) => statSync(join(process.cwd(), 'src/desktop/assets', file)).size;
 const env: Env = { fullName: profile.name, avatar, wallpaperLight, wallpaperDark, placeholders };
 // App Center reads this when it opens. "<" escaped, so no text in it can end the script element.
 const catalog = JSON.stringify(buildCatalog(profile, data)).replaceAll('<', '\\u003c');
@@ -28,6 +31,7 @@ const seed = buildSeed({
   github: data,
   system: { osRelease, lsbRelease, issue, bashrc, profileRc, bashLogout },
   assets: { avatar, wallpaperLight, wallpaperDark },
+  sizes: { avatar: sizeOf('avatar.avif'), wallpaperLight: sizeOf('wallpapers/ubuntu-light.avif'), wallpaperDark: sizeOf('wallpapers/ubuntu-dark.avif') },
   resume: hasResume() ? profile.resume : null,
   now: data.fetchedAt,
 });
