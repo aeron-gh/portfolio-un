@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { icon } from '../../icons';
@@ -7,7 +9,16 @@
 
   // AdwDialog (libadwaita 1.9): a floating sheet over its window, under a flat header with its title and a close button.
   // Esc closes it, and the focus goes back where it was.
-  let { title, width, onclose, children }: { title: string; width: number; onclose: () => void; children: Snippet } = $props();
+  let { title, width, height, header, onclose, children }: {
+    title: string;
+    width: number;
+    /** content-height, when it is set. */
+    height?: number;
+    /** A title-widget in place of the title, such as a view switcher. */
+    header?: Snippet;
+    onclose: () => void;
+    children: Snippet;
+  } = $props();
 
   const layer = openLayer();
   const before = document.activeElement as HTMLElement | null;
@@ -34,9 +45,9 @@
 <div class="dialog-host">
   <div class="dimming"></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" use:trapFocus {onkeydown}>
+  <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} use:trapFocus {onkeydown}>
     <header class="hb">
-      <span class="hb-title">{title}</span>
+      {#if header}<span class="hb-title">{@render header()}</span>{:else}<span class="hb-title">{title}</span>{/if}
       <button class="close" aria-label="Close" title="Close" onclick={onclose}>
         <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
       </button>
@@ -59,5 +70,7 @@
   .hb-title { grid-column: 2; font-weight: bold; }
   .close { grid-column: 3; justify-self: end; min-width: 24px; padding: 5px; display: grid; place-items: center; }
   .ctl { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 100%; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .close:focus-visible { outline: none; } /* the ring goes on its circle, as GTK's focus-visible says */
+  :global(:root[data-focus-ring]) .close:focus .ctl { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); }
   .close:hover .ctl { background: color-mix(in srgb, currentColor 15%, transparent); }
 </style>
