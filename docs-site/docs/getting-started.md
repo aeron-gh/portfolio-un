@@ -29,7 +29,8 @@ bun run dev        # http://localhost:4321  (the desktop is at /desktop/)
 | Command | What it does |
 | --- | --- |
 | `bun run dev` | Dev server with hot reload on port 4321. |
-| `bun run build` | Builds the whole site into `dist/`. |
+| `bun run build` | Builds the site into `dist/`, then these docs into `dist/docs/`. This is what Cloudflare runs. |
+| `bun run build:site` | Builds only the site. The tests and CI use this. |
 | `bun run preview` | Serves `dist/` on port 4321 to check a build. |
 | `bun run check` | Type-checks every `.astro`, `.svelte` and `.ts` file (`astro check`). |
 | `bun run test` | Unit tests in `tests/unit/` (pure logic, no browser). |

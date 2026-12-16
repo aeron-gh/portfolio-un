@@ -6,8 +6,8 @@ const config: Config = {
   title: 'mraeron.tech docs',
   tagline: 'How the portfolio and its Ubuntu 26.04 desktop are built',
   favicon: 'img/favicon.svg',
-  url: 'https://docs.mraeron.tech',
-  baseUrl: '/',
+  url: 'https://mraeron.tech',
+  baseUrl: '/docs/', // the main site's build puts these docs in dist/docs
   organizationName: 'aeron-gh',
   projectName: 'portfolio-un',
   // Any broken link or anchor fails the build, so CI catches it.

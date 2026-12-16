@@ -22,7 +22,7 @@ There are two jobs, and they run side by side.
 | Install | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` lists. If `package.json` and the lockfile disagree, it fails instead of quietly changing versions |
 | Type check | `bun run check` | `astro check` type-checks `.astro`, `.svelte` and `.ts` files together |
 | Unit tests | `bun test tests/unit` | The fast rule tests |
-| Build | `bun run build` | Builds `dist/` exactly as production does |
+| Build | `bun run build:site` | Builds the site into `dist/` as production does. Job 2 builds the docs |
 | Build checks | `bun test tests/build` | HTML checks and the [size budgets](./testing.md#size-budgets) |
 | Install Chromium | `bunx playwright install --with-deps chromium` | Playwright's own browser and the system libraries it needs |
 | Browser tests | `bunx playwright test` | Every browser test except the screenshots |
@@ -56,27 +56,31 @@ The site is a static folder (`dist/`), served by a **Cloudflare Worker** with st
 program that runs in Cloudflare's data centres around the world. Here it serves files, plus one small check for
 Firefox (see [The page check](#the-page-check)).
 
-| Setting | Main site | Docs site |
-| --- | --- | --- |
-| Worker name | `portfolio-un` | `portfolio-un-docs` |
-| Git repository | `aeron-gh/portfolio-un` | `aeron-gh/portfolio-un` |
-| Production branch | `master` | `master` |
-| Root directory | `/` | `docs-site` |
-| Build command | `bun run build` | `bun run build` |
-| Deploy command | `npx wrangler deploy --assets=./dist --name=portfolio-un --compatibility-date=2026-10-01` | `npx wrangler deploy --assets=./build --name=portfolio-un-docs --compatibility-date=2026-10-01` |
-| Build variable | `BUN_VERSION=1.4.0` | `BUN_VERSION=1.4.0` |
-| Domain | `mraeron.tech`, `www.mraeron.tech` | `docs.mraeron.tech` |
+| Setting | Value |
+| --- | --- |
+| Worker name | `portfolio-un` |
+| Git repository | `aeron-gh/portfolio-un` |
+| Production branch | `master` |
+| Root directory | `/` |
+| Build command | `bun run build` |
+| Deploy command | `npx wrangler deploy --assets=./dist --name=portfolio-un --compatibility-date=2026-10-01` |
+| Build variable | `BUN_VERSION=1.4.0` |
+| Domain | `mraeron.tech`, `www.mraeron.tech` |
+
+These docs ship in the same deploy. `bun run build` builds the site, then the docs into `dist/docs/`, so they are
+served at [mraeron.tech/docs](https://mraeron.tech/docs/). The Docusaurus config sets `baseUrl: '/docs/'` to match.
+There is no separate docs Worker and no docs subdomain.
 
 Cloudflare's **Workers Builds** watches the repository. **Every change to `master` (each merged pull request) builds
 and deploys.**
 
-Each Worker also has a config file: `wrangler.jsonc` at the root for the site, and `docs-site/wrangler.jsonc` for the
-docs. It holds the Worker's name and the folder to serve. The site's file also names the Worker script.
+The Worker also has a config file, `wrangler.jsonc` at the root. It holds the Worker's name, the folder to serve and
+the Worker script.
 
 ### Preview builds are off
 
 Cloudflare can also build every pull request as a **preview** (Worker Previews, an open beta since September 2026).
-It is **turned off** for both Workers ("Builds for Preview branches", under **Settings → Build → Previews Base**).
+It is **turned off** ("Builds for Preview branches", under **Settings → Build → Previews Base**).
 
 Why: preview builds don't use the production settings, and there is no documented place to give them build
 variables. So they run with Cloudflare's default Bun (1.2.15), which can't read our `bun.lock` ("Unknown lockfile

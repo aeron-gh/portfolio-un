@@ -33,7 +33,7 @@ jobs:
       - name: Unit tests
         run: bun test tests/unit
       - name: Build
-        run: bun run build
+        run: bun run build:site # the docs are built by the Docs site job
       - name: Build checks and size budgets
         run: bun test tests/build
       - name: Install Chromium

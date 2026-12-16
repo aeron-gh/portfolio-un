@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "GITHUB_DATA=snapshot astro dev",
-    "build": "astro build",
+    "build": "astro build && bun run build:docs",
+    "build:site": "astro build",
+    "build:docs": "cd docs-site && bun install --frozen-lockfile && bun run build --out-dir ../dist/docs",
     "preview": "astro preview --port 4321",
     "check": "astro check",
     "test": "bun test tests/unit",
-    "test:build": "GITHUB_DATA=snapshot bun run build && bun test tests/build",
-    "test:e2e": "GITHUB_DATA=snapshot bun run build && playwright test",
+    "test:build": "GITHUB_DATA=snapshot bun run build:site && bun test tests/build",
+    "test:e2e": "GITHUB_DATA=snapshot bun run build:site && playwright test",
     "github:snapshot": "bun scripts/github-snapshot.ts"
   },
   "dependencies": {

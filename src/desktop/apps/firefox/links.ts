@@ -6,7 +6,7 @@ export const LINKS: Link[] = [
   { title: 'LinkedIn', url: 'https://linkedin.com/in/aeron-li' },
   { title: 'X', url: 'https://x.com/aeron_tw' },
   { title: 'mraeron.tech', url: 'https://mraeron.tech/' },
-  { title: 'Docs', url: 'https://docs.mraeron.tech/' },
+  { title: 'Docs', url: 'https://mraeron.tech/docs/' },
   { title: 'Résumé', url: 'https://mraeron.tech/resume.pdf' },
 ];
 
