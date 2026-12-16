@@ -90,7 +90,10 @@
 
 /* list.boxed-list and its rows (AdwActionRow, AdwLinkRow), preferencesgroup (libadwaita 1.9). */
 .adw-group { display: flex; flex-direction: column; gap: 6px; }
-.adw-group > .heading { margin-bottom: 6px; font-weight: bold; }
+/* box.header.single-line: a title alone makes a 34px header. */
+:where(.adw-group > .heading) { /* :where() lets an app's own .heading rule win */
+  margin: 8px 0; font-size: 1em; line-height: 18px; font-weight: bold;
+}
 .adw-boxed-list {
   border-radius: 12px; background: var(--adw-card-bg); color: var(--adw-card-fg);
   box-shadow: 0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
