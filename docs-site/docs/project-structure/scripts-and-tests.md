@@ -30,7 +30,7 @@ bun run test
 
 ## `tests/build/` (reads the built site)
 
-These run after `bun run build` and check the HTML and the sizes in `dist/`: the page shell, the top of the page,
+These run after `bun run build:site` and check the HTML and the sizes in `dist/`: the page shell, the top of the page,
 the middle sections, the open-source section, contact and footer, the desk, the desktop page, and the **size budgets**
 (see [Testing](../testing.md#size-budgets)).
 

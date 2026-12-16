@@ -4,7 +4,7 @@ My portfolio, and an Ubuntu 26.04 desktop that runs in the browser.
 
 - **Site:** https://mraeron.tech
 - **Desktop:** https://mraeron.tech/desktop/
-- **Docs:** https://docs.mraeron.tech (source in [`docs-site/`](docs-site/))
+- **Docs:** https://mraeron.tech/docs/ (source in [`docs-site/`](docs-site/))
 
 The homepage is a fast, mostly static page about my open-source work and projects. Press **U** on it, and it boots the
 desktop in place: boot screen, login, top bar, Quick Settings, dock, windows, Overview, notifications. Every size,
@@ -20,7 +20,8 @@ bun run dev        # http://localhost:4321
 
 | Command | What it does |
 | --- | --- |
-| `bun run build` | Build the site into `dist/` |
+| `bun run build` | Build the site, then the docs into `dist/docs/` |
+| `bun run build:site` | Build only the site (the tests use this) |
 | `bun run check` | Type check |
 | `bun run test` | Unit tests |
 | `bun run test:build` | Build, then check the HTML and size budgets |
