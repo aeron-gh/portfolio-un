@@ -102,7 +102,8 @@
 .adw-row:first-child { border-radius: 12px 12px 0 0; }
 .adw-row:last-child { min-height: 54px; border-radius: 0 0 12px 12px; border-bottom: 0; }
 .adw-row:only-child { border-radius: 12px; }
-.adw-row.activatable:hover { background-color: color-mix(in srgb, currentColor 4%, transparent); }
+/* list.boxed-list > row: 3% under the pointer and while its popover is open (has-open-popup). */
+.adw-row.activatable:hover, .adw-row.has-open-popup { background-color: color-mix(in srgb, currentColor 3%, transparent); }
 .adw-row.activatable:active { background-color: color-mix(in srgb, currentColor 8%, transparent); }
 .adw-row:disabled, .adw-row[aria-disabled="true"] { opacity: .5; }
 :root[data-focus-ring] .adw-row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
