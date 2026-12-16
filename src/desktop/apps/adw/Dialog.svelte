@@ -9,13 +9,15 @@
 
   // AdwDialog (libadwaita 1.9): a floating sheet over its window, under a flat header with its title and a close button.
   // Esc closes it, and the focus goes back where it was.
-  let { title, width, height, header, onclose, children }: {
+  let { title, width, height, header, bar, onclose, children }: {
     title: string;
     width: number;
     /** content-height, when it is set. */
     height?: number;
     /** A title-widget in place of the title, such as a view switcher. */
     header?: Snippet;
+    /** A second top bar under the header, such as a search bar. */
+    bar?: Snippet;
     onclose: () => void;
     children: Snippet;
   } = $props();
@@ -46,12 +48,13 @@
   <div class="dimming"></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} use:trapFocus {onkeydown}>
-    <header class="hb">
+    <header class="hb" class:collapse={bar}>
       {#if header}<span class="hb-title">{@render header()}</span>{:else}<span class="hb-title">{title}</span>{/if}
       <button class="close" aria-label="Close" title="Close" onclick={onclose}>
         <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
       </button>
     </header>
+    {#if bar}<div class="bar">{@render bar()}</div>{/if}
     {@render children()}
   </div>
 </div>
@@ -78,6 +81,9 @@
   /* toolbarview > .top-bar headerbar: flat, 46px; the window button in its small round style. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
   .hb-title { grid-column: 2; font-weight: bold; }
+  /* .collapse-spacing: with two top bars the header is 40px, and each bar has 3px above and below. */
+  .hb.collapse { min-height: 40px; padding-block: 3px; margin-top: 3px; }
+  .bar { flex: none; display: flex; justify-content: center; padding: 3px 6px; margin-bottom: 3px; }
   .close { grid-column: 3; justify-self: end; min-width: 24px; padding: 5px; display: grid; place-items: center; }
   .ctl { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 100%; background: color-mix(in srgb, currentColor 10%, transparent); }
   .close:focus-visible { outline: none; } /* the ring goes on its circle, as GTK's focus-visible says */

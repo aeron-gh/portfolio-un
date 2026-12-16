@@ -1,12 +1,16 @@
 <script lang="ts">
   import { icon } from '../../icons';
   import { dirname, basename } from '../../fs/vfs';
+  import ComboRow from '../adw/ComboRow.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';
-  import { NEWLINE_NAMES, statistics, type Doc, type Indent } from './document';
+  import { NEWLINE_NAMES, statistics, type Doc, type Indent, type Newline } from './document';
+  import { ENCODINGS, languageName, languageOf } from './languages';
 
   // EditorPropertiesPanel (editor-properties-panel.ui): an AdwPreferencesPage in the window's end sidebar.
-  // Document Type, Encoding, Line Feed and Character do not open their choosers yet.
-  let { doc, markdown, indent = $bindable() }: { doc: Doc; markdown: boolean; indent: Indent } = $props();
+  // Document Type runs the window's page.change-language, which opens the dialog over the window.
+  let { doc, indent = $bindable(), onchangelanguage }: { doc: Doc; indent: Indent; onchangelanguage: () => void } = $props();
+
+  const NEWLINES = Object.keys(NEWLINE_NAMES) as Newline[];
 
   let page = $state<HTMLElement>();
   const stats = $derived(statistics(doc.text));
@@ -18,9 +22,6 @@
 
 {#snippet property(title: string, value: string | number)}
   <div class="adw-row property"><span class="titles"><span class="title">{title}</span><span class="value">{value}</span></span></div>
-{/snippet}
-{#snippet combo(title: string, value: string)}
-  <button class="adw-row activatable"><span class="titles">{title}</span><span>{value}</span><span class="sym" style:--icon={`url(${icon('pan-down-symbolic')})`}></span></button>
 {/snippet}
 {#snippet spinRow(title: string, key: 'tabWidth' | 'indentWidth')}
   <div class="adw-row" role="group" aria-label={title}>
@@ -39,19 +40,21 @@
         <span class="titles"><span class="title">Location</span><span class="value">{doc.path ? dirname(doc.path) : 'Draft'}</span></span>
         <span class="sym" style:--icon={`url(${icon('document-open-symbolic')})`}></span>
       </button>
-      <button class="adw-row activatable property" title="Change Document Type">
-        <span class="titles"><span class="title">Document Type</span><span class="value">{markdown ? 'Markdown' : 'Plain Text'}</span></span>
+      <button class="adw-row activatable property" title="Change Document Type" onclick={onchangelanguage}>
+        <span class="titles"><span class="title">Document Type</span><span class="value">{languageName(languageOf(doc))}</span></span>
         <span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span>
       </button>
-      {@render combo('Encoding', 'Unicode (UTF-8)')}
-      {@render combo('Line Feed', NEWLINE_NAMES[doc.newline])}
+      <ComboRow title="Encoding" items={ENCODINGS} search
+        bind:selected={() => ENCODINGS.indexOf(doc.encoding ?? 'Unicode (UTF-8)'), (i) => (doc.encoding = ENCODINGS[i])} />
+      <ComboRow title="Line Feed" items={Object.values(NEWLINE_NAMES)}
+        bind:selected={() => NEWLINES.indexOf(doc.newline), (i) => (doc.newline = NEWLINES[i])} />
     </div>
     <div class="adw-boxed-list">
       <label class="adw-row">
         <span class="titles">Auto Indentation</span>
         <input class="switch" type="checkbox" role="switch" bind:checked={indent.auto} />
       </label>
-      {@render combo('Character', indent.spaces ? 'Space' : 'Tab')}
+      <ComboRow title="Character" items={['Space', 'Tab']} bind:selected={() => (indent.spaces ? 0 : 1), (i) => (indent.spaces = i === 0)} />
       {@render spinRow('Spaces Per Tab', 'tabWidth')}
       {@render spinRow('Spaces Per Indent', 'indentWidth')}
     </div>

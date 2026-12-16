@@ -11,6 +11,10 @@ export type Doc = {
   readonly: boolean;
   /** GtkSourceFile newline-type: how the file's lines end, kept for when it is written. */
   newline: Newline;
+  /** The Document Type chosen in the properties: a language id, or null for Plain Text. Unset, it is guessed. */
+  language?: string | null;
+  /** The Encoding row's choice, "Unicode (UTF-8)" when unset. Files are still written as UTF-8. */
+  encoding?: string;
 };
 export type Newline = '\n' | '\r\n' | '\r';
 
