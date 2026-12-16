@@ -50,7 +50,7 @@
 
 <Dialog title="Properties" width={500} height={600} header={switcher} {onclose}>
   <div class="page">
-    <section class="adw-group">
+    <section class="adw-group adw-clamp">
       <div class="header">
         <h3 class="heading">File</h3>
         <span class="linked">
@@ -66,7 +66,7 @@
       <div class="adw-boxed-list">{#each file as r (r.title)}{@render row(r)}{/each}</div>
     </section>
     {#each rest as g (g.title)}
-      <section class="adw-group">
+      <section class="adw-group adw-clamp">
         <h3 class="heading">{g.title}</h3>
         <div class="adw-boxed-list">{#each g.rows as r (r.title)}{@render row(r)}{/each}</div>
       </section>
@@ -79,8 +79,7 @@
   .switcher { display: flex; gap: 3px; }
   .switcher button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 120px; min-height: 34px; padding: 2px 12px; font-weight: bold; }
   /* preferencespage: 24px 12px round its groups, 18px between them, held to 460px across by its clamp. */
-  .page { flex: 1; overflow: auto; padding: 24px 12px; display: flex; flex-direction: column; gap: 24px; }
-  .page > section { width: 100%; max-width: 460px; margin: 0 auto; }
+  .page { flex: 1; overflow: auto; container-type: inline-size; padding: 24px 0; display: flex; flex-direction: column; gap: 24px; }
   /* Measured on the real one: a title 18px high, 8px over its list and 8px under the group before it. */
   .heading { font-size: 1em; line-height: 18px; margin: 0 0 8px; }
   .page > section + section > .heading { margin-top: 8px; }

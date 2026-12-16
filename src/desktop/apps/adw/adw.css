@@ -81,6 +81,14 @@
 :root[data-focus-ring] .adw-button:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
 :root[data-focus-ring] .adw-button.suggested:focus { outline-offset: 1px; }
 
+/* AdwPreferencesPage's AdwClamp: max 600px, easing in from 400px (adw-clamp-layout.c). */
+/* Width is floored and the odd pixel goes right, like GTK. The parent must be a container. */
+.adw-clamp {
+  --clamp-w: min(100cqw, round(down, 400px + 200px * (1 - pow(1 - clamp(0, tan(atan2(100cqw - 400px, 600px)), 1), 3)), 1px));
+  box-sizing: border-box; width: var(--clamp-w); margin-left: round(down, (100cqw - var(--clamp-w)) / 2, 1px);
+  padding-left: 12px; padding-right: 12px;
+}
+
 /* list.boxed-list and its rows (AdwActionRow, AdwLinkRow), preferencesgroup (libadwaita 1.9). */
 .adw-group { display: flex; flex-direction: column; gap: 6px; }
 .adw-group > .heading { margin-bottom: 6px; font-weight: bold; }

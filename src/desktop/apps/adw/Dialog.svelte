@@ -62,6 +62,7 @@
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
     position: relative; display: flex; flex-direction: column; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height); overflow: auto;
+    container-type: inline-size; /* its width is always set, so pages inside can clamp to it */
     border-radius: 15px; background: var(--win-bg); color: var(--win-fg); /* dialog.background sheet: window colours */
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
