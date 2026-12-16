@@ -5,7 +5,7 @@
 
   // GtkPopover (GTK 4.22) in libadwaita 1.9 style, under its button with the arrow's tip at the button's centre.
   // It lives in the window layer: above its window, below the top bar and dock, and never clipped by the frame.
-  let { anchor, point, onclose, label, menu = false, flush = false, arrow = true, align = 'center', above = false, refocus, children }: {
+  let { anchor, point, onclose, label, menu = false, role = menu ? 'menu' : 'dialog', flush = false, arrow = true, align = 'center', above = false, refocus, children }: {
     anchor: HTMLElement;
     /** Point at this spot (a right-click) and not at the whole anchor. */
     point?: { x: number; y: number };
@@ -13,6 +13,8 @@
     label: string;
     /** popover.menu: no padding of its own; the menu box inside has 6px. */
     menu?: boolean;
+    /** A menu-styled popover that holds no menu, such as a combo row's list, is a dialog. */
+    role?: 'menu' | 'dialog';
     /** No padding: the content brings its own (EditorOpenPopover). */
     flush?: boolean;
     /** gtk_popover_set_has_arrow: context menus have none. */
@@ -95,7 +97,7 @@
 
 <div use:portal class="popover" class:up={at.up} style="left: {at.x}px; top: {at.y}px; z-index: {at.z}; --tip: {at.tip}px; {tint}">
   {#if arrow}<svg class="arrow" width="26" height="13" viewBox="0 0 26 13" aria-hidden="true"><path d="M.5 13 13 .5 25.5 13" /></svg>{/if}
-  <div bind:this={box} class="contents" class:menu class:flush class:bare={!arrow} data-at-pointer={point ? '' : undefined} role={menu ? 'menu' : 'dialog'} aria-label={label} tabindex="-1">
+  <div bind:this={box} class="contents" class:menu class:flush class:bare={!arrow} data-at-pointer={point ? '' : undefined} {role} aria-label={label} tabindex="-1">
     {@render children()}
   </div>
 </div>
@@ -108,7 +110,7 @@
     background: var(--adw-popover-bg); background-clip: padding-box; border: 1px solid rgb(0 0 0 / 14%);
     box-shadow: 0 1px 5px 1px rgb(0 0 0 / 9%), 0 2px 14px 3px rgb(0 0 0 / 5%);
   }
-  .contents.menu { padding: 0; min-width: 120px; }
+  .contents.menu { padding: 0; min-width: 122px; } /* GTK's 120px min-width leaves out the 1px borders */
   .contents.flush { padding: 0; }
   .contents.bare, .up .contents.bare { margin: 0; }
   /* The arrow sits on the box's top edge and covers that edge's line under its base. */
