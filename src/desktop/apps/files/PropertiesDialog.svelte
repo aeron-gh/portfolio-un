@@ -68,9 +68,9 @@
   .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; container-type: size; }
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
-    --properties-bg: var(--adw-dialog-bg);
+    --properties-bg: var(--win-bg); /* dialog.background sheet: only alerts use dialog_bg */
     position: relative; display: flex; flex-direction: column; width: 480px; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height);
-    border-radius: 15px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg); overflow: hidden;
+    border-radius: 15px; background: var(--properties-bg); color: var(--win-fg); overflow: hidden;
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
   /* toolbarview > .top-bar headerbar: flat, 46px; show-title is off on the main page. */

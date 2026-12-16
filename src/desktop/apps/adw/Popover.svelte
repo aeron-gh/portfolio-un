@@ -32,7 +32,7 @@
   let box = $state<HTMLElement>();
   let at = $state({ x: 0, y: 0, tip: 0, z: 0, up: false });
   const look = getComputedStyle(anchor); // the colours where it opens, so a dark Terminal's menus are dark too
-  const tint = ['--adw-popover-bg', '--adw-popover-fg'].map((v) => [v, look.getPropertyValue(v)]).filter(([, c]) => c).map(([v, c]) => `${v}: ${c}`).join('; ');
+  const tint = ['--adw-popover-bg', '--adw-popover-fg', '--accent', '--adw-accent', '--adw-link'].map((v) => [v, look.getPropertyValue(v)]).filter(([, c]) => c).map(([v, c]) => `${v}: ${c}`).join('; ');
 
   function portal(node: HTMLElement) {
     const full = document.fullscreenElement?.contains(anchor) ? document.fullscreenElement : null; // only it is drawn

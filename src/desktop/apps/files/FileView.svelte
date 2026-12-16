@@ -458,7 +458,9 @@
   .snippet { margin: 0; padding: 18px; max-width: 65ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; line-clamp: 10; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap; }
   .dim { opacity: .55; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .size, .date { font-variant-numeric: tabular-nums; } /* nautilus-label-cell.c: .numeric */
-  .date { text-align: right; }
+  /* nautilus-column-utilities.c: size keeps NautilusColumn's default xalign 0, dates set 1.0. */
+  .list .size { align-items: start; }
+  .list .date { align-items: end; text-align: right; }
   .star { display: grid; justify-items: end; }
   /* button.star, .flat.circular, margins reaching into the row's padding */
   .star-button { display: grid; place-items: center; width: 34px; height: 34px; margin: -3px 0; border-radius: 100%; opacity: .55; transition: background 200ms var(--ease); }

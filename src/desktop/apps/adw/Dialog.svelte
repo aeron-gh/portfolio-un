@@ -62,7 +62,7 @@
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
     position: relative; display: flex; flex-direction: column; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height); overflow: auto;
-    border-radius: 15px; background: var(--adw-dialog-bg); color: var(--adw-dialog-fg);
+    border-radius: 15px; background: var(--win-bg); color: var(--win-fg); /* dialog.background sheet: window colours */
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */

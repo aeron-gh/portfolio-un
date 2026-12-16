@@ -358,6 +358,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="app" onkeydown={keys} onmousedown={keepFocus}>
+  <div class="top-bar">
   <HeaderBar flat>
     {#snippet start()}
       <button bind:this={openButton} class="adw-button flat open" title="Recently Used Documents" aria-haspopup="dialog" aria-expanded={openOpen} onclick={() => (openOpen = !openOpen)}>
@@ -395,6 +396,7 @@
   {#if editor.docs.length > 1}
     <TabBar {tabs} selected={editor.active} onselect={(id) => (editor.active = id)} onclose={closeTab} oncontext={(id, x, y, anchor) => (tabMenu = { id, x, y, anchor })} />
   {/if}
+  </div>
   <div class="split">
     <div class="content">
       <div class="pages">
@@ -526,11 +528,12 @@
   .title { padding: 0 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .subtitle { padding: 0 12px; font-size: .8333em; opacity: .55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .split { position: relative; flex: 1; min-height: 0; display: flex; }
-  /* EditorFullscreenBox: top-bar-style raised casts toolbarview > .top-bar.raised's shadow on the page. */
-  .split::before {
-    content: ''; position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none;
+  /* EditorFullscreenBox: a raised top bar holds the header and tabs, in the header colour. */
+  .top-bar {
+    position: relative; z-index: 1; flex: none; background: var(--hb-bg); transition: background-color 200ms ease-out;
     box-shadow: 0 1px color-mix(in srgb, var(--hb-shade) 50%, transparent), 0 2px 4px color-mix(in srgb, var(--hb-shade) 50%, transparent);
   }
+  :global(.window.backdrop) .top-bar { background: var(--win-bg); } /* headerbar_backdrop_color */
   .content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .pages { flex: 1; min-height: 0; display: flex; background: var(--view-bg); }
   /* GtkSourceView 5.18 with the Adwaita style scheme (styles/Adwaita.xml, Adwaita-dark.xml): text, cursor and the

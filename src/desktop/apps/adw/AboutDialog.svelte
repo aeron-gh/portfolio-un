@@ -175,9 +175,10 @@
   .heading { margin: 0; font-size: 1em; }
   .body { line-height: 1.4; }
   /* libadwaita's link: a GtkLabel link has no hover tooltip without a title (gtklabel.c), so not an <a> */
-  .link { all: unset; color: var(--adw-accent); text-decoration: underline; cursor: pointer; }
-  .link:hover { color: hsl(from var(--adw-accent) h calc(s * 1.1) calc(l * 1.1)); }
-  .link.visited { color: color-mix(in srgb, var(--adw-accent) 80%, currentColor); }
-  .link:active { color: var(--adw-accent); }
+  /* Yaru's $link_color: --yaru-link-color, and visited mixes 80% of it with the window text. */
+  .link { all: unset; color: var(--adw-link); text-decoration: underline; cursor: pointer; }
+  .link:hover { color: hsl(from var(--adw-link) h calc(s * 1.1) calc(l * 1.1)); }
+  .link.visited { color: color-mix(in srgb, var(--adw-link) 80%, var(--win-fg)); }
+  .link:active { color: var(--adw-link); }
   .link:focus-visible { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
 </style>

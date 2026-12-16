@@ -1,5 +1,7 @@
-/* libadwaita 1.9 named colours (src/stylesheet/_colors.scss), for app windows. Loaded with the first app, not at
-   start. --win-bg, --win-fg and --view-bg (window_bg, window_fg, view_bg) are in theme/tokens.css already. */
+/* Ubuntu's libadwaita 1.9 colours: stock _colors.scss plus the Yaru palette from its debian patches. */
+/* Each window sets its own accent from ADW_ACCENTS. */
+/* Window, view and header colours live in theme/tokens.css. */
+/* Loaded with the first app, not at start. */
 /* adw-floating-sheet.c: room round a dialog, 30px across and 20px down at 720px, up to 120px at 1440px. */
 :root {
   --sheet-max-width: calc(100cqw - 2 * (30px + max(0px, 100cqw - 720px) / 8)); /* cq: the sheet's dialog-host */
@@ -7,44 +9,42 @@
 }
 
 :root, .window[data-style="light"] {
-  --adw-dialog-bg: #fafafb;
-  --adw-dialog-fg: rgb(0 0 6 / 80%);
+  --adw-dialog-bg: #fafafa;
+  --adw-dialog-fg: #3d3d3d;
   --adw-card-bg: #fff;
-  --adw-card-fg: rgb(0 0 6 / 80%);
-  --adw-card-shade: rgb(0 0 6 / 7%);
-  --adw-popover-bg: #fff;
-  --adw-popover-fg: rgb(0 0 6 / 80%);
-  --adw-popover-shade: rgb(0 0 6 / 7%);
-  --adw-shade: rgb(0 0 6 / 7%);
+  --adw-card-fg: #3d3d3d;
+  --adw-card-shade: rgb(24 24 24 / 8%);
+  --adw-popover-bg: #fafafa;
+  --adw-popover-fg: #3d3d3d;
+  --adw-popover-shade: rgb(24 24 24 / 8%);
+  --adw-shade: rgb(24 24 24 / 8%);
   --adw-destructive-bg: #e01b24; /* @red_3 */
   --adw-destructive: oklab(from #e01b24 min(l, 0.5) a b);
-  --adw-accent: oklab(from var(--accent) min(l, 0.5) a b);
   --adw-warning: oklab(from #e5a50a min(l, 0.5) a b); /* @yellow_5 */
   --adw-scrollbar-outline: #fff;
-  --adw-sidebar-bg: #ebebed;
-  --adw-sidebar-fg: rgb(0 0 6 / 80%);
-  --adw-sidebar-backdrop: #f2f2f4;
-  --adw-sidebar-border: rgb(0 0 6 / 7%);
+  --adw-sidebar-bg: #ebebeb;
+  --adw-sidebar-fg: rgb(0 0 6 / 80%); /* Yaru leaves the sidebar text stock */
+  --adw-sidebar-backdrop: #f0f0f0;
+  --adw-sidebar-border: rgb(24 24 24 / 8%);
 }
 :root[data-style="dark"], .window[data-style="dark"] {
-  --adw-dialog-bg: #36363a;
-  --adw-dialog-fg: #fff;
+  --adw-dialog-bg: #3e3e3e;
+  --adw-dialog-fg: #f7f7f7;
   --adw-card-bg: rgb(255 255 255 / 8%);
-  --adw-card-fg: #fff;
-  --adw-card-shade: rgb(0 0 6 / 36%);
-  --adw-popover-bg: #36363a;
-  --adw-popover-fg: #fff;
-  --adw-popover-shade: rgb(0 0 6 / 25%);
-  --adw-shade: rgb(0 0 6 / 25%);
+  --adw-card-fg: #f7f7f7;
+  --adw-card-shade: rgb(16 16 16 / 35%);
+  --adw-popover-bg: #3e3e3e;
+  --adw-popover-fg: #f7f7f7;
+  --adw-popover-shade: rgb(16 16 16 / 35%);
+  --adw-shade: rgb(16 16 16 / 35%);
   --adw-destructive-bg: #c01c28; /* @red_4 */
   --adw-destructive: oklab(from #c01c28 max(l, 0.85) a b);
-  --adw-accent: oklab(from var(--accent) max(l, 0.85) a b);
   --adw-warning: oklab(from #cd9309 max(l, 0.85) a b);
   --adw-scrollbar-outline: rgb(0 0 12 / 95%);
-  --adw-sidebar-bg: #2e2e32;
+  --adw-sidebar-bg: #393939;
   --adw-sidebar-fg: #fff;
-  --adw-sidebar-backdrop: #28282c;
-  --adw-sidebar-border: rgb(0 0 6 / 36%);
+  --adw-sidebar-backdrop: #323232;
+  --adw-sidebar-border: rgb(16 16 16 / 35%);
 }
 
 /* libadwaita's text selection in an entry, not the browser's blue. */

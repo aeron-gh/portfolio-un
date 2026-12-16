@@ -8,10 +8,15 @@
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
-  import { ACCENTS } from '../system/settings';
-  import { settings } from '../system/settings.svelte';
+  import { ADW_ACCENTS } from '../system/settings';
+  import { currentStyle, settings } from '../system/settings.svelte';
 
   let { win, hidden = false }: { win: Win; hidden?: boolean } = $props();
+  // Ubuntu's libadwaita: the Yaru accent for this window's style, also read by its popovers.
+  const accentVars = $derived.by(() => {
+    const [color, bg, link] = ADW_ACCENTS[settings.accent][win.style ?? currentStyle()];
+    return `--accent: ${bg}; --adw-accent: ${color}; --adw-link: ${link};`;
+  });
 
   const EDGES: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
   let el = $state<HTMLElement>();
@@ -175,7 +180,7 @@
   data-style={win.style}
   tabindex="-1"
   onfocusin={(e) => (lastFocus = e.target as HTMLElement)}
-  style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {win.z}; {target}{win.style ? `--accent: ${ACCENTS[settings.accent][win.style]};` : ''}"
+  style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {win.z}; {target}{accentVars}"
   onpointerdowncapture={() => focus(win.id)}
 >
   <div class="frame" inert={dimmed}>
@@ -201,20 +206,26 @@
   .frame {
     position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden;
     border-radius: var(--win-radius); background: var(--win-bg); color: var(--win-fg);
-    box-shadow: var(--win-shadow); outline: 1px solid var(--win-outline); outline-offset: -1px;
+    box-shadow: var(--win-shadow);
     transition: box-shadow 200ms ease-out, filter 250ms var(--ease);
   }
+  /* GTK draws the outline after the children, so it shows over the content and dialogs, not under them. */
+  .frame::after {
+    content: ''; position: absolute; inset: 0; z-index: 15; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--win-outline); /* window.csd outline, offset -1px */
+  }
+  .gtk3 .frame::after, .maximized .frame::after, .tiled .frame::after { content: none; }
   /* WindowDimmer: brightness -0.3 (colour x 0.7), DIM_TIME 500ms in, UNDIM_TIME 250ms out, ease-out-quad. */
   .dimmed .frame { filter: brightness(.7); transition: box-shadow 200ms ease-out, filter 500ms var(--ease); }
   .blocker { position: absolute; inset: 0; }
   .backdrop .frame { box-shadow: var(--win-shadow-backdrop); }
   .alert { --win-radius: 18px; }
   /* Yaru's GTK3 decoration (gtk3-Yaru.css): rounded at the top only, and GTK3's own shadow. */
-  .gtk3:not(.maximized, .tiled) .frame { border-radius: 15px 15px 0 0; outline: none; --edge: rgb(0 0 0 / .23); box-shadow: 0 3px 9px 1px rgb(0 0 0 / .5), 0 0 0 1px var(--edge); }
+  .gtk3:not(.maximized, .tiled) .frame { border-radius: 15px 15px 0 0; --edge: rgb(0 0 0 / .23); box-shadow: 0 3px 9px 1px rgb(0 0 0 / .5), 0 0 0 1px var(--edge); }
   :global(:root[data-style="dark"]) .gtk3 .frame { --edge: rgb(0 0 0 / .75); }
   .gtk3.backdrop:not(.maximized, .tiled) .frame { box-shadow: 0 3px 9px 1px transparent, 0 2px 6px 2px rgb(0 0 0 / .2), 0 0 0 1px var(--edge); }
-  .maximized .frame { border-radius: 0; box-shadow: none; outline: none; }
-  .tiled .frame { border-radius: 0; outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
+  .maximized .frame { border-radius: 0; box-shadow: none; }
+  .tiled .frame { border-radius: 0; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent); }
   .edge { position: absolute; }
   .n { top: -6px; left: 10px; right: 10px; height: 10px; cursor: n-resize; }
   .s { bottom: -6px; left: 10px; right: 10px; height: 10px; cursor: s-resize; }

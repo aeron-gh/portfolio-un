@@ -18,6 +18,19 @@ export const ACCENTS = {
   brown: { light: '#8c6c47', dark: '#92714a' },
 } as const;
 export type Accent = keyof typeof ACCENTS;
+/** Ubuntu's libadwaita: each Yaru accent's text, fill and link colour, per style. */
+export const ADW_ACCENTS: Record<Accent, Record<'light' | 'dark', readonly [color: string, bg: string, link: string]>> = {
+  blue: { light: ['#0071e1', '#0073e5', '#005fbc'], dark: ['#369bff', '#0070de', '#4fa7ff'] },
+  teal: { light: ['#2f7f7d', '#308280', '#276a68'], dark: ['#3ea7a4', '#2e7e7c', '#42b3b0'] }, // prussiangreen
+  green: { light: ['#498101', '#4b8501', '#3d6c01'], dark: ['#60aa01', '#488001', '#67b701'] }, // olive
+  yellow: { light: ['#9c6a00', '#9f6c00', '#825800'], dark: ['#cd8b00', '#9a6800', '#db9500'] },
+  orange: { light: ['#cd4414', '#d34615', '#ac3911'], dark: ['#ed754b', '#cb4314', '#f08762'] },
+  red: { light: ['#d92f4c', '#da3450', '#b9223b'], dark: ['#e67588', '#d82b48', '#e98697'] },
+  pink: { light: ['#af4aaf', '#b34cb3', '#933e93'], dark: ['#c87ec8', '#ae4aae', '#cf8dcf'] }, // magenta
+  purple: { light: ['#7461d7', '#7764d8', '#5f48d1'], dark: ['#9b8de2', '#7360d7', '#a699e5'] },
+  slate: { light: ['#637967', '#657b69', '#536556'], dark: ['#889d8c', '#627766', '#95a898'] }, // sage
+  brown: { light: ['#8e6e48', '#92714a', '#765b3c'], dark: ['#b4926b', '#8c6c47', '#bc9e7b'] }, // wartybrown
+};
 
 export type Settings = {
   style: Style;
