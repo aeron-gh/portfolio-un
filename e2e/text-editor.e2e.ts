@@ -628,3 +628,47 @@ test('Document Properties shows the file, its indent settings and statistics in 
   await toggle.click();
   await expect(panel).toHaveCount(0);
 });
+
+test('Document Properties: combo rows pick from a list, and Document Type opens a searchable dialog', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const win = editor(page);
+  await win.getByRole('button', { name: 'Document Properties' }).click();
+  const panel = win.getByRole('complementary', { name: 'Document Properties' });
+  const lineFeedRow = panel.getByRole('button', { name: /^Line Feed/ });
+  await lineFeedRow.click();
+  const lineFeeds = page.getByRole('listbox', { name: 'Line Feed' });
+  await expect(lineFeeds.getByRole('option', { name: 'Unix/Linux (LF)' })).toHaveAttribute('aria-selected', 'true');
+  await lineFeeds.getByRole('option', { name: 'Windows (CR+LF)' }).click();
+  await expect(lineFeeds).toHaveCount(0); // a pick closes the popover
+  await expect(lineFeedRow).toContainText('Windows (CR+LF)');
+
+  // The Encoding list has a search: the first Esc drops the filter, the second closes it.
+  await panel.getByRole('button', { name: /^Encoding/ }).click();
+  const encodings = page.getByRole('listbox', { name: 'Encoding' });
+  await expect(encodings.getByRole('option')).toHaveCount(62);
+  await page.keyboard.type('utf');
+  await expect(encodings.getByRole('option')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+  await expect(encodings.getByRole('option')).toHaveCount(62);
+  await expect(page.getByRole('searchbox')).toHaveValue('utf');
+  await page.keyboard.press('Escape');
+  await expect(encodings).toHaveCount(0);
+
+  await panel.getByRole('button', { name: /^Document Type/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Document Type' });
+  const search = dialog.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  // README.md is open as Markdown, so Markdown is a recent type above the others.
+  await expect(dialog.getByRole('heading', { name: 'Other Document Types' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Markdown' })).toHaveAttribute('aria-current', 'true');
+  await search.fill('pyzzzz');
+  await expect(dialog.getByText('No Results Found')).toBeVisible();
+  await search.fill('py');
+  const python = dialog.getByRole('button', { name: 'Python', exact: true });
+  await python.click();
+  await expect(python).toHaveAttribute('aria-current', 'true'); // a pick keeps the dialog open
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /^Document Type/ })).toContainText('Python');
+});

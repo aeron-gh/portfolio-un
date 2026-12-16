@@ -23,9 +23,11 @@
   import SaveChangesDialog from './SaveChangesDialog.svelte';
   import { findAll, replaceAll, step } from './find';
   import { highlight, type Style } from './markdown';
+  import { languageOf, recentLanguages } from './languages';
+  import LanguageDialog from './LanguageDialog.svelte';
   import SearchBar, { type Search } from './SearchBar.svelte';
   import OpenPopover from './OpenPopover.svelte';
-  import { addDraft, attach, detach, openDocument, prefs, remember, removeDoc, saveTo, setLastSaveDir } from './session.svelte';
+  import { addDraft, attach, detach, editors, openDocument, prefs, remember, removeDoc, saveTo, setLastSaveDir } from './session.svelte';
   import ThemeSelector from './ThemeSelector.svelte';
 
   // GNOME Text Editor 50 (editor-window.ui): a flat header bar and a tab bar over the pages of an AdwTabView;
@@ -47,7 +49,15 @@
 
   // GtkSourceView picks the Markdown language for .md files; other files stay plain text for now. Search matches are
   // drawn in the same layer (the scheme's search-match style).
-  const markdown = $derived(!!doc?.path?.toLowerCase().endsWith('.md'));
+  const markdown = $derived(!!doc && languageOf(doc) === 'markdown');
+  let recentTypes = $state<string[] | null>(null); // the Document Type dialog's recent group while it is open
+
+  /** page.change-language: recent types come from every open document and the recent files not open. */
+  function changeLanguage() {
+    const open = Object.values(editors).flatMap((e) => e.docs);
+    const paths = new Set(open.map((d) => d.path));
+    recentTypes = recentLanguages(open.map(languageOf), prefs.recents.map((r) => r.path).filter((p) => !paths.has(p)));
+  }
   // The Document Properties sidebar, and each page's indent settings (from the defaults at first).
   let properties = $state(false);
   const indents: Record<string, Indent> = $state({});
@@ -447,9 +457,12 @@
         />
       {/if}
     </div>
-    {#if properties && doc && indents[doc.id]}<PropertiesPanel {doc} {markdown} bind:indent={indents[doc.id]} />{/if}
+    {#if properties && doc && indents[doc.id]}<PropertiesPanel {doc} bind:indent={indents[doc.id]} onchangelanguage={changeLanguage} />{/if}
   </div>
   {#if asking}<SaveChangesDialog docs={asking.docs} onresponse={answer} />{/if}
+  {#if recentTypes && doc}
+    <LanguageDialog recent={recentTypes} bind:language={() => languageOf(doc), (id) => (doc.language = id)} onclose={() => (recentTypes = null)} />
+  {/if}
   {#if discarding && doc}
     <AlertDialog
       heading={`Discard Changes to “${titleOf(doc)}”?`}
