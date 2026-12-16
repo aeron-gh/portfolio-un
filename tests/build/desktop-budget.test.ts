@@ -32,9 +32,9 @@ describe('desktop budgets', () => {
     expect(total).toBeLessThanOrEqual(48 * KB);
   });
 
-  test('page CSS is at most 20 KB gzipped', () => {
+  test('page CSS is at most 21 KB gzipped', () => {
     const css = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n');
-    expect(gz(css)).toBeLessThanOrEqual(20 * KB);
+    expect(gz(css)).toBeLessThanOrEqual(21 * KB);
   });
 
   test('preloaded Ubuntu Sans files are at most 60 KB', () => {

@@ -146,7 +146,7 @@
   {@render bar(start, title, page)}
   <div bind:this={root} class="scroll">
     {#if page === 'main'}
-      <div class="page">
+      <div class="page adw-clamp">
         <div class="top">
           <div class="picture">
             {#if items.length === 1 && (facts.selectIcon || facts.resetIcon)}
@@ -255,7 +255,7 @@
       </div>
     {:else if facts.permissions}
       {#if facts.permissions.banner}<div class="banner">Only the owner can edit these permissions</div>{/if}
-      <div class="page">
+      <div class="page adw-clamp">
         {#each facts.permissions.rows as row (row.group)}
           <div class="adw-group">
             {#if row.group === 'others'}<h3 class="heading">Other Users</h3>{/if}
@@ -296,8 +296,8 @@
 
 <style>
   /* preferencespage, nautilus-properties */
-  .scroll { flex: 1; min-height: 0; overflow: auto; }
-  .page { display: flex; flex-direction: column; gap: 24px; margin: 24px 12px; }
+  .scroll { flex: 1; min-height: 0; overflow: auto; container-type: inline-size; }
+  .page { display: flex; flex-direction: column; gap: 24px; margin-block: 24px; }
   /* the star sits at the top (valign: start) and shows in the accent colour when on, as in the file view */
   .star { align-self: start; opacity: .55; }
   .star:hover, .star.starred { opacity: 1; }
@@ -328,7 +328,7 @@
   .caption { font-size: 82%; line-height: 140%; }
   .contents { white-space: pre-line; }
 
-  .adw-row .subtitle { opacity: .55; user-select: text; }
+  .adw-row .subtitle { user-select: text; }
   /* row.property: the title small and dim, the value at full size. */
   .property .titles > :first-child { font-size: smaller; opacity: .55; }
   .property .subtitle { font-size: inherit; opacity: 1; }

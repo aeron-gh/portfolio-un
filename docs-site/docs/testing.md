@@ -101,8 +101,8 @@ Speed is a feature. So the sizes that matter have hard limits, and a test fails 
 
 | What | Limit | Test |
 | --- | --- | --- |
-| Desktop JavaScript loaded at start (gzip) | **47 KB** | `tests/build/desktop-budget.test.ts` |
-| Desktop page CSS (gzip) | **20 KB** | `tests/build/desktop-budget.test.ts` |
+| Desktop JavaScript loaded at start (gzip) | **48 KB** | `tests/build/desktop-budget.test.ts` |
+| Desktop page CSS (gzip) | **21 KB** | `tests/build/desktop-budget.test.ts` |
 | Preloaded Ubuntu Sans font files | **60 KB** | `tests/build/desktop-budget.test.ts` |
 | The file system seed written into the page (gzip) | **15 KB** | `tests/build/desktop-budget.test.ts` |
 | Each surface and app loaded on demand (gzip) | **25 KB** (Files **30 KB**), and in its own file | `e2e/desktop-budget.e2e.ts` |

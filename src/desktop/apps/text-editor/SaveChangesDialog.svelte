@@ -36,7 +36,8 @@
   /* The tick: check, check:checked (libadwaita 1.9); rows and the list are .adw-row / .adw-boxed-list (adw.css). */
   .title, .subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   input {
-    appearance: none; flex: none; width: 20px; height: 20px; margin: 3px; border-radius: 6px;
+    appearance: none; flex: none; width: 20px; height: 20px; border-radius: 6px;
+    margin: 3px 9px 3px 3px; /* checkbutton's 3px, then .prefixes' 6px margin-right */
     box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 15%, transparent);
     transition: background 200ms var(--ease), box-shadow 200ms var(--ease);
   }

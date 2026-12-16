@@ -32,7 +32,6 @@
   --card: #fff;
   --hover: rgb(34 34 38 / .08);
   --dim-fg: rgb(34 34 38 / .55);
-  --border: rgb(34 34 38 / .15);
   --shadow: 0 2px 8px rgb(0 0 0 / .2), 0 0 0 1px rgb(0 0 0 / .05);
   color-scheme: light;
   /* Shell popups: Quick Settings, date menu, dock menu (compiled Yaru shell CSS). */
@@ -118,7 +117,6 @@
   --card: #49494e;
   --hover: rgb(255 255 255 / .08);
   --dim-fg: rgb(255 255 255 / .55);
-  --border: rgb(255 255 255 / .12);
   --shadow: 0 2px 8px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .06);
   --search-bg: #353535;
   --pop-bg: #36363a;
