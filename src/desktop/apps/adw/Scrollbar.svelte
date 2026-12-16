@@ -36,6 +36,8 @@
       wake();
     };
     el.addEventListener('scroll', onscroll, { passive: true });
+    const onmove = () => moved || wake(); // captured_motion: a pointer moving over it shows a hidden indicator
+    el.addEventListener('pointermove', onmove);
     el.addEventListener('input', measure);
     const size = new ResizeObserver(measure);
     size.observe(el);
@@ -44,6 +46,7 @@
     measure();
     return () => {
       el.removeEventListener('scroll', onscroll);
+      el.removeEventListener('pointermove', onmove);
       el.removeEventListener('input', measure);
       size.disconnect();
       content.disconnect();
