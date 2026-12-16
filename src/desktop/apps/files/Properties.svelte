@@ -328,7 +328,7 @@
   .caption { font-size: 82%; line-height: 140%; }
   .contents { white-space: pre-line; }
 
-  .adw-row .subtitle { opacity: .55; user-select: text; }
+  .adw-row .subtitle { user-select: text; }
   /* row.property: the title small and dim, the value at full size. */
   .property .titles > :first-child { font-size: smaller; opacity: .55; }
   .property .subtitle { font-size: inherit; opacity: 1; }
