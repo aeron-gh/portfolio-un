@@ -207,15 +207,15 @@ export function unmaximizeWin(wm: Wm, id: string): void {
 
 /** A window just opened takes the size its content wants (the height, and the width if given), and is centred again
  *  as openWin would place it. */
-export function fitWin(wm: Wm, id: string, h: number, w?: number): void {
+export function fitWin(wm: Wm, id: string, h: number, w?: number, keep = false): void {
   const win = find(wm, id);
   if (!win) return;
   const a = wm.area;
   win.rect.h = Math.min(Math.max(Math.round(h), win.minH), a.h);
-  win.rect.y = a.y + Math.trunc((a.h - win.rect.h) / 2);
+  if (!keep) win.rect.y = a.y + Math.trunc((a.h - win.rect.h) / 2); // keep: a later resize grows from the top-left
   if (w !== undefined) {
     win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
-    win.rect.x = a.x + Math.trunc((a.w - win.rect.w) / 2);
+    if (!keep) win.rect.x = a.x + Math.trunc((a.w - win.rect.w) / 2);
   }
   settle(wm, rootOf(wm, win)); // a dialog is centred on its window, not on the screen
 }

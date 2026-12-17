@@ -61,7 +61,7 @@ export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promi
 }
 
 /** Its natural size, for a window that knows it only once drawn (GTK sizes a window to its content). */
-export const fitToContent = (id: string, h: number, w?: number) => W.fitWin(wm, id, h, w);
+export const fitToContent = (id: string, h: number, w?: number, keep = false) => W.fitWin(wm, id, h, w, keep);
 
 export function focus(id: string): void {
   const found = find(id);

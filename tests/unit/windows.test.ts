@@ -170,6 +170,14 @@ describe('fitting a window to its content', () => {
     expect(win(wm, id).rect).toEqual({ x: 66 + 457, y: 32 + 303, w: 300, h: 162 });
   });
 
+  test('an app resizing itself later keeps its top-left corner: Mutter places a window once', () => {
+    const wm = fresh();
+    const id = openWin(wm, 'terminal', { w: 652, h: 489, minW: 360, minH: 294 }, '');
+    const { x, y } = win(wm, id).rect;
+    fitWin(wm, id, 585, 812, true);
+    expect(win(wm, id).rect).toEqual({ x, y, w: 812, h: 585 });
+  });
+
   test('never below its minimum, never beyond the work area', () => {
     const wm = fresh();
     const id = openWin(wm, 'files', { w: 480, h: 294, minW: 300, minH: 100 }, '');
