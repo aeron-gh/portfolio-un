@@ -116,6 +116,11 @@ The answer is cached at Cloudflare for an hour. Requests from other websites get
 `Sec-Fetch-Site: same-origin` only for our own pages. `scripts/serve-dist.ts` answers the same path, so a local build
 behaves like production. The browser tests stub it, so they never reach the internet.
 
+Firefox also opens our own pages, such as the homepage and these docs. By default a Worker's `fetch()` to its own
+domain skips Workers and goes to the domain's origin server, and this site has none, so the check got an error page
+with no title. The `global_fetch_strictly_public` flag in `wrangler.jsonc` sends those requests through Cloudflare's
+public front door, like a visitor's. It has no effect in local `workerd`, so only the live site shows it.
+
 ### How a change reaches the site
 
 Cloudflare deploys `master` without waiting for GitHub Actions. So the gate is on `master` itself: a GitHub
