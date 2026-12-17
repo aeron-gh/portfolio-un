@@ -2,13 +2,18 @@
 <svelte:options css="injected" />
 
 <script lang="ts" module>
+  import sizeFont from './fonts/noto-sans-size.woff?url';
   /** interface-style (gschema:181-185): dark even on a light desktop, shared by every Terminal window. */
   const prefs = $state<{ style: 'follow' | 'light' | 'dark' }>({ style: 'dark' }); // ponytail: not kept across reloads
+  /** Paste waits for a copy here: a page cannot see the clipboard (ptyxis-terminal.c:196 checks it). */
+  const clip = $state({ copied: false });
+  // The size overlay's "Sans" is Noto Sans on Ubuntu (fontconfig's 60-latin.conf): its digits and × only.
+  if (typeof FontFace !== 'undefined') void document.fonts.add(new FontFace('Noto Sans', `url(${sizeFont})`)).load('1em "Noto Sans"');
 </script>
 
 <script lang="ts">
   // Terminal: Ptyxis 50.1 as Ubuntu builds it (ptyxis-window.ui, ptyxis-terminal.ui, Ubuntu palette).
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
   import { icon } from '../../icons';
   import { currentStyle } from '../../system/settings.svelte';
@@ -23,9 +28,10 @@
   import Toast from '../adw/Toast.svelte';
   import { openPath } from '../opener';
   import { appById, type AppId, type AppProps } from '../registry';
-  import { grid, PROGRAMS } from './commands';
+  import { matches, PROGRAMS } from './commands';
   import appIcon from './icons/org.gnome.Ptyxis.png?url';
   import { Screen } from './screen';
+  import { cut, empty, locate, resolve, selectedHtml, selectedText, within, type Hit, type Sel } from './selection';
   import { Shell, tilde } from './shell';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -53,7 +59,10 @@
   });
 
   // ---- tabs: each has its own bash and its own screen
-  type Tab = { id: string; title: string; input: string; cursor: number; pending: string | null; histAt: number; draft: string; zoom: number; readOnly: boolean };
+  type Tab = {
+    id: string; title: string; input: string; cursor: number; pending: string | null; histAt: number; draft: string; zoom: number; readOnly: boolean;
+    sel: Sel | null;
+  };
   const shells = new Map<string, { shell: Shell; screen: Screen }>();
   let tabs = $state<Tab[]>([]);
   let current = $state('');
@@ -86,7 +95,7 @@
       if (t) t.title = title;
     });
     shells.set(id, { shell, screen });
-    tabs.push({ id, title: 'Terminal', input: '', cursor: 0, pending: null, histAt: 0, draft: '', zoom: from?.zoom ?? 0, readOnly: false });
+    tabs.push({ id, title: 'Terminal', input: '', cursor: 0, pending: null, histAt: 0, draft: '', zoom: from?.zoom ?? 0, readOnly: false, sel: null });
     current = id;
     write(id, shell.prompt()); // bash prints nothing at start-up, only the prompt
   }
@@ -109,8 +118,17 @@
 
   function write(id: string, text: string) {
     const s = shells.get(id)!.screen;
+    const kept = s.lines;
     s.write(text);
-    if (s.lines.length > 10000) s.lines.splice(0, s.lines.length - 10000); // scrollback-lines (gschema:276-287)
+    const over = s.lines.length - 10000; // scrollback-lines (gschema:276-287)
+    if (over > 0) s.lines.splice(0, over);
+    if (s.lines !== kept || over > 0) clearSelection(id); // the selected text is gone, or has moved up
+    ver++;
+  }
+
+  function clearScreen(t: Tab) {
+    shells.get(t.id)!.screen.lines = [[]];
+    clearSelection(t.id);
     ver++;
   }
 
@@ -165,7 +183,7 @@
     if (common.length > word.length) swap(common);
     if (!again) return bell();
     // ponytail: no "Display all N possibilities?" question, the list just prints
-    write(t.id, `${t.input}\n${grid(found.map((f) => f.shown + (f.dir ? '/' : '')), cols)}${shell.prompt()}`);
+    write(t.id, `${t.input}\n${matches(found.map((f) => ({ name: f.shown, dir: !!f.dir })), cols)}${shell.prompt()}`);
   }
 
   let ringing = $state(false);
@@ -186,7 +204,7 @@
     tab.zoom = by === null ? 0 : Math.max(-14, Math.min(14, tab.zoom + by));
     await tick();
     measure();
-    if (refit) fit(c, r); // only a shortcut keeps the grid and resizes the window (ptyxis-window.c:745-753)
+    if (refit) fit(c, r, true); // only a shortcut keeps the grid and resizes the window (ptyxis-window.c:745-753)
   }
 
   // ---- size: 80 × 24 cells of Ubuntu Sans Mono 11, plus the padding (style.css:15-18)
@@ -199,17 +217,34 @@
   let tw = $state(0);
   let th = $state(0);
   const cols = $derived(cell.w ? Math.max(1, Math.floor((tw - 12) / cell.w)) : 80);
-  const lines = $derived(cell.h ? Math.max(1, Math.floor((th - 11) / cell.h)) : 24);
+  const lines = $derived(cell.h ? Math.max(1, Math.floor((th - 10) / cell.h)) : 24); // clientHeight: the padding, not the margin
   // offsetWidth of 100 × 10 cells: the opening scale animation does not change it, and rounding stays small
   const measure = () => probe && (cell = { w: probe.offsetWidth / 100, h: probe.offsetHeight / 10 });
-  const fit = (c: number, r: number) => top && fitToContent(winId, top.offsetHeight + r * cell.h + 11, c * cell.w + 12);
+  /** The window around a grid, from its top-left when `keep`: Mutter places a window only once. */
+  const fit = (c: number, r: number, keep = false) => top && fitToContent(winId, top.offsetHeight + r * cell.h + 11, c * cell.w + 12, keep);
+  function place() {
+    if (!top) return;
+    // Real Terminal lands 1px below centred (312, not 311), as if placed 1px shorter: cause not found.
+    fitToContent(winId, top.offsetHeight + 24 * cell.h + 10, 80 * cell.w + 12);
+    fit(80, 24, true);
+  }
 
   addTab();
   $effect(() => root?.focus({ preventScroll: true })); // the window frame takes focus first (Window.svelte)
   $effect(() => {
     if (!probe) return;
     const family = getComputedStyle(probe).fontFamily.split(',')[0]; // only the font: its failed local() fallback rejects at once
-    void document.fonts.load(`16px ${family}`).catch(() => {}).then(() => (measure(), fit(80, 24)));
+    void document.fonts.load(`16px ${family}`).catch(() => {}).then(() => (measure(), place()));
+  });
+
+  // With the tab bar the window grows and keeps its grid, then shrinks back (ptyxis-window.c:160-162).
+  let barShown = false;
+  $effect(() => {
+    const now = tabs.length > 1;
+    if (now === barShown) return;
+    barShown = now;
+    const [c, r] = untrack(() => [cols, lines]);
+    void tick().then(() => w.win.state === 'normal' && fit(c, r, true));
   });
 
   $effect(() => {
@@ -238,29 +273,60 @@
     w.win.title = tab?.title ?? 'Terminal';
   });
 
+  // ---- selection: VTE's own, cell by cell (selection.ts), not the page's
+  const display = $derived(rows.map((l, i) => (i === rows.length - 1 && tab?.input ? [...l, { text: tab.input }] : l)));
+  const texts = $derived(display.map((l) => l.map((r) => r.text).join('')));
+  const range = $derived(tab?.sel ? resolve(tab.sel, texts) : null);
+  const picked = $derived(range && !empty(range) ? range : null);
+  const atEnd = (i: number) => (i === texts.length - 1 && tab && tab.cursor === tab.input.length ? 1 : 0); // the cursor's cell
+  let dragging = false;
+  function cellAt(e: MouseEvent): Hit {
+    const r = term!.getBoundingClientRect();
+    const lens = texts.map((t, i) => t.length + atEnd(i));
+    return locate(lens, cols, (e.clientX - r.left - 6) / cell.w, Math.floor((e.clientY - r.top - 7 + term!.scrollTop) / cell.h));
+  }
+  function press(e: MouseEvent) {
+    if (e.button !== 0 || !tab) return;
+    const h = cellAt(e);
+    const mode = ((((e.detail || 1) - 1) % 3) + 1) as Sel['mode']; // a click, a double-click, a triple-click
+    tab.sel = e.shiftKey && tab.sel ? { ...tab.sel, b: h } : { a: h, b: h, mode }; // Shift+click extends it
+    dragging = true;
+  }
+  function drag(e: MouseEvent) {
+    if (dragging && tab?.sel) tab.sel.b = cellAt(e);
+  }
+  /** The cells after a line's text that a selected newline paints, to the row's right edge. */
+  function tailCells(i: number) {
+    const n = texts[i].length + atEnd(i);
+    return n ? (cols - (n % cols)) % cols : cols;
+  }
+  function clearSelection(id: string) {
+    const t = tabs.find((x) => x.id === id);
+    if (t) t.sel = null;
+  }
+
   // ---- clipboard
   let toast = $state<string | null>(null);
-  const selection = () => {
-    const s = getSelection();
-    return s && !s.isCollapsed && term?.contains(s.anchorNode) ? s : null;
-  };
   async function copy(html = false) {
-    const s = selection();
-    if (!s) return;
-    const text = s.toString();
+    if (!picked) return;
+    const text = selectedText(texts, picked);
     if (html) {
-      const box = document.createElement('div');
-      box.append(s.getRangeAt(0).cloneContents());
       const blob = (t: string, type: string) => new Blob([t], { type });
-      await navigator.clipboard.write([new ClipboardItem({ 'text/html': blob(box.innerHTML, 'text/html'), 'text/plain': blob(text, 'text/plain') })]);
+      const rich = selectedHtml(display, texts, picked, pal.colors);
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': blob(rich, 'text/html'), 'text/plain': blob(text, 'text/plain') })]);
     } else await navigator.clipboard.writeText(text);
+    clip.copied = true;
     toast = 'Copied to clipboard';
   }
   async function paste() {
     const text = await navigator.clipboard.readText().catch(() => '');
     if (tab && text && !tab.readOnly) insert(tab, text); // bracketed paste: it waits for Enter (rltty.c:703-711)
   }
-  const selectAll = () => term && getSelection()?.selectAllChildren(term);
+  function selectAll() {
+    // ponytail: stops at the last line's newline, VTE also lights the empty rows under it
+    const last = { line: texts.length - 1, off: texts.at(-1)!.length, right: true };
+    if (tab) tab.sel = { a: { line: 0, off: 0, right: false }, b: last, mode: 1 };
+  }
 
   // ---- menus
   const fullscreen = () => (full ? void document.exitFullscreen() : void root?.requestFullscreen());
@@ -276,47 +342,48 @@
       { label: 'New Tab', accel: 'Shift+Ctrl+T', onactivate: shut(() => addTab()) },
       { label: 'New Window', accel: 'Shift+Ctrl+N', onactivate: shut(() => launch('terminal')) },
     ],
-    [{ label: 'Show Open Tabs', accel: 'Shift+Ctrl+O', disabled: true }], // ponytail: no tab overview yet
+    // ponytail: shown as on Ubuntu but not built yet (they close the menu): the tab overview and Preferences
+    [{ label: 'Show Open Tabs', accel: 'Shift+Ctrl+O', onactivate: shut(() => {}) }],
     [{ label: full ? 'Leave Fullscreen' : 'Fullscreen', accel: 'F11', onactivate: shut(fullscreen) }],
     [
-      { label: 'Preferences', accel: 'Ctrl+,', disabled: true },
-      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?', disabled: true },
+      { label: 'Preferences', accel: 'Ctrl+,', onactivate: shut(() => {}) },
+      { label: 'Keyboard Shortcuts', accel: 'Ctrl+?', onactivate: shut(() => {}) },
       { label: 'About', onactivate: shut(() => (about = import('../adw/AboutDialog.svelte'))) },
     ],
   ];
-  // ponytail: Search, Set Title and Inspect Terminal are shown but not built
+  // ponytail: Search, Set Title and Inspect Terminal look as on Ubuntu but only close the menu
   const termMenu = (t: Tab): MenuSection[] => {
-    const sel = !!selection();
+    const sel = !!picked;
     return [
-      [{ label: 'Search…', accel: 'Shift+Ctrl+F', disabled: true }],
+      [{ label: 'Search…', accel: 'Shift+Ctrl+F', onactivate: shut(() => {}) }],
       [
         { label: 'Copy', accel: 'Shift+Ctrl+C', disabled: !sel, onactivate: shut(() => copy()) },
         ...(sel ? [{ label: 'Copy as HTML', onactivate: shut(() => copy(true)) }] : []),
-        { label: 'Paste', accel: 'Shift+Ctrl+V', onactivate: shut(paste) },
+        { label: 'Paste', accel: 'Shift+Ctrl+V', disabled: !clip.copied, onactivate: shut(paste) },
       ],
       [
         { label: 'Select All', accel: 'Shift+Ctrl+A', onactivate: shut(selectAll) },
-        { label: 'Select None', onactivate: shut(() => getSelection()?.removeAllRanges()) },
+        { label: 'Select None', onactivate: shut(() => (t.sel = null)) },
       ],
       [{ label: 'Read-Only', checked: t.readOnly, onactivate: shut(() => (t.readOnly = !t.readOnly)) }],
       [
         { label: 'Reset', onactivate: shut(() => {}) }, // VTE's modes only: nothing here changes on screen
-        { label: 'Reset and Clear', onactivate: shut(() => (shells.get(t.id)!.screen.lines = [[]], ver++)) },
+        { label: 'Reset and Clear', onactivate: shut(() => clearScreen(t)) },
       ],
-      [{ label: 'Set Title', disabled: true }],
-      [...(full ? [{ label: 'Leave Fullscreen', accel: 'F11', onactivate: shut(fullscreen) }] : []), { label: 'Inspect Terminal', disabled: true }],
+      [{ label: 'Set Title', onactivate: shut(() => {}) }],
+      [...(full ? [{ label: 'Leave Fullscreen', accel: 'F11', onactivate: shut(fullscreen) }] : []), { label: 'Inspect Terminal', onactivate: shut(() => {}) }],
     ];
   };
+  // ponytail: Move to New Window, Pin Tab and Set Title look as on Ubuntu but only close the menu
   const tabMenu = (id: string): MenuSection[] => {
-    const at = tabs.findIndex((t) => t.id === id);
     return [
       [
-        { label: 'Move Left', accel: 'Shift+Ctrl+Page Up', disabled: at === 0, onactivate: shut(() => moveTab(-1)) },
-        { label: 'Move Right', accel: 'Shift+Ctrl+Page Down', disabled: at === tabs.length - 1, onactivate: shut(() => moveTab(1)) },
-        { label: 'Move to New Window', disabled: true },
+        { label: 'Move Left', accel: 'Shift+Ctrl+Page Up', onactivate: shut(() => moveTab(-1)) }, // never off (ptyxis-window.c:1027)
+        { label: 'Move Right', accel: 'Shift+Ctrl+Page Down', onactivate: shut(() => moveTab(1)) },
+        { label: 'Move to New Window', onactivate: shut(() => {}) },
       ],
-      [{ label: 'Pin Tab', disabled: true }],
-      [{ label: 'Set Title', disabled: true }],
+      [{ label: 'Pin Tab', onactivate: shut(() => {}) }],
+      [{ label: 'Set Title', onactivate: shut(() => {}) }],
       [
         { label: 'Close Other Tabs', onactivate: shut(() => tabs.filter((t) => t.id !== id).forEach((t) => closeTab(t.id))) },
         { label: 'Close Tab', accel: 'Shift+Ctrl+W', onactivate: shut(() => closeTab(id)) },
@@ -326,7 +393,8 @@
   const toggleMain = () => (menu = menu?.anchor === mainButton || !mainButton ? null : { anchor: mainButton, sections: mainMenu() });
   function context(e: MouseEvent) {
     e.preventDefault();
-    if (tab && term) menu = { anchor: term, point: { x: e.clientX, y: e.clientY }, sections: termMenu(tab) };
+    // Ptyxis points at a 1x1 box at the click, so the menu hangs from its bottom (ptyxis-terminal.c:260).
+    if (tab && term) menu = { anchor: term, point: { x: e.clientX, y: e.clientY + 1 }, sections: termMenu(tab) };
   }
 
   // ---- keys: Ptyxis's shortcuts (gschema), then readline's
@@ -371,7 +439,7 @@
     if (ctrl && k === 'K') return go(() => edit(t, before, t.cursor));
     if (ctrl && k === 'U') return go(() => edit(t, t.input.slice(t.cursor), 0));
     if (ctrl && k === 'W') return go(() => edit(t, before.replace(/\S*\s*$/, '') + t.input.slice(t.cursor), before.replace(/\S*\s*$/, '').length));
-    if (ctrl && k === 'L') return go(() => ((shells.get(t.id)!.screen.lines = [[]]), write(t.id, t.pending === null ? shells.get(t.id)!.shell.prompt() : '> ')));
+    if (ctrl && k === 'L') return go(() => (clearScreen(t), write(t.id, t.pending === null ? shells.get(t.id)!.shell.prompt() : '> ')));
     if (ctrl && k === 'C') return go(() => interrupt(t));
     if (ctrl && k === 'D') {
       if (t.input) return go(() => (t.cursor < t.input.length ? edit(t, before + t.input.slice(t.cursor + 1), t.cursor) : bell()));
@@ -391,10 +459,11 @@
 </script>
 
 {#snippet themeRow()}
-  <div class="themes">
-    {#each [['follow', 'Follow System Style'], ['light', 'Light Style'], ['dark', 'Dark Style']] as [id, label] (id)}
-      <button class="theme {id}" aria-label={label} title={label} aria-pressed={prefs.style === id} onclick={() => (prefs.style = id as typeof prefs.style)}>
-        {#if prefs.style === id}<span class="sym badge" style:--icon={`url(${icon('object-select-symbolic')})`}></span>{/if}
+  <!-- Radio-like check buttons: the tooltip and the accessible name differ (ptyxis-theme-selector.ui). -->
+  <div class="themes" role="radiogroup">
+    {#each [['follow', 'Follow System Style', 'Follow system style'], ['light', 'Light Style', 'Light style'], ['dark', 'Dark Style', 'Dark style']] as [id, tip, label] (id)}
+      <button class="theme {id}" role="radio" aria-label={label} title={tip} aria-checked={prefs.style === id} onclick={() => (prefs.style = id as typeof prefs.style)}>
+        {#if prefs.style === id}<span class="badge"><span class="sym" style:--icon={`url(${icon('object-select-symbolic')})`}></span></span>{/if}
       </button>
     {/each}
   </div>
@@ -402,17 +471,19 @@
 
 {#snippet zoomRow()}
   <div class="zoom">
-    <button class="adw-button flat circular" aria-label="Zoom Out" title="Zoom Out" disabled={tab?.zoom === -14} onclick={() => zoom(-1)}>
+    <!-- The accessible names are "Zoom out" and "Zoom in", the tooltips capitalised (ptyxis-window.c:1499-1546). -->
+    <button class="adw-button flat circular" aria-label="Zoom out" title="Zoom Out" disabled={tab?.zoom === -14} onclick={() => zoom(-1)}>
       <span class="sym" style:--icon={`url(${icon('zoom-out-symbolic')})`}></span>
     </button>
     <button class="adw-button flat pill" title="Reset Zoom" disabled={!tab?.zoom} onclick={() => zoom(null)}>{zoomLabel}</button>
-    <button class="adw-button flat circular" aria-label="Zoom In" title="Zoom In" disabled={tab?.zoom === 14} onclick={() => zoom(1)}>
+    <button class="adw-button flat circular" aria-label="Zoom in" title="Zoom In" disabled={tab?.zoom === 14} onclick={() => zoom(1)}>
       <span class="sym" style:--icon={`url(${icon('zoom-in-symbolic')})`}></span>
     </button>
   </div>
 {/snippet}
 
-<svelte:document onfullscreenchange={() => (full = !!root && document.fullscreenElement === root)} />
+<svelte:document onfullscreenchange={() => (full = !!root && document.fullscreenElement === root)} oncopy={() => (clip.copied = true)} />
+<svelte:window onmousemove={drag} onmouseup={() => (dragging = false)} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -433,7 +504,9 @@
   style:--adw-popover-bg={pal.top}
   style:--adw-popover-fg={pal.topFg}
 >
-  <div class="top" class:ringing class:tabbed={tabs.length > 1} bind:this={top}>
+  <!-- The raised top bar, and in it the window handle that fades as one when the window is unfocused. -->
+  <div class="top" class:ringing bind:this={top}>
+    <div class="handle">
     <HeaderBar flat controls={!full}>
       {#snippet start()}
         <button class="adw-button flat image" aria-label="New Terminal" title="New Terminal" onclick={(e) => (e.ctrlKey ? launch('terminal') : addTab())}>
@@ -444,7 +517,8 @@
         <span class="wtitle"><span class="title">{tab?.title ?? 'Terminal'}</span><span class="subtitle">{cwd}</span></span>
       {/snippet}
       {#snippet end()}
-        <button class="adw-button flat image" aria-label="Show Open Tabs" title="Show Open Tabs" disabled>
+        <!-- ponytail: no tab overview yet, the button looks and sits as on Ubuntu -->
+        <button class="adw-button flat image" aria-label="Show Open Tabs" title="Show Open Tabs" aria-pressed="false">
           <span class="sym" style:--icon={`url(${sym('view-grid-symbolic')})`}></span>
         </button>
         <button bind:this={mainButton} class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.anchor === mainButton} onclick={toggleMain}>
@@ -466,6 +540,7 @@
         oncontext={(id, x, y, anchor) => ((current = id), (menu = { anchor, point: { x, y }, sections: tabMenu(id) }))}
       />
     {/if}
+    </div>
   </div>
 
   <div class="view">
@@ -476,6 +551,7 @@
       bind:clientWidth={tw}
       bind:clientHeight={th}
       style:font-size={`${(44 / 3) * scale(tab?.zoom ?? 0)}px`}
+      onmousedown={press}
       oncontextmenu={context}
       onwheel={wheel}
       role="log"
@@ -483,8 +559,10 @@
     >
       <span class="probe" bind:this={probe} aria-hidden="true">{`${'M'.repeat(100)}\n`.repeat(10).trimEnd()}</span>
       <!-- No whitespace inside a line: .line keeps every space it holds. -->
-      {#each rows as line, i}
-        <div class="line">{#each line as run}<span class:bold={run.bold} style:color={run.fg === undefined ? null : pal.colors[run.fg]}>{run.text}</span>{/each}{#if i === rows.length - 1 && tab}{tab.input.slice(0, tab.cursor)}{#key typed}<span class="cursor" class:idle={!focused}>{tab.input[tab.cursor] ?? ' '}</span>{/key}{tab.input.slice(tab.cursor + 1)}{/if}</div>
+      {#each display as line, i}
+        {@const s = picked && within(i, texts[i].length, picked)}
+        {@const cur = i === display.length - 1 && tab ? texts[i].length - tab.input.length + tab.cursor : -1}
+        <div class="line">{#key cur < 0 ? -1 : typed}{#each cut(line, s ? s.from : 0, s ? s.to : 0, cur) as seg}<span class:bold={seg.bold} class:sel={seg.sel} class:cursor={seg.cur} class:idle={seg.cur && !focused} style:--c={seg.fg === undefined ? null : pal.colors[seg.fg]}>{seg.text}</span>{/each}{#if s && s.tail}<span class="tail" style:width={`${tailCells(i) * cell.w}px`}></span>{/if}{/key}</div>
       {/each}
     </div>
     {#if term}<Scrollbar target={term} />{/if}
@@ -520,10 +598,15 @@
 
 <style>
   .app { height: 100%; display: flex; flex-direction: column; color: var(--fg); background: var(--bg); outline: none; }
-  /* Top bar in the titlebar colours, near the terminal's own when unfocused (window-dressing.c:142-171). */
-  .top { flex: none; background: var(--top); color: var(--top-fg); }
-  :global(.window.backdrop) .top { background: var(--back); color: var(--back-fg); }
-  .top.tabbed { padding-bottom: 3px; } /* .has-tab-bar .visual-bell-area (style.css:174-177) */
+  /* toolbarview > .top-bar.raised, in the palette's titlebar colours (window-dressing.c:142-144). */
+  .top {
+    position: relative; z-index: 1; flex: none; background: var(--top); color: var(--top-fg);
+    --raised-shade: color-mix(in srgb, var(--hb-shade) 50%, transparent); /* libadwaita's raised shadow */
+    box-shadow: 0 1px var(--raised-shade), 0 2px 4px var(--raised-shade);
+  }
+  /* Unfocused: near the terminal colour (window-dressing.c:169-171), at half strength (libadwaita). */
+  :global(.window.backdrop) .handle { background: var(--back); color: var(--back-fg); opacity: .5; }
+  :global(.window.backdrop) .handle :global(.headerbar > *) { opacity: 1; } /* it fades as one, not twice */
   .top.ringing { animation: bell .3s ease-out; }
   @keyframes bell { 50% { background: var(--bell); } }
   /* AdwWindowTitle: the title, and the folder under it. */
@@ -535,25 +618,47 @@
   /* vte-terminal.padded: padding 7px 6px 3px 6px and a 1px margin under it (style.css:15-18). */
   .term {
     flex: 1; min-width: 0; margin-bottom: 1px; padding: 7px 6px 3px; overflow-y: auto; scrollbar-width: none; cursor: text;
-    font-family: var(--font-ubuntu-mono); line-height: normal; user-select: text;
+    font-family: var(--font-ubuntu-mono); line-height: normal; user-select: none;
   }
   .probe { position: absolute; display: inline-block; visibility: hidden; white-space: pre; }
-  .line { min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* VTE wraps at the last column, even in the middle of a word. */
+  .line { min-height: 1lh; white-space: break-spaces; line-break: anywhere; }
+  .line > span { color: var(--c); } /* unset: the default colour */
   .bold { font-weight: bold; } /* bold-is-bright is off: bold keeps its colour */
+  /* Selected cells swap their colours (vte.cc, determine_colors): Ptyxis sets no highlight colours. */
+  .line > .sel, .tail { background: var(--c, var(--fg)); color: var(--bg); }
+  .tail { display: inline-block; height: 1lh; vertical-align: top; }
   /* A block cursor in the foreground colour, the text under it in the background's. */
-  .cursor { background: var(--fg); color: var(--bg); animation: blink 1.2s steps(1) 8; }
-  .cursor.idle { /* hollow when unfocused */ background: none; color: inherit; outline: 1px solid var(--fg); outline-offset: -1px; animation: none; }
-  @keyframes blink { 50% { background: none; color: inherit; } }
+  .line > .cursor {
+    background: var(--fg); color: var(--bg);
+    animation: blink 1.2s steps(1) 8; /* anew per key: the last line is redrawn */
+  }
+  /* Unfocused, VTE draws a 1px box just outside the cell (measured: 10x20 around 8x18). */
+  .line > .cursor.idle { background: none; color: var(--c); outline: 1px solid var(--fg); animation: none; }
+  @keyframes blink { 50% { background: none; color: var(--c); } }
   /* The size overlay: bottom right, padding 3px 12px, radius 8px, margin 4px (style.css:25-30). */
-  .size { position: absolute; right: 4px; bottom: 4px; padding: 3px 12px; border-radius: 8px; color: var(--top-fg); font-family: sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
-  /* The theme selector: three 44px circles 12px apart (ptyxis-theme-selector.ui, style.css:49-89). */
-  .themes { display: flex; justify-content: center; gap: 12px; margin: 9px; }
-  .theme { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(0 0 0 / 15%); padding: 0; }
-  .theme.follow { background: linear-gradient(135deg, #fff 50%, #202020 50%); }
-  .theme.light { background: #fff; }
-  .theme.dark { background: #202020; }
-  .theme[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
-  .badge { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; padding: 1px; border-radius: 50%; background: var(--accent); color: #fff; }
-  .zoom { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 18px; padding: 3px 0; }
-  .zoom .pill { min-width: 64px; }
+  .size {
+    position: absolute; right: 4px; bottom: 4px; padding: 3px 12px; border-radius: 8px; pointer-events: none;
+    color: var(--top-fg); font-family: 'Noto Sans'; font-variant-numeric: tabular-nums;
+    text-rendering: geometricPrecision; /* GTK 4.22 keeps fractional glyph widths: Chromium rounds them otherwise */
+  }
+  /* The style selector: each button centred in a third of the row, 12px apart (ptyxis-theme-selector.ui). */
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; justify-items: center; margin: 9px; }
+  /* A 44px fill inside a 1px @borders ring, 2px of accent when picked (style.css:49-75). */
+  .theme {
+    position: relative; width: 46px; height: 46px; padding: 1px; border-radius: 9999px; background-clip: content-box;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .theme[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+  .theme { outline: none; } /* GTK rings a check button only after the keyboard was used */
+  :global(:root[data-focus-ring]) .theme:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
+  .theme.follow { background-image: linear-gradient(to bottom right, #fff 49.99%, #202020 50.01%); }
+  .theme.light { background-color: #fff; }
+  .theme.dark { background-color: #202020; }
+  /* The radio: 16px at the left middle, moved by translate(27px, 14px) (style.css:76-89). */
+  .badge { position: absolute; left: 28px; top: 29px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: #fff; }
+  .badge .sym { width: 14px; height: 14px; } /* popover.menu radio's -gtk-icon-size */
+  /* The zoom row: 18px in from each side, 12px apart (ptyxis-window.c:1499-1546). */
+  .zoom { display: flex; gap: 12px; margin: 0 18px; }
+  .zoom .pill { flex: 1; min-height: 0; padding: 0; } /* no padding (style.css:44-47), it takes the rest */
 </style>
