@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { mimeFor, Vfs, type FsNode } from '../../src/desktop/fs/vfs';
-import { grid, human, lsDate, PROGRAMS } from '../../src/desktop/apps/terminal/commands';
+import { grid, human, lsDate, matches, PROGRAMS } from '../../src/desktop/apps/terminal/commands';
 import { Shell } from '../../src/desktop/apps/terminal/shell';
 
 const T = '2026-10-07T10:00:00.000Z';
@@ -76,6 +76,14 @@ describe('coreutils', () => {
     expect(grid(names, 30)).toBe('alpha  charlie  echo-echo-echo\nb      d        f\n');
     expect(grid(names, 29)).toBe('alpha    d\nb        echo-echo-echo\ncharlie  f\n');
     expect(grid(['a', 'b', 'c'], 80)).toBe('a  b  c\n');
+  });
+
+  test('completions share one column width, the longest name without its slash plus two', () => {
+    const dirs = ['Desktop', 'Documents', 'Downloads'].map((name) => ({ name, dir: true }));
+    expect(matches(dirs, 80)).toBe('Desktop/   Documents/ Downloads/ \n'); // the last one is padded too
+    const files = ['alpha', 'bravo', 'charlie', 'delta'].map((name) => ({ name, dir: false }));
+    expect(matches(files, 20)).toBe('alpha    charlie\nbravo    delta\n');
+    expect(matches(files, 18)).toBe('alpha\nbravo\ncharlie\ndelta\n'); // columns that fill the line exactly lose one
   });
 
   test('ls -l dates and -h sizes', () => {
