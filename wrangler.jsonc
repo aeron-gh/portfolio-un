@@ -4,6 +4,8 @@
 {
   "name": "portfolio-un",
   "compatibility_date": "2026-10-01",
+  // Firefox's page check fetches our own pages: without this, same-zone fetches skip the Worker and fail.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "main": "worker/index.ts",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
 }
