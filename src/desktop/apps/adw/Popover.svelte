@@ -45,8 +45,9 @@
   function place() {
     const r = point ? new DOMRect(point.x, point.y, 0, 0) : anchor.getBoundingClientRect();
     const w = box!.offsetWidth;
-    const centre = r.left + r.width / 2;
-    const x = Math.max(0, Math.min(align === 'start' ? r.left : centre - w / 2, innerWidth - w));
+    // Whole pixels, as GTK floors the anchor (compute_surface_pointing_to) and the positioner halves integers.
+    const centre = Math.floor(r.left) + Math.floor(Math.ceil(r.width) / 2);
+    const x = Math.max(0, Math.min(align === 'start' ? r.left : centre - Math.floor(w / 2), innerWidth - w));
     const tip = Math.max(RADIUS + TAIL / 2, Math.min(centre - x, w - RADIUS - TAIL / 2));
     // Over its window, or over the popover it was opened from, which is not inside the window any more.
     const win = anchor.closest<HTMLElement>('.popover, .window');

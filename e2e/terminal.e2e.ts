@@ -55,7 +55,7 @@ test('Tab completes a folder, and a second Tab lists the choices', async ({ page
   await page.keyboard.type('ls D');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
-  await expect.poll(() => lines(page)).toContain('Desktop/  Documents/  Downloads/');
+  await expect.poll(() => lines(page)).toContain('Desktop/   Documents/ Downloads/ '); // readline: one width for every column
 });
 
 test('Shift+Ctrl+T adds a tab with the tab bar; exit closes the tab, then the window', async ({ page }) => {
@@ -70,16 +70,16 @@ test('Shift+Ctrl+T adds a tab with the tab bar; exit closes the tab, then the wi
   await expect(term(page)).toHaveCount(0);
 });
 
-test('Ctrl+Alt+T opens a terminal; it is dark until Light Style is picked from the menu', async ({ page }) => {
+test('Ctrl+Alt+T opens a terminal; it is dark until Light style is picked from the menu', async ({ page }) => {
   await session(page);
   await page.keyboard.press('Control+Alt+KeyT');
   await expect(term(page)).toHaveAttribute('data-style', 'dark');
   await term(page).getByRole('button', { name: 'Main Menu' }).click();
   const menu = page.getByRole('menu', { name: 'Menu' });
   await expect(menu.getByText('New Window')).toBeVisible();
-  await menu.getByRole('button', { name: 'Light Style' }).click();
+  await menu.getByRole('radio', { name: 'Light style' }).click();
   await expect(term(page)).toHaveAttribute('data-style', 'light');
-  await menu.getByRole('button', { name: 'Zoom In' }).click();
+  await menu.getByRole('button', { name: 'Zoom in' }).click();
   await expect(menu.getByTitle('Reset Zoom')).toHaveText('110%'); // the label names it, the tooltip says what it does
 });
 
@@ -88,4 +88,57 @@ test('Open in Terminal from the desktop starts in ~/Desktop', async ({ page }) =
   await page.mouse.click(500, 400, { button: 'right' });
   await page.getByRole('menu', { name: 'Desktop menu' }).getByText('Open in Terminal').click();
   await expect(term(page).locator('.subtitle')).toHaveText('~/Desktop');
+});
+
+test('a drag selects cells as VTE does, Copy takes them, and Paste waits for something copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await run(page, 'ls');
+  const box = (await term(page).locator('.term').boundingBox())!;
+  const at = (col: number, row: number): [number, number] => [box.x + 6 + col * 8 + 4, box.y + 7 + row * 18 + 9];
+  await page.mouse.move(box.x + 8, box.y + 14); // the rig's press: in the left half of the first cell
+  await page.mouse.down();
+  await page.mouse.move(...at(30, 1)); // the middle of the r in Open-Source: past the middle takes the cell
+  await page.mouse.up();
+  await expect(term(page).locator('.tail')).toHaveCount(1); // the first row is lit to its right edge
+  await page.mouse.click(...at(40, 10), { button: 'right' });
+  const menu = page.getByRole('menu', { name: 'Menu' });
+  await expect(menu.getByRole('menuitem', { name: 'Paste' })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: 'Copy' }).first().click(); // before Copy as HTML
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ubuntu@aeron:~$ ls\nDesktop    Downloads  Open-Sour');
+  await page.mouse.click(...at(40, 10), { button: 'right' });
+  await expect(menu.getByRole('menuitem', { name: 'Paste' })).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await page.mouse.dblclick(...at(24, 1));
+  await expect(term(page).locator('.sel')).toHaveText(['Open-Source']); // a hyphen is a word character in VTE
+  await page.mouse.click(...at(40, 10));
+  await expect(term(page).locator('.sel')).toHaveCount(0);
+});
+
+test('a second tab grows the window by the tab bar, and zoom keeps the grid and the top-left corner', async ({ page }) => {
+  await open(page);
+  const size = () => term(page).boundingBox() as Promise<{ x: number; y: number; width: number; height: number }>;
+  const before = await size();
+  const rows = () => term(page).locator('.term').evaluate((t) => t.clientHeight);
+  const tall = await rows();
+  await page.keyboard.press('Control+Shift+T');
+  await expect.poll(async () => (await size()).height).toBe(before.height + 40);
+  expect(await rows()).toBe(tall);
+  await page.keyboard.press('Control+Shift+W');
+  await expect.poll(async () => (await size()).height).toBe(before.height);
+  await page.keyboard.press('Control+=');
+  await page.keyboard.press('Control+=');
+  const cell = await term(page).locator('.probe').evaluate((p: HTMLElement) => [p.offsetWidth / 100, p.offsetHeight / 10]);
+  await expect.poll(async () => (await size()).width).toBe(80 * cell[0] + 12);
+  const after = await size();
+  expect([after.x, after.y, after.height]).toEqual([before.x, before.y, 46 + 24 * cell[1] + 11]);
+});
+
+test('a click on the desktop leaves the window unfocused: the desktop icons are a window of their own', async ({ page }) => {
+  await open(page);
+  await expect(term(page)).not.toHaveClass(/backdrop/);
+  await page.mouse.click(200, 700);
+  await expect(term(page)).toHaveClass(/backdrop/);
+  await term(page).locator('.term').click();
+  await expect(term(page)).not.toHaveClass(/backdrop/);
 });

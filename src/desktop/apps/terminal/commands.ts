@@ -84,6 +84,24 @@ export function grid(names: string[], width: number): string {
   return out;
 }
 
+/** Readline's completion list (complete.c, rl_display_match_list): one width for every column. */
+export function matches(found: { name: string; dir: boolean }[], width: number): string {
+  const max = Math.max(...found.map((f) => f.name.length)) + 2; // the slash is not counted (display_matches)
+  let limit = Math.floor(width / max);
+  if (limit !== 1 && limit * max === width) limit--;
+  limit = Math.max(1, limit);
+  const rows = Math.ceil(found.length / limit);
+  let out = '';
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0, l = i; j < limit && l < found.length; j++, l += rows) {
+      const shown = found[l].name + (found[l].dir ? '/' : ''); // mark-directories
+      out += shown + (j + 1 < limit ? ' '.repeat(Math.max(1, max - shown.length)) : ''); // even the row's last name
+    }
+    out += '\n';
+  }
+  return out;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** display.rs: %b %e %H:%M within half a year, else %b %e  %Y. */
 export function lsDate(iso: string, now = Date.now()): string {

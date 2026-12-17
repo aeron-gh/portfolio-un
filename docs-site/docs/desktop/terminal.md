@@ -17,16 +17,20 @@ and `rm`, which Ubuntu sends back to GNU. Every message was read from those sour
 | `shell.ts` | bash: the prompt, aliases, `~` `$VAR` and `*`, pipes, redirections, builtins, Tab completion |
 | `commands.ts` | The programs: `ls`, `cat`, `head`, `tail`, `wc`, `sort`, `mkdir`, `rmdir`, `touch`, `rm`, `cp`, `mv`, `uname`, `date`… |
 | `screen.ts` | Reads the colour and title escape codes a program prints, and keeps the lines |
+| `selection.ts` | VTE's mouse selection: cells, words and lines, what is lit, what is copied |
+| `fonts/noto-sans-size.woff` | Noto Sans cut down to digits and ×, for the size shown while resizing |
 
-## What works, and what is greyed out
+## What works, and what is not built yet
 
-| Works | Greyed out, and why |
+The items on the right look and sit as on Ubuntu, and choosing one only closes its menu.
+
+| Works | Shown, not built yet |
 | --- | --- |
-| Commands on the same [file system](./file-system.md) the desktop and Files use | **Search…**: the find bar is not built |
-| Pipes, `>` `>>` `<` `2>` `2>&1`, `;` `&&` `||`, quotes, `~`, `$VAR`, `$?`, `*` and `?` | **Show Open Tabs**: the tab overview is not built |
+| Commands on the same [file system](./file-system.md) the desktop and Files use | **Search…**: the find bar |
+| Pipes, `>` `>>` `<` `2>` `2>&1`, `;` `&&` `||`, quotes, `~`, `$VAR`, `$?`, `*` and `?` | **Show Open Tabs**: the tab overview |
 | The keys of bash's line editor: arrows, Home/End, history, Ctrl+A/E/K/U/W/L/C/D, Tab completion | **Preferences**, **Keyboard Shortcuts**, **Set Title**, **Inspect Terminal** |
 | Tabs (Shift+Ctrl+T, Ctrl+Page Up/Down, Alt+1…9), New Window (Shift+Ctrl+N), the tab menu | **Move to New Window**, **Pin Tab** |
-| Copy, Copy as HTML, Paste, Select All, Read-Only, Reset and Clear, zoom, fullscreen (F11), About | Programs that need a full screen or a network: `nano`, `less`, `top`, `sudo`, `apt`, `ssh`… say so |
+| Selecting with the mouse, Copy, Copy as HTML, Paste, Select All, Read-Only, Reset and Clear, zoom, F11, About | Programs that need a full screen or a network: `nano`, `less`, `top`, `sudo`, `apt`, `ssh`… say so |
 | `xdg-open`, `nautilus`, `gnome-text-editor`, `loupe` and `papers` open the real apps | |
 | **Open in Terminal** in Files and on the desktop, and **Ctrl+Alt+T** from anywhere | |
 
@@ -35,7 +39,20 @@ and `rm`, which Ubuntu sends back to GNU. Every message was read from those sour
 - **It is dark even on a light desktop.** Ptyxis's `interface-style` setting starts at `dark`. The three circles in the
   menu switch it to Follow System Style or Light Style. The colours are Ubuntu's own palette (aubergine `#300A24`).
 - **It opens at 80 × 24 cells.** The window is measured from the font, Ubuntu Sans Mono 11, once the font has loaded.
-  The size shows at the bottom right for a second when the grid changes, as "80 × 24".
+  The size shows at the bottom right for a second when the grid changes, as "80 × 24", in Noto Sans: Ptyxis asks for
+  "Sans", and fontconfig on Ubuntu answers Noto Sans.
+- **The window grows instead of the grid shrinking.** A second tab adds the tab bar under the header and the window
+  grows by it; closing back to one tab shrinks it again. Ctrl+plus does the same with the zoom. Each time the window's
+  top-left corner stays put, as Mutter only places a window when it first appears.
+- **Selection is the terminal's own, not the page's.** As in VTE, selected cells swap their text and background
+  colours. A double-click takes a word (`-`, `.`, `/`, `_`, `~` and a few others count as letters), a triple-click the
+  whole line. When a selection runs on to the next line, the row it leaves is lit to its right edge. Paste stays
+  greyed out until something has been copied: a web page cannot look at the clipboard first.
+- **Tab completion lists choices as readline does.** Every column is as wide as the longest name plus two, so
+  `cd D` then Tab twice prints `Desktop/   Documents/ Downloads/`. That is unlike `ls`, whose columns fit each name.
+- **Unfocused, it fades like Ptyxis.** A click on the desktop leaves every window unfocused, as the desktop icons are a
+  window of their own. The header and tab bar then turn almost the terminal's colour at half strength, and the cursor
+  becomes a hollow box drawn just outside its cell.
 - **The prompt is Ubuntu's.** `ubuntu@aeron:~$` in bold green and bold blue, and it also sets the window title. bash
   prints nothing else at start: Ubuntu 26.04 dropped the old "To run a command as administrator" hint.
 - **`ls` sorts by bytes, not by language.** uutils compares raw bytes, so capitals come first and `snap` sits after

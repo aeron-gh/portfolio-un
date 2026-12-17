@@ -7,7 +7,7 @@
   import { arrangeOrder, loadArrange, saveArrange, type Arrange, type SortOrder } from './desktop-arrange';
   import type { GtkItem } from './desktop-menu';
   import { openPath } from '../apps/opener';
-  import { launch } from '../wm/wm.svelte';
+  import { focusDesktop, launch } from '../wm/wm.svelte';
   import { iconFor, imageUrl, noAppDialog } from './file-icons';
   import { clipboard } from './clipboard.svelte';
   import { fs, fsState } from '../fs/fs.svelte';
@@ -282,7 +282,7 @@
   aria-label="Desktop"
   aria-multiselectable="true"
   tabindex="-1"
-  onpointerdown={(e) => e.target === e.currentTarget && e.button === 0 && !e.ctrlKey && !e.shiftKey && (selected = [])}
+  onpointerdown={(e) => (focusDesktop(), e.target === e.currentTarget && e.button === 0 && !e.ctrlKey && !e.shiftKey && (selected = []))}
   oncontextmenu={contextDesktop}
   onkeydown={keys}
 >
