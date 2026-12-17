@@ -63,6 +63,11 @@ export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promi
 /** Its natural size, for a window that knows it only once drawn (GTK sizes a window to its content). */
 export const fitToContent = (id: string, h: number, w?: number, keep = false) => W.fitWin(wm, id, h, w, keep);
 
+/** The desktop icons are a window of their own (DING): a click on them leaves every app window unfocused. */
+export function focusDesktop(): void {
+  wm.focused = null;
+}
+
 export function focus(id: string): void {
   const found = find(id);
   if (!found) return;
