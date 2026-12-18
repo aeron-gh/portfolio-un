@@ -7,6 +7,8 @@
 
 <script lang="ts">
   // The ☰ panel (browser.xhtml #appMenu-mainView, panelUI-shared.css) with Nova's 24px corners
+  import { onMount } from 'svelte';
+  import { openLayer } from '../../system/layers.svelte';
   import back from './icons/arrow-left.svg?url';
   import arrow from './icons/arrow-right.svg?url';
   import close from './icons/close.svg?url';
@@ -22,8 +24,29 @@
     zoom: (step: -1 | 0 | 1) => void;
   };
   // web: the page is a site, so the Report items apply to it.
-  let { zoom, web, act, onclose }: { zoom: number; web: boolean; act: Actions; onclose: () => void } = $props();
+  let { anchor, zoom, web, act, onclose }: { anchor: HTMLElement; zoom: number; web: boolean; act: Actions; onclose: () => void } = $props();
   let el = $state<HTMLElement>();
+  let at = $state({ right: 0, top: 0 });
+  onMount(() => {
+    const layer = openLayer();
+    el!.showPopover(); // the top layer: a real panel is not cut off at its window's edge
+    const r = anchor.getBoundingClientRect();
+    at = { right: innerWidth - r.right + 4.3333, top: r.bottom };
+    return layer.close;
+  });
+  // PanelMultiView keyNavigation: the panel has the keys while it is open.
+  function onkeydowncapture(e: KeyboardEvent): void {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (e.key !== 'Escape' && !step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!step) return onclose();
+    const rows = [...el!.querySelectorAll<HTMLElement>('.view:not([inert]) button:not(:disabled)')];
+    const i = rows.indexOf(document.activeElement as HTMLElement);
+    rows[i < 0 && step < 0 ? rows.length - 1 : (i + step + rows.length) % rows.length].focus();
+  }
+  // A press outside closes it and still reaches what it hit. The button closes it by itself.
+  const outside = (e: PointerEvent) => !el?.contains(e.target as Node) && !anchor.contains(e.target as Node) && onclose();
   let view = $state<'main' | 'help'>('main');
 
   type Item = { label: string; key?: string; keys?: string; nav?: boolean; disabled?: boolean; run?: () => void } | 'sep';
@@ -63,7 +86,7 @@
   ]);
 </script>
 
-<svelte:window onpointerdown={(e) => !el?.contains(e.target as Node) && onclose()} onkeydown={(e) => e.key === 'Escape' && onclose()} onblur={onclose} />
+<svelte:window onpointerdown={outside} {onkeydowncapture} onblur={onclose} />
 
 {#snippet items(list: Item[])}
   {#each list as item, i (i)}
@@ -80,7 +103,7 @@
 {/snippet}
 
 <!-- PanelMultiView: the subview slides in over 150ms, and the panel keeps the height of the taller view -->
-<div class="panel" role="menu" tabindex="-1" bind:this={el}>
+<div class="panel" popover="manual" role="menu" tabindex="-1" bind:this={el} style:right="{at.right}px" style:top="{at.top}px" style:--top="{at.top}px">
   <div class="view main" class:off={view !== 'main'} inert={view !== 'main'}>
     {#if promo.dismissed}
       <div class="item fxa"><span class="label">Sync and Save Data</span><button class="signin" onclick={run()}>Sign In</button></div>
@@ -106,7 +129,7 @@
     <div class="sep" role="separator"></div>
     {@render items(tools)}
     <div class="sep" role="separator"></div>
-    <button class="item" onclick={run()}><span class="label">Share Firefox</span><span class="i" style:--i="url({openNew})"></span></button>
+    <button class="item" onclick={run()}><span class="label">Share Firefox</span><span class="i share" style:--i="url({openNew})"></span></button>
     <div class="sep" role="separator"></div>
     <button class="item" onclick={run(act.quit)}><span class="label">Quit</span><span class="keys">Ctrl+Q</span></button>
   </div>
@@ -131,7 +154,8 @@
 
 <style>
   .panel {
-    position: absolute; z-index: 20; top: 80px; right: 4.3333px; width: calc(25em + 2px); display: grid; overflow: hidden; box-sizing: border-box;
+    position: fixed; inset: auto; width: calc(25em + 2px); max-height: calc(100vh - var(--top)); margin: 0; padding: 0; box-sizing: border-box;
+    display: grid; overflow: hidden auto; scrollbar-width: none;
     background: var(--field-focus-bg); color: var(--field-focus-text); border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
     border-radius: 24px; box-shadow: 0 0 4px hsl(0 0% 0% / .2); font: 14.6667px var(--font); outline: none;
     animation: show 150ms cubic-bezier(.2, 0, 0, 1);
@@ -166,14 +190,17 @@
   .promo-text { flex: 1; display: flex; flex-direction: column; gap: 1.8333px; align-items: flex-start; line-height: 18px; }
   .heading { font-weight: 600; }
   .link { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; }
-  .dismiss { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; }
+  .dismiss { align-self: flex-start; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+  .view button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .view .link:focus-visible { outline-offset: 1px; }
   .dismiss:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
   .fxa .signin { border: 0; border-radius: 16px; padding: 4px 12px; background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; font: inherit; }
 
   .zoom { gap: 0; }
-  .ctl { display: grid; place-items: center; min-width: 32px; height: 32px; margin-block: -7px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; }
-  .pct { min-width: 48px; }
-  .full { margin-left: 6px; }
+  .ctl { display: grid; place-items: center; width: 23.3333px; height: 24px; margin: -3px 0 -3px 1.8333px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; }
+  .pct { width: auto; min-width: calc(2.8em + 7.3333px); height: 25.3333px; margin-block: -3.6667px; }
+  .full .i { width: 14px; height: 14px; }
+  .share { opacity: .6; }
   .header { display: flex; align-items: center; min-height: 44px; padding: 8px; box-sizing: border-box; }
   .back { display: grid; place-items: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 16px; background: none; }
   .back:hover { background: color-mix(in srgb, currentColor 17%, transparent); }

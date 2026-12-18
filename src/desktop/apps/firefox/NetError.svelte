@@ -11,11 +11,22 @@
 
   const host = $derived(kind === 'dnsNotFound' ? new URL(url).hostname : new URL(url).host); // the port shows, as in "127.0.0.1:8009"
   const blocked = $derived(`To protect your security, ${host} will not allow Firefox to display the page if another site has embedded it. To see this page, you need to open it in a new window.`);
-  const tryItems = [
-    'The site could be temporarily unavailable or too busy. Try again in a few moments.',
-    'If you are unable to load any pages, check your computer’s network connection.',
-    'If your computer or network is protected by a firewall or proxy, make sure that Firefox is permitted to access the web.',
-  ];
+  // aboutNetErrorHelpers.mjs getLoopbackInfo: this computer's own address has hints of its own
+  const hints = $derived.by(() => {
+    const { hostname, port, protocol } = new URL(url);
+    const ip = hostname === '[::1]' || /^127(\.\d+){3}$/.test(hostname);
+    if (kind !== 'connectionFailure' || !(ip || /(^|\.)localhost$/.test(hostname))) return [
+      'The site could be temporarily unavailable or too busy. Try again in a few moments.',
+      'If you are unable to load any pages, check your computer’s network connection.',
+      'If your computer or network is protected by a firewall or proxy, make sure that Firefox is permitted to access the web.',
+    ];
+    const n = port || (protocol === 'https:' ? 443 : 80);
+    return [
+      `Nothing is accepting connections on port ${n}. Check that your local server is running.`,
+      `If it is running, check that it is using port ${n}.`,
+      ...(ip ? ['Check that the server accepts connections on this address. Some servers listen only on [::1] or only on 127.0.0.1.'] : []),
+    ];
+  });
   let button = $state<HTMLButtonElement>();
   $effect(() => button?.focus()); // the page focuses its first button, so its ring shows at once
 </script>
@@ -50,9 +61,9 @@
           <p class="intro">Firefox can’t connect to the server at <strong>{host}</strong></p>
         {/if}
         <h3>What can you do about it?</h3>
-        <ul class="list">{#each tryItems as item (item)}<li>{item}</li>{/each}</ul>
+        <ul class="list">{#each hints as item (item)}<li>{item}</li>{/each}</ul>
         <div class="buttons end">
-          <button class="primary" bind:this={button} onclick={onretry}><span><u>T</u>ry Again</span></button>
+          <button class="primary" bind:this={button} onclick={onretry}><span>Try Again</span></button>
         </div>
       {/if}
     </div>
@@ -79,8 +90,8 @@
   .intro { margin-bottom: 30px; }
   ul { display: flex; flex-direction: column; gap: 1.875px; margin: 0 0 30px; padding-left: 15px; }
   li { margin: 0 0 7.5px 3px; padding-left: 4.5px; } /* Firefox: 7.5px padding. Chrome hangs bullets off the border */
-  .list { padding-left: 15px; }
-  .list li { padding-left: 7.5px; margin: 0; }
+  .list { margin-top: 15px; padding-left: 15px; }
+  .list li { padding-left: 7.5px; margin: 0 0 7.5px; }
   .buttons { display: flex; gap: 7.5px; margin-top: 15px; }
   .buttons.end { justify-content: flex-end; }
   button {

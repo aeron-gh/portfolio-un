@@ -11,8 +11,9 @@
   import plus from './icons/plus.svg?url';
   import wordmark from './icons/firefox-wordmark.svg?url';
   import { colorFor, LINKS } from './links';
+  import type { Handoff } from './session.svelte';
 
-  let { onopen, onsearch }: { onopen: (url: string) => void; onsearch: () => void } = $props();
+  let { handoff, onopen, onsearch }: { handoff: Handoff; onopen: (url: string) => void; onsearch: () => void } = $props();
 </script>
 
 <div class="newtab">
@@ -23,7 +24,7 @@
     </h1>
     <div class="search">
       <!-- the search-handoff button: what is typed goes to the address bar -->
-      <button class="handoff" style:--g="url({google})" onclick={onsearch}><span>Search with Google or enter address</span></button>
+      <button class="handoff {handoff}" style:--g="url({google})" onclick={onsearch}><span>Search with Google or enter address</span></button>
     </div>
     <ul class="sites">
       {#each LINKS as site (site.url)}
@@ -34,7 +35,7 @@
               <span class="letter" style:background={colorFor(site.title)}>{site.title[0]}</span>
               <span class="pin" style:--i="url({pin})"></span>
             </span>
-            <span class="title">{site.title}</span>
+            <span class="title"><span>{site.title}</span></span>
           </a>
           <button class="more" aria-label="Open context menu for {site.title}" style:--i="url({more})"></button>
         </li>
@@ -42,16 +43,16 @@
       <li class="add"><button aria-label="Add Shortcut" title="Add Shortcut" style:--i="url({plus})"></button></li>
     </ul>
   </div>
-  <button class="customize" aria-label="Customize New Tab" style:--i="url({edit})"></button>
+  <button class="customize" aria-label="Customize New Tab" style:--i="url({edit})"><span>Customize</span></button>
 </div>
 
 <style>
   .newtab {
-    --text: #180e30; --box: #fff; --accent: #764edd; --on-accent: #fcfbff; --wordmark: #20123a;
+    --text: #180e30; --box: #fff; --edge: 10%; --near: rgb(0 0 0 / .02); --far: rgb(0 0 0 / .04); --lift: rgb(58 57 68 / .2); --accent: #764edd; --accent-hover: #5939a8; --on-accent: #fff; --wordmark: #20123a;
     position: absolute; inset: 0; overflow: auto; container-type: size;
     background: #f7f6fb; color: var(--text); font: 15px/18px var(--font); color-scheme: light;
   }
-  :global(.dark) .newtab { --text: #f2f0f8; --box: #252428; --accent: #b89cff; --on-accent: #161423; --wordmark: #fbfbfe; background: #131215; color-scheme: dark; }
+  :global(.dark) .newtab { --text: #f2f0f8; --box: #252428; --edge: 6%; --near: rgb(0 0 0 / .06); --far: rgb(0 0 0 / .12); --lift: rgb(0 0 0 / .8); --accent: #b89cff; --accent-hover: #d4c1ff; --on-accent: #252428; --wordmark: #fbfbfe; background: #131215; color-scheme: dark; }
   .more, .add button, .customize { --mask: var(--i) center / 16px no-repeat; }
 
   /* The logo stays 170px down. Taller than 700px, the search box gets 22.5px above and below. */
@@ -65,9 +66,14 @@
     display: flex; align-items: center; width: 100%; height: 52px; padding: 0 7.5px 0 45px; box-sizing: border-box;
     border: 1px solid transparent; border-radius: 9999px; color: inherit; font: inherit; text-align: start; cursor: text;
     background: var(--box) var(--g) 16px 50% / 24px auto no-repeat;
-    box-shadow: 0 .375px 1.5px rgb(0 0 0 / .02), 0 3px 12px rgb(0 0 0 / .04);
+    box-shadow: 0 .375px 1.5px var(--near), 0 3px 12px var(--far);
   }
   .handoff span { margin-left: 3.75px; opacity: .54; }
+  /* contentSearchHandoffUI.css: lit while it holds the keys, faded while the address bar is typed in */
+  .caret { position: relative; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .caret::before { content: ''; position: absolute; top: 17px; left: 45px; width: 1px; height: 17px; background: var(--text); animation: caret 1134ms steps(2, start) infinite; }
+  .typing { opacity: .5; }
+  @keyframes caret { to { visibility: hidden; } }
 
   /* The outer grid is the page less 22.5px each side */
   @container (width >= 873.75px) { .search { width: 506.25px; } } /* 6 columns */
@@ -80,23 +86,23 @@
   .site a { display: grid; grid-template-rows: 75px auto; justify-items: center; color: inherit; text-decoration: none; outline: none; }
   .tile {
     position: relative; align-self: end; display: grid; place-items: center; width: 64px; height: 64px; box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); border-radius: 12px; background: var(--box);
-    box-shadow: 0 .25px .75px rgb(0 0 0 / .02), 0 2px 6px rgb(0 0 0 / .04); transition: width 100ms ease-out, height 100ms ease-out;
+    border: 1px solid color-mix(in srgb, var(--text) var(--edge), transparent); border-radius: 12px; background: var(--box);
+    box-shadow: 0 .25px .75px var(--near), 0 2px 6px var(--far);
   }
   .letter {
     display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9999px; font-size: 22px; text-transform: uppercase;
     color: color-mix(in srgb, var(--text) 70%, transparent);
   }
   .title {
-    width: 75px; height: 36px; padding-top: 7.5px; overflow: hidden; font-size: 14.6667px; line-height: 18px; text-align: center;
-    word-break: break-word;
+    width: 75px; height: 36px; padding-top: 7.5px; font-size: 14.6667px; line-height: 18px; text-align: center; word-break: break-word;
   }
+  .title span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .pin, .more { position: absolute; opacity: 0; background: currentColor; mask: var(--mask); }
-  .pin { top: 7.5px; left: 7.5px; width: 12px; height: 12px; --mask: var(--i) center / 12px no-repeat; }
-  .more { top: 1.8833px; left: 49.1167px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9999px; color: #161423; }
+  .pin { top: 1.125px; left: 1px; width: 12px; height: 12px; --mask: var(--i) center / 12px no-repeat; }
+  .more { top: 7.5px; left: 46.3px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9999px; color: #161423; }
   :global(.dark) .more { color: #fcfbff; }
-  /* Hovered, the tile grows to its 75px cell from the bottom, and its pin and menu button fade in. */
-  .site:hover .tile, .site:focus-within .tile { width: 75px; height: 75px; box-shadow: 0 2px 8px rgb(58 57 68 / .2); }
+  /* Hovered, its pin and menu button fade in. */
+  .site:hover .tile, .site:focus-within .tile { box-shadow: 0 2px 8px var(--lift); }
   .site:hover :is(.pin, .more), .site:focus-within :is(.pin, .more) { opacity: 1; transition: opacity 100ms ease-out 50ms; }
   .site a:focus-visible .tile { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -104,9 +110,19 @@
   .add { display: none; width: 75px; }
   @container (width >= 1046.25px) { .add { display: block; } .sites { grid-template-columns: repeat(8, auto); } }
   .add button, .customize { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9999px; background: var(--accent); }
+  .add button:hover, .customize:hover { background: var(--accent-hover); }
   .add button { margin: 23px 17.5px 0; }
-  .add button::after, .customize::after { content: ''; position: absolute; inset: 0; background: var(--on-accent); mask: var(--mask); }
-  .customize { position: absolute; right: 22.5px; bottom: 22.5px; width: 32px; height: 32px; }
+  .add button::after, .customize::after { content: ''; background: var(--on-accent); mask: var(--mask); }
+  .add button::after { position: absolute; inset: 0; }
+  /* The pencil opens into a pill with its name. */
+  .customize {
+    position: absolute; right: 22.5px; bottom: 22.5px; display: flex; align-items: center; justify-content: flex-end;
+    width: auto; min-width: 32px; max-width: 32px; height: 32px; padding: 0 8px 0 0; overflow: hidden; transition: max-width .3s ease, padding .3s ease, gap .3s ease;
+  }
+  .customize::after { flex: none; width: 16px; height: 16px; }
+  .customize span { max-width: 0; overflow: hidden; white-space: nowrap; color: var(--on-accent); font-weight: 600; opacity: 0; transition: opacity .3s ease, max-width .3s ease; }
+  .customize:is(:hover, :focus-visible) { max-width: calc(30ch + 53.5px); padding: 0 16px; gap: 7.5px; }
+  .customize:is(:hover, :focus-visible) span { max-width: 30ch; opacity: 1; }
 
-  @media (prefers-reduced-motion: reduce) { .tile, .pin, .more { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pin, .more, .customize, .customize span { transition: none !important; } }
 </style>
