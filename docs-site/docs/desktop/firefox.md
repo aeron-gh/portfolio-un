@@ -50,8 +50,8 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 ## Behaviour worth knowing
 
-- **The window opens at Firefox's own first size.** Firefox asks for 1280 × 1040 and shrinks to fit the screen. On a
-  screen smaller than that in both directions it opens maximized instead.
+- **The window opens at Firefox's own first size.** Firefox takes 90% of the screen, at most 1280 × 1040. On a 1920 × 1080
+  screen that is 1280 × 972. When both sides come out smaller than the limits, it opens maximized instead.
 - **New Tab puts the keyboard in the address bar**, as `gURLBar.select()` does in `browser-init.js`. A page that
   loads takes the keyboard back.
 - **The window title is the page title.** It reads "Example Domain — Mozilla Firefox", or just "Mozilla Firefox" on New

@@ -34,9 +34,9 @@ test('it opens on New Tab at its first size, with the keyboard in the address ba
   await expect(ff(page)).toHaveAttribute('aria-label', 'Mozilla Firefox');
   await expect(address(page)).toBeFocused();
   await expect(ff(page).locator('.site .title')).toHaveText(['GitHub', 'LinkedIn', 'X', 'mraeron.tech', 'Docs', 'Résumé']);
-  // browser-init.js asks for 1280 × 1040, then fits the window to the 1080px screen under the top bar
+  // browser-init.js: 90% of the 1080px screen is less than its 1040 limit
   await expect.poll(async () => (await ff(page).boundingBox())?.width).toBe(1280);
-  expect((await ff(page).boundingBox())?.height).toBe(943);
+  expect((await ff(page).boundingBox())?.height).toBe(972);
 });
 
 test('a site that may be framed loads in the tab, and the window takes its title', async ({ page }) => {

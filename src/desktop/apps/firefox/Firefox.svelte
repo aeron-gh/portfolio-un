@@ -45,9 +45,8 @@
 
   onMount(() => {
     // browser-init.js: 90% of the screen, at most 1280 × 1040, maximised when both are less.
-    const a = wm.area;
-    const width = Math.min(a.w * 0.9, 1280);
-    const height = Math.min(a.h * 0.9, 1040);
+    const width = Math.min(innerWidth * 0.9, 1280); // on Wayland GTK calls the whole monitor free, top bar and dock too
+    const height = Math.min(innerHeight * 0.9, 1040);
     if (width < 1280 && height < 1040) toggleMaximize(winId);
     else fitToContent(winId, height, width);
   });
