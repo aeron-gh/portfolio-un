@@ -134,6 +134,24 @@ test('a second tab grows the window by the tab bar, and zoom keeps the grid and 
   expect([after.x, after.y, after.height]).toEqual([before.x, before.y, 46 + 24 * cell[1] + 11]);
 });
 
+test('zoom keys pressed faster than the screen redraws keep the grid too', async ({ page }) => {
+  await open(page);
+  const { width, height } = (await term(page).boundingBox())!;
+  const press = (key: string) =>
+    page.evaluate(async (key) => {
+      for (let i = 0; i < 3; i++) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, cancelable: true }));
+        for (let k = 0; k < 50; k++) await null; // the app finishes its work, but no frame is drawn
+      }
+    }, key);
+  await press('=');
+  const cell = await term(page).locator('.probe').evaluate((p: HTMLElement) => p.offsetWidth / 100);
+  await expect.poll(async () => (await term(page).boundingBox())?.width).toBe(80 * cell + 12);
+  await press('-');
+  await expect.poll(async () => (await term(page).boundingBox())?.width).toBe(width);
+  expect((await term(page).boundingBox())?.height).toBe(height);
+});
+
 test('a click on the desktop leaves the window unfocused: the desktop icons are a window of their own', async ({ page }) => {
   await open(page);
   await expect(term(page)).not.toHaveClass(/backdrop/);

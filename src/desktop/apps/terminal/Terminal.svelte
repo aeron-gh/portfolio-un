@@ -200,7 +200,7 @@
   const zoomLabel = $derived(!tab?.zoom ? '100%' : `${Math.round(scale(tab.zoom) * 100)}%`);
   async function zoom(by: number | null, refit = false) {
     if (!tab) return;
-    const [c, r] = [cols, lines];
+    const [c, r] = grid();
     tab.zoom = by === null ? 0 : Math.max(-14, Math.min(14, tab.zoom + by));
     await tick();
     measure();
@@ -222,6 +222,13 @@
   const measure = () => probe && (cell = { w: probe.offsetWidth / 100, h: probe.offsetHeight / 10 });
   /** The window around a grid, from its top-left when `keep`: Mutter places a window only once. */
   const fit = (c: number, r: number, keep = false) => top && fitToContent(winId, top.offsetHeight + r * cell.h + 11, c * cell.w + 12, keep);
+
+  /** The grid now. The window's own size is right at once, but tw and th wait for the next frame. */
+  function grid(): [number, number] {
+    if (!top || !cell.w || w.win.state !== 'normal') return [cols, lines];
+    const { w: ww, h } = w.win.rect;
+    return [Math.max(1, Math.floor((ww - 12) / cell.w)), Math.max(1, Math.floor((h - top.offsetHeight - 11) / cell.h))];
+  }
 
   addTab();
   $effect(() => root?.focus({ preventScroll: true })); // the window frame takes focus first (Window.svelte)
