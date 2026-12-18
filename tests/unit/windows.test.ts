@@ -12,13 +12,31 @@ const win = (wm: Wm, id: string) => wm.wins.find((w) => w.id === id)!;
 const setRectOf = (wm: Wm, id: string, r: { x: number; y: number; w: number; h: number }) => setRect(wm, id, r);
 
 describe('opening and focus', () => {
-  test('new windows open centred in the work area, then cascade by 30px', () => {
+  test('new windows open centred in the work area, then cascade by 50px', () => {
     const wm = fresh();
     const a = openWin(wm, 'test-window', SIZE, 'A');
     expect(win(wm, a).rect).toEqual({ x: 66 + 307, y: 32 + 184, w: 600, h: 400 });
     const b = openWin(wm, 'test-window', SIZE, 'B');
     expect(win(wm, b).rect).toEqual({ x: 66 + 307 + CASCADE, y: 32 + 184 + CASCADE, w: 600, h: 400 });
     expect(wm.focused).toBe(b);
+  });
+
+  test('with no room down the diagonal, the next window opens 50px right of the centre, then back on it', () => {
+    const wm = createWm({ x: 66, y: 32, w: 1854, h: 1048 });
+    const big = { w: 1280, h: 972, minW: 300, minH: 200 };
+    const at = () => win(wm, openWin(wm, 'firefox', big, '')).rect;
+    expect([at(), at(), at()].map((r) => [r.x, r.y])).toEqual([[353, 70], [403, 70], [453, 70]]); // the first two measured on Ubuntu
+    for (let i = 0; i < 2; i++) at();
+    expect([at(), at()].map((r) => r.x)).toEqual([603, 353]); // a sixth step would leave the screen
+  });
+
+  test('a moved window within 15px of the centre still counts as there; one further away does not', () => {
+    const wm = fresh();
+    const a = openWin(wm, 'test-window', SIZE, 'A');
+    moveWin(wm, a, 66 + 307 + 14, 32 + 184 - 14);
+    expect(win(wm, openWin(wm, 'test-window', SIZE, 'B')).rect).toMatchObject({ x: 66 + 307 + 64, y: 32 + 184 + 36 });
+    moveWin(wm, a, 66 + 307 + 15, 32 + 184);
+    expect(win(wm, openWin(wm, 'test-window', SIZE, 'C')).rect).toMatchObject({ x: 66 + 307, y: 32 + 184 });
   });
 
   test('a window larger than the work area is shrunk to fit', () => {
@@ -168,6 +186,14 @@ describe('fitting a window to its content', () => {
     expect(win(wm, id).rect).toEqual({ x: 66 + 367, y: 32 + 134, w: 480, h: 500 });
     fitWin(wm, id, 162, 300);
     expect(win(wm, id).rect).toEqual({ x: 66 + 457, y: 32 + 303, w: 300, h: 162 });
+  });
+
+  test('it cascades at its new size too, and half of an odd height rounds down by itself', () => {
+    const wm = createWm({ x: 66, y: 32, w: 1854, h: 1048 });
+    const [a, b] = [openWin(wm, 'terminal', SIZE, ''), openWin(wm, 'terminal', SIZE, '')];
+    for (const id of [a, b]) fitWin(wm, id, 489, 652);
+    expect(win(wm, a).rect).toEqual({ x: 667, y: 312, w: 652, h: 489 }); // measured on Ubuntu
+    expect(win(wm, b).rect).toMatchObject({ x: 717, y: 362 });
   });
 
   test('an app resizing itself later keeps its top-left corner: Mutter places a window once', () => {

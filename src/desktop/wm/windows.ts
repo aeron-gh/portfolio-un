@@ -37,7 +37,9 @@ export type Win = {
 export type Wm = { wins: Win[]; focused: string | null; z: number; seq: number; workspace: number; area: Rect };
 
 /** New windows cascade by this much while their centred spot is taken. */
-export const CASCADE = 30;
+export const CASCADE = 50;
+/** A window this close to a spot counts as there (CASCADE_FUZZ). */
+const FUZZ = 15;
 /** Pixels of header bar that always stay inside the work area. */
 export const HEADER_KEEP = 40;
 
@@ -60,6 +62,28 @@ function refocus(wm: Wm): void {
   wm.focused = topmost(wm)?.id ?? null;
 }
 
+/** Mutter's find_next_cascade: the centre, then down the diagonal, or 50px right of the centre when that leaves the screen. */
+function freeSpot(wm: Wm, w: number, h: number, self?: string): { x: number; y: number } {
+  const a = wm.area;
+  const cx = a.x + Math.trunc(a.w / 2) - Math.trunc(w / 2); // each half is rounded by itself, as in C
+  const cy = a.y + Math.trunc(a.h / 2) - Math.trunc(h / 2);
+  const far = (r: Rect) => (r.x - cx) ** 2 + (r.y - cy) ** 2;
+  const others = wm.wins
+    .filter((o) => o.id !== self && o.workspace === wm.workspace && !o.minimized)
+    .map((o) => o.rect)
+    .sort((p, q) => far(p) - far(q));
+  for (let start = cx; start === cx || start + w < a.x + a.w; start += CASCADE) {
+    let [x, y] = [start, cy];
+    const offScreen = others.some((o) => {
+      if (Math.abs(o.x - x) >= FUZZ || Math.abs(o.y - y) >= FUZZ) return false;
+      [x, y] = [o.x + CASCADE, o.y + CASCADE];
+      return x + w > a.x + a.w || y + h > a.y + a.h;
+    });
+    if (!offScreen) return { x, y };
+  }
+  return { x: cx, y: cy };
+}
+
 export function openWin(
   wm: Wm, app: AppId, size: { w: number; h: number; minW: number; minH: number }, title: string, args?: unknown,
   opts: { alert?: boolean; parent?: string } = {},
@@ -67,20 +91,11 @@ export function openWin(
   const a = wm.area;
   const w = Math.min(size.w, a.w);
   const h = Math.min(size.h, a.h);
-  // place.c:1022: C integer division, so an odd spare pixel stays right of and below the window
-  let x = a.x + Math.trunc((a.w - w) / 2);
-  let y = a.y + Math.trunc((a.h - h) / 2);
-  const taken = (px: number, py: number) =>
-    wm.wins.some((o) => o.workspace === wm.workspace && !o.minimized && o.state === 'normal' && o.rect.x === px && o.rect.y === py);
-  while (taken(x, y) && x + CASCADE + w <= a.x + a.w && y + CASCADE + h <= a.y + a.h) {
-    x += CASCADE;
-    y += CASCADE;
-  }
   const id = `w${++wm.seq}`;
   const parent = opts.parent ? find(wm, opts.parent) : undefined;
   wm.wins.push({
     // shell-window-tracker: a dialog belongs to its window's app
-    id, app: parent?.app ?? app, title, rect: { x, y, w, h }, state: 'normal', minimized: false, restore: null,
+    id, app: parent?.app ?? app, title, rect: { ...freeSpot(wm, w, h), w, h }, state: 'normal', minimized: false, restore: null,
     workspace: wm.workspace, z: ++wm.z, minW: size.minW, minH: size.minH, args,
     ...(opts.alert && { alert: true }), ...(parent && { parent: parent.id }),
   });
@@ -205,18 +220,15 @@ export function unmaximizeWin(wm: Wm, id: string): void {
   moveWin(wm, id, win.rect.x, win.rect.y);
 }
 
-/** A window just opened takes the size its content wants (the height, and the width if given), and is centred again
+/** A window just opened takes the size its content wants (the height, and the width if given), and is placed again
  *  as openWin would place it. */
 export function fitWin(wm: Wm, id: string, h: number, w?: number, keep = false): void {
   const win = find(wm, id);
   if (!win) return;
   const a = wm.area;
   win.rect.h = Math.min(Math.max(Math.round(h), win.minH), a.h);
-  if (!keep) win.rect.y = a.y + Math.trunc((a.h - win.rect.h) / 2); // keep: a later resize grows from the top-left
-  if (w !== undefined) {
-    win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
-    if (!keep) win.rect.x = a.x + Math.trunc((a.w - win.rect.w) / 2);
-  }
+  if (w !== undefined) win.rect.w = Math.min(Math.max(Math.round(w), win.minW), a.w);
+  if (!keep) Object.assign(win.rect, freeSpot(wm, win.rect.w, win.rect.h, id)); // keep: a later resize grows from the top-left
   settle(wm, rootOf(wm, win)); // a dialog is centred on its window, not on the screen
 }
 

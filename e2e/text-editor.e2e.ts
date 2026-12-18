@@ -489,7 +489,7 @@ test('right-clicking a tab: move it, move it to a new window, close the others',
   await expect(page.getByRole('dialog', { name: 'README.md (~/Desktop) - Text Editor' })).toBeVisible();
 
   const first = editor(page).filter({ has: page.getByRole('tab') });
-  // The new window opened on top, 30px down and right (cascade): bring the first one forward by its header's visible strip.
+  // The new window opened on top, 50px down and right (cascade): bring the first one forward by its header's visible strip.
   await first.locator('.headerbar').click({ position: { x: 300, y: 10 } });
   await first.getByRole('tab').first().click({ button: 'right' });
   await page.getByRole('menu', { name: 'Tab' }).getByRole('menuitem', { name: 'Close Other Tabs' }).click();
