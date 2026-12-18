@@ -222,19 +222,13 @@
   const measure = () => probe && (cell = { w: probe.offsetWidth / 100, h: probe.offsetHeight / 10 });
   /** The window around a grid, from its top-left when `keep`: Mutter places a window only once. */
   const fit = (c: number, r: number, keep = false) => top && fitToContent(winId, top.offsetHeight + r * cell.h + 11, c * cell.w + 12, keep);
-  function place() {
-    if (!top) return;
-    // Real Terminal lands 1px below centred (312, not 311), as if placed 1px shorter: cause not found.
-    fitToContent(winId, top.offsetHeight + 24 * cell.h + 10, 80 * cell.w + 12);
-    fit(80, 24, true);
-  }
 
   addTab();
   $effect(() => root?.focus({ preventScroll: true })); // the window frame takes focus first (Window.svelte)
   $effect(() => {
     if (!probe) return;
     const family = getComputedStyle(probe).fontFamily.split(',')[0]; // only the font: its failed local() fallback rejects at once
-    void document.fonts.load(`16px ${family}`).catch(() => {}).then(() => (measure(), place()));
+    void document.fonts.load(`16px ${family}`).catch(() => {}).then(() => (measure(), fit(80, 24)));
   });
 
   // With the tab bar the window grows and keeps its grid, then shrinks back (ptyxis-window.c:160-162).

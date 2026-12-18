@@ -12,7 +12,7 @@ The model is `wm/windows.ts` (pure, unit-tested); the live state and animations 
 
 | Action | Behaviour |
 | --- | --- |
-| Open | Centred in the work area; later windows cascade by 30px. Animation: 150 ms, growing from the bottom centre. |
+| Open | Centred in the work area. The next window opens 50px right and 50px down, as Mutter's `place.c` does; when that leaves the screen, it opens 50px right of the centre. Animation: 150 ms, growing from the bottom centre. |
 | Move | Drag the header bar. At least 40px of the header always stays inside the work area. |
 | Resize | Drag any edge or corner, never below the app's minimum size. |
 | Maximise | Header button, double-click the header, **Super+Up**. A morph animation (250 ms). |
