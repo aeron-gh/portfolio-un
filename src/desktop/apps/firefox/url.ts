@@ -4,6 +4,9 @@
 export const searchUrl = (terms: string) =>
   `https://www.google.com/search?client=ubuntu-sn&channel=fs&q=${encodeURIComponent(terms).replace(/%20/g, '+')}`;
 
+/** Whether an address is a search from the address bar. */
+export const isSearch = (url: string) => url.startsWith('https://www.google.com/search?client=ubuntu-sn');
+
 const TYPOS: Record<string, string> = {
   ocm: 'com', con: 'com', cmo: 'com', xom: 'com', vom: 'com', cpm: 'com', "com'": 'com',
   ent: 'net', ner: 'net', nte: 'net', met: 'net', rog: 'org', ogr: 'org', prg: 'org', orh: 'org',

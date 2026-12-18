@@ -10,9 +10,6 @@ export const LINKS: Link[] = [
   { title: 'Résumé', url: 'https://mraeron.tech/resume.pdf' },
 ];
 
-/** The address bar's short form of a shortcut: its host without www. */
-export const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
-
 // newNewtabExperience.colors (firefox.js)
 const COLORS = ['#004CA4', '#009E97', '#7550C2', '#B63B39', '#C96A00', '#CA9600', '#CC527F'];
 /** The background of a shortcut's letter, for a site with no icon yet. */

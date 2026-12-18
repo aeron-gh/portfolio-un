@@ -7,25 +7,34 @@
   import goIcon from './icons/forward.svg?url';
   import starIcon from './icons/bookmark-hollow.svg?url';
   import defaultFavicon from './icons/defaultFavicon.svg?url';
-  import google from './icons/google.png?url';
+  import google from './icons/google-favicon.png?url';
+  import pinMask from './icons/badge-pin-mask.svg?url';
+  import pinMark from './icons/badge-pin.svg?url';
   import glass from './icons/search-glass.svg?url';
   import secure from './icons/trust-icon-active.svg?url';
   import warning from './icons/trust-icon-warning.svg?url';
-  import { hostOf, LINKS } from './links';
-  import type { Tab } from './session.svelte';
-  import { display, fixup } from './url';
+  import { LINKS } from './links';
+  import type { MenuItem } from './Menu.svelte';
+  import { fieldMenu } from './menus';
+  import type { Handoff, Tab } from './session.svelte';
+  import { display, fixup, isSearch } from './url';
 
-  let { tab, onnavigate }: { tab: Tab; onnavigate: (url: string, newTab: boolean) => void } = $props();
+  let { tab, handoff = $bindable(''), onnavigate, onmenu }: {
+    tab: Tab; handoff: Handoff; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
+  } = $props();
 
   let input = $state<HTMLInputElement>();
   let focused = $state(false);
   let open = $state(false);
   let typed = $state<string | null>(null); // null: the field shows the page's own address
   let selected = $state(-1);
+  let fresh = false; // this press is the one that brought the keyboard here
+  let full = $state(false); // the address with its https://, once the caret is put in it
 
   const blank = $derived(tab.kind === 'newtab' || tab.kind === 'blank');
   const web = $derived(/^https?:/.test(tab.url));
-  const value = $derived(typed ?? (blank ? '' : focused ? tab.url : display(tab.url)));
+  const value = $derived(typed ?? (blank ? '' : full ? tab.url : display(tab.url)));
+  const lit = $derived(focused && handoff !== 'caret');
   const local = $derived(web && /^http:\/\/(localhost|127\.|\[::1\])/.test(tab.url));
   const trust = $derived(
     !web || blank ? null
@@ -37,23 +46,61 @@
     void tab.id; // another tab: its own address, nothing half typed
     typed = null;
     open = false;
+    full = false;
   });
 
-  type Row = { icon: string; mask?: boolean; title: string; action?: string; url?: string; to: string };
+  type Row = { icon: string; title: string; action?: string; url?: string; to: string };
   const rows = $derived.by((): Row[] => {
     // the shortcuts until something is typed, then one row: Google suggestions are not fetched
-    if (typed === null || !typed.trim()) return LINKS.map((l) => ({ icon: `https://${new URL(l.url).host}/favicon.ico`, title: l.title, url: hostOf(l.url), to: l.url }));
+    if (typed === null || !typed.trim()) return LINKS.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url })); // never visited, so the globe
     const to = fixup(typed)!;
-    return to.startsWith('https://www.google.com/search?client=ubuntu-sn')
-      ? [{ icon: glass, mask: true, title: typed.trim(), action: 'Search with Google', to }]
-      : [{ icon: defaultFavicon, mask: true, title: /^[a-z]+:/i.test(typed.trim()) ? to : display(to), action: 'Visit', to }];
+    return isSearch(to)
+      ? [{ icon: glass, title: typed.trim(), action: 'Search with Google', to }]
+      : [{ icon: defaultFavicon, title: /^[a-z]+:/i.test(typed.trim()) ? to : display(to), action: 'Visit', to }];
   });
 
-  /** Ctrl+L, Alt+D, F6: the field, all selected. */
-  export async function focusField(): Promise<void> {
+  /** Ctrl+L, Alt+D, F6: the field, all selected. list: with the shortcuts under it. */
+  export async function focusField(list = false): Promise<void> {
     input?.focus();
     await tick();
+    handoff = '';
+    full = true;
+    open = list;
+    selected = -1;
+    await tick();
     input?.select();
+  }
+  /** New Tab's search box: the keys come here, and the box looks focused until something is typed. */
+  export function takeKeys(): void {
+    input?.focus();
+    handoff = 'caret';
+  }
+  export const hasKeys = () => focused;
+
+  // #maybeUntrimUrl: https:// comes back with a caret in the address, not while it is all selected.
+  async function untrim(home = false): Promise<void> {
+    const { value: short, selectionStart: a, selectionEnd: b } = input!;
+    if (full || typed !== null || blank || (a === 0 && b === short.length)) return;
+    const cut = tab.url.indexOf(short);
+    const to = (i: number) => (home ? 0 : i === short.length ? tab.url.length : i + cut);
+    full = true;
+    await tick();
+    input!.setSelectionRange(to(a!), to(b!));
+  }
+  function onclick(e: MouseEvent): void {
+    if (fresh && input!.selectionStart === input!.selectionEnd) return input!.select();
+    const at = e.detail === 2 ? document.caretPositionFromPoint?.(e.clientX, e.clientY)?.offset : undefined;
+    // Chromium drops a clicked selection only after this event
+    setTimeout(() => {
+      if (at !== undefined) selectWord(at);
+      void untrim();
+    });
+  }
+  // layout.word_select.stop_at_punctuation: "example", where Chromium takes "example.com"
+  function selectWord(at: number): void {
+    const a = at - /[\p{L}\p{N}_]*$/u.exec(value.slice(0, at))![0].length;
+    const b = at + /^[\p{L}\p{N}_]*/u.exec(value.slice(at))![0].length;
+    if (a < b) input!.setSelectionRange(a, b);
   }
 
   function commit(to: string | null, newTab = false): void {
@@ -64,6 +111,7 @@
   }
 
   function onkeydown(e: KeyboardEvent): void {
+    if (handoff === 'caret' && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) handoff = 'typing';
     const last = rows.length - 1;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -79,8 +127,17 @@
       else if (typed !== null) {
         typed = null;
         void tick().then(() => input?.select());
-      } else input?.blur();
+      } else input?.closest<HTMLElement>('.ff')?.focus({ preventScroll: true }); // the page has the keyboard then, so shortcuts still work
     }
+  }
+
+  function oncontextmenu(e: MouseEvent): void {
+    e.preventDefault();
+    e.stopPropagation();
+    open = false;
+    if (fresh) input!.select(); // UrlbarInput: a first press selects it all, the right button too
+    fresh = false;
+    onmenu(e, fieldMenu(input!, typed === null && web, (text) => commit(fixup(text))));
   }
 
   // UrlbarValueFormatter: the scheme, a subdomain and the path are drawn in a lighter tone.
@@ -95,16 +152,14 @@
   });
 </script>
 
-<div class="urlbar" class:focused>
-  {#if open && focused && rows.length}
+<div class="urlbar" class:focused={lit}>
+  {#if open && lit && rows.length}
     <div class="popup">
       <div class="view" role="listbox" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
         {#each rows as row, i (row.to + i)}
           <button class="result" class:selected={i === selected} role="option" aria-selected={i === selected} onclick={() => commit(row.to)}>
             <span class="inner">
-              {#if row.mask}<span class="favicon i" style:--i="url({row.icon})"></span>
-              {:else if row.icon}<img class="favicon" src={row.icon} alt="" onerror={(e) => ((e.currentTarget as HTMLImageElement).src = defaultFavicon)} />
-              {:else}<span class="favicon"></span>{/if}
+              <span class="favicon" class:pinned={row.url} style:--i="url({row.icon})" style:--pin="url({pinMark})" style:--cut="url({pinMask})"></span>
               <span class="title">{row.title}</span>
               {#if row.action}<span class="sep hide">•</span><span class="action hide">{row.action}</span>
               {:else}<span class="sep">•</span><span class="url">{row.url}</span>{/if}
@@ -126,8 +181,8 @@
         {:else}<span class="i" style:--i="url({trust})"></span>{/if}
       </button>
     {:else}
-      <button class="box switcher" title="Default search engine" tabindex="-1">
-        {#if typed}<img src={google} alt="" />{:else}<span class="i" style:--i="url({glass})"></span>{/if}
+      <button class="box switcher" data-menu="fixed" title="Default search engine" tabindex="-1">
+        <img src={google} alt="" />
         <span class="i drop" style:--i="url({arrowDown})"></span>
       </button>
     {/if}
@@ -135,22 +190,29 @@
       <input
         bind:this={input}
         {value}
-        placeholder="Search or enter address"
-        aria-label="Search or enter address"
+        placeholder="Search with Google or enter address"
+        aria-label="Search with Google or enter address"
         spellcheck="false"
         autocomplete="off"
         class:formatted={!focused && typed === null && web}
         oninput={(e) => ((typed = e.currentTarget.value), (open = true), (selected = 0))}
-        onmousedown={() => !focused && ((open = true), (selected = -1))}
-        onfocus={() => ((focused = true), void tick().then(() => input?.select()))}
-        onblur={() => ((focused = false), (open = false))}
+        onmousedown={(e) => {
+          fresh = !focused;
+          if (handoff) handoff = 'typing';
+          if (e.button === 0 && !open) ((open = true), (selected = -1));
+        }}
+        {onclick}
+        onfocus={() => (focused = true)}
+        onblur={() => ((focused = false), (open = false), (full = false), (handoff = ''))}
+        onkeyup={(e) => void untrim(e.key === 'Home')}
         {onkeydown}
+        {oncontextmenu}
       />
       {#if !focused && typed === null && web}
         <div class="shown" aria-hidden="true"><span class="dim">{parts[0]}</span>{parts[1]}<span class="dim">{parts[2]}</span></div>
       {/if}
     </div>
-    {#if focused && typed}
+    {#if lit && typed}
       <button class="box" title="Go to the address in the Location Bar" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => commit(rows[0]?.to ?? null)}>
         <span class="i" style:--i="url({goIcon})"></span>
       </button>
@@ -191,7 +253,7 @@
   .box.label { background: color-mix(in srgb, currentColor 16%, transparent); }
   .box.label:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
   .trust-label { margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
-  .switcher { width: 52px; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .switcher { gap: 7.3333px; width: 52px; padding: 0 8.3333px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .switcher img { width: 16px; height: 16px; }
   .zoom { height: auto; margin-inline: 6px; font-size: .8em; padding: 3px 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
@@ -209,14 +271,19 @@
   /* .urlbarView: rows are 36px pills with 3.67px between, the first 11px under the field. */
   .view { padding: 7.3333px 0 4.3333px; }
   .result { display: block; width: 100%; padding: 3.6667px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
-  .inner { display: flex; align-items: center; min-height: 21.5667px; padding: 7.3333px 4px; border-radius: 24px; }
+  .inner { display: flex; align-items: center; min-height: 21.6px; padding: 7.3333px 4px; border-radius: 24px; }
   .result:hover .inner { background: color-mix(in srgb, currentColor 17%, transparent); }
   .result.selected .inner { background: var(--accent); color: #fff; }
-  .favicon { width: 16px; height: 16px; margin: 0 14px 0 6px; flex: none; }
-  .title { line-height: 21.5667px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sep { margin: 0 .6em; font-size: 13.0833px; opacity: .6; }
+  .favicon { position: relative; width: 16px; height: 16px; margin: 0 14px 0 6px; flex: none; }
+  .favicon::before { content: ''; position: absolute; inset: 0; background: currentColor; mask: var(--i) center / 16px no-repeat; }
+  /* view-nova.css [pinned]: a 24px pin mark centred on the icon, with its outline cut out of the icon. */
+  .pinned::before { mask: var(--i) center / 16px no-repeat, var(--cut) center / 24px no-repeat; mask-composite: intersect; }
+  .pinned::after { content: ''; position: absolute; inset: -4px; background: var(--link); mask: var(--pin) center / 24px no-repeat; }
+  .selected .pinned::after { background: currentColor; }
+  .title { position: relative; top: .8px; line-height: 21.5667px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sep { margin: 0 .6em; opacity: .6; }
   .result:not(.selected, :hover) .hide { visibility: hidden; } /* a search row's action shows on the selected row only */
-  .action, .url { font-size: 13.0833px; white-space: nowrap; }
+  .action, .url { position: relative; top: .5px; font-size: 13.0833px; white-space: nowrap; }
   .url { color: var(--link); }
   .selected .url { color: inherit; }
 </style>

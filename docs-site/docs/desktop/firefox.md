@@ -12,9 +12,11 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 
 | File | Job |
 | --- | --- |
-| `Firefox.svelte` | The window: tab strip, toolbar, keys, the tab menu, the page area |
+| `Firefox.svelte` | The window: tab strip, toolbar, keys, the page area, the link address box |
 | `session.svelte.ts` | Tabs and their history: what each address shows, back and forward |
 | `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, the results list |
+| `Menu.svelte` | Draws a right-click menu and its submenus, and places them |
+| `menus.ts` | What is in each right-click menu |
 | `AppMenu.svelte` | The ☰ menu and its Help and Report view |
 | `NewTab.svelte` | The New Tab page and its shortcuts |
 | `NetError.svelte` | The error pages: site not found, unable to connect, timed out, can't open in a frame |
@@ -42,11 +44,13 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 | Works | Does nothing yet |
 | --- | --- |
-| Tabs: open, close, reopen, switch, the tab menu, Close Duplicate Tabs | History, Bookmarks, Tab groups, Downloads, Passwords, Extensions and Themes |
+| Tabs: open, close, reopen, switch, move, Close Duplicate Tabs | History, Bookmarks, Tab groups, Downloads, Passwords, Extensions and Themes |
 | Back, forward, reload, stop | Print…, Save Page As…, Find in Page…, Settings, More Tools |
 | The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
-| New Window, Quit, About, Get Help, Share Ideas and Feedback | The New Tab "…" menus, Add Shortcut and the pencil |
+| New Window, Quit, About, Get Help, Share Ideas and Feedback | The New Tab "…" menus, Add Shortcut and Customize |
+| Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | Pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
+| The bookmarks toolbar setting, and Ctrl+Shift+B | The sidebar, Extensions, Account and search engine buttons, the tab preview card |
 
 ## Behaviour worth knowing
 
@@ -54,6 +58,15 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   screen that is 1280 × 972. When both sides come out smaller than the limits, it opens maximized instead.
 - **New Tab puts the keyboard in the address bar**, as `gURLBar.select()` does in `browser-init.js`. A page that
   loads takes the keyboard back.
+- **The address bar hides `https://` until you edit.** The first click selects the short address. A second click, or a
+  cursor key, brings the full one back. Ctrl+L shows the full one at once.
+- **A double click in the address takes one word, up to the dot.** Chromium would take `example.com` as one word.
+- **New Tab's search box is a stand-in.** A click lights it up, but the address bar holds the keyboard. The first letter
+  opens the address bar's list and fades the box. Firefox calls this the search handoff.
+- **Each tab remembers if the address bar had the keyboard.**
+- **A press outside an open menu only closes the menu.** It does not reach the button under the pointer.
+- **A right click inside a framed page shows the visitor's own browser menu.** A page cannot see clicks inside another
+  site's frame.
 - **The window title is the page title.** It reads "Example Domain — Mozilla Firefox", or just "Mozilla Firefox" on New
   Tab.
 - **The shortcuts are pinned.** GitHub, LinkedIn, X, this site, the docs and the résumé. Each letter tile takes the

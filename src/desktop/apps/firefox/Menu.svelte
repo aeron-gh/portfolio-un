@@ -1,64 +1,201 @@
 <svelte:options css="injected" />
 
 <script lang="ts" module>
-  /** A menu row: its label, the access key letter Firefox underlines, and what it does. */
-  export type MenuItem = { label: string; key?: string; disabled?: boolean; sub?: boolean; run?: () => void } | 'sep';
+  type Act = { label: string; disabled?: boolean; run?: () => void };
+  /** A menu row: key is the letter Firefox underlines, icon a mask in color, img a site's own icon. */
+  export type Row = Act & {
+    key?: string; keys?: string; sub?: MenuItem[]; icon?: string; color?: string; img?: string;
+    check?: boolean; radio?: boolean; badge?: string; bold?: boolean;
+  };
+  /** A row, a line, or a row of icon buttons (#context-navigation). */
+  export type MenuItem = Row | 'sep' | (Act & { icon: string })[];
 
   /** A label split around its access key, the letter drawn underlined. */
   export function parts(label: string, key?: string): [string, string, string] {
     if (!key) return [label, '', ''];
     const i = label.indexOf(key) >= 0 ? label.indexOf(key) : label.toLowerCase().indexOf(key.toLowerCase());
-    // A key the label lacks is added after it in brackets, as XUL labels do: "Ask an AI Chatbot (Z)".
-    return i < 0 ? [`${label} (`, key.toUpperCase(), ')'] : [label.slice(0, i), label[i], label.slice(i + 1)];
+    // A key the label lacks is added after it in brackets, with no line: "Ask an AI Chatbot (Z)".
+    return i < 0 ? [`${label} (${key.toUpperCase()})`, '', ''] : [label.slice(0, i), label[i], label.slice(i + 1)];
   }
 </script>
 
 <script lang="ts">
   // A XUL menupopup as Firefox draws it on Linux (menu.css, popup.css): system menu colours, 6px corners.
+  import { onMount } from 'svelte';
+  import { openLayer } from '../../system/layers.svelte';
+  import Self from './Menu.svelte';
   import arrow from './icons/arrow-right.svg?url';
 
-  let { x, y, items, onclose }: { x: number; y: number; items: MenuItem[]; onclose: () => void } = $props();
+  type Props = {
+    /** The pointer, in page coordinates. */
+    x?: number; y?: number; items: MenuItem[]; onclose: () => void;
+    /** A submenu: the row it belongs to, and how it goes back there. */
+    row?: DOMRect; keyed?: boolean; onback?: () => void; onenter?: () => void;
+  };
+  let { x = 0, y = 0, items, onclose, row, keyed = false, onback, onenter }: Props = $props();
+
+  const DELAY = 225; // measured: a submenu opens, and closes, this long after the pointer moves on
+  let sheet = $state<HTMLElement>();
   let el = $state<HTMLElement>();
   let at = $state({ x: 0, y: 0 });
-  $effect(() => {
-    // It opens at the pointer and flips to stay inside the window.
-    const box = el!.offsetParent!.getBoundingClientRect();
-    const r = el!.getBoundingClientRect();
-    at = { x: x + r.width > box.width ? Math.max(0, x - r.width) : x, y: y + r.height > box.height ? Math.max(0, y - r.height) : y };
+  let active = $state(-1);
+  let open = $state(-1); // the row whose submenu shows
+  let openRow = $state<DOMRect>();
+  let byKey = $state(false);
+  let gone = $state(false); // pressed outside: nothing shows, and the sheet keeps that click from what is under it
+  let timer = 0;
+
+  const isRow = (i: number) => items[i] !== 'sep' && !Array.isArray(items[i]);
+  const usable = (i: number) => isRow(i) && !(items[i] as Row).disabled;
+  const gutter = $derived(items.some((it) => it !== 'sep' && !Array.isArray(it) && (it.check !== undefined || it.radio !== undefined)));
+
+  onMount(() => {
+    const layer = row ? null : openLayer();
+    if (keyed) active = items.findIndex((_, i) => usable(i));
+    return () => (layer?.close(), clearTimeout(timer));
   });
+
+  $effect(() => {
+    if (!row) sheet!.showPopover(); // the top layer: a real menu is not cut off at its window's edge
+    const { width: w, height: h } = el!.getBoundingClientRect();
+    // 3px off the pointer, or 6px off on the other side with no room.
+    at = row
+      ? { x: row.right + w > innerWidth ? row.left - w : row.right, y: Math.min(row.top - 5, innerHeight - h) }
+      : { x: x + 3 + w > innerWidth ? x - 6 - w : x + 3, y: y + 3 + h > innerHeight ? Math.max(0, y - 6 - h) : y + 3 };
+  });
+
+  function show(i: number, keys = false): void {
+    clearTimeout(timer);
+    const it = items[i];
+    open = it && it !== 'sep' && !Array.isArray(it) && it.sub && !it.disabled ? i : -1;
+    byKey = keys;
+    if (open >= 0) openRow = el!.children[i].getBoundingClientRect();
+  }
+  function enter(i: number): void {
+    active = i;
+    clearTimeout(timer);
+    if (open !== i) timer = window.setTimeout(() => show(i), DELAY);
+  }
+  function pick(i: number, keys = false): void {
+    const it = items[i] as Row;
+    if (it.sub) return show(i, keys);
+    onclose();
+    it.run?.();
+  }
+
+  function onkeydown(e: KeyboardEvent): void {
+    if (open >= 0 || gone) return; // the submenu has the keys
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      const n = items.length;
+      let i = active < 0 && step < 0 ? n : active;
+      for (let k = 0; k < n; k++) if (usable((i = (i + step + n) % n))) break;
+      active = i;
+    } else if (e.key === 'ArrowRight') {
+      if (active >= 0 && (items[active] as Row).sub) show(active, true);
+    } else if (e.key === 'ArrowLeft') onback?.();
+    else if (e.key === 'Escape') (onback ?? onclose)();
+    else if (e.key === 'Enter' || e.key === ' ') {
+      if (active >= 0) pick(active, true);
+    } else {
+      const i = items.findIndex((it, k) => usable(k) && (it as Row).key?.toLowerCase() === e.key.toLowerCase());
+      if (i >= 0) pick((active = i), true);
+    }
+  }
 </script>
 
-<svelte:window onpointerdown={(e) => !el?.contains(e.target as Node) && onclose()} onkeydown={(e) => e.key === 'Escape' && onclose()} onblur={onclose} />
+<svelte:window onkeydowncapture={onkeydown} />
 
-<div class="menupopup" role="menu" tabindex="-1" bind:this={el} style:left="{at.x}px" style:top="{at.y}px" oncontextmenu={(e) => e.preventDefault()}>
-  {#each items as item, i (i)}
-    {#if item === 'sep'}
-      <div class="sep" role="separator"></div>
-    {:else}
-      {@const [a, k, b] = parts(item.label, item.key)}
-      <button role="menuitem" class:sub={item.sub} disabled={item.disabled} onclick={() => (onclose(), item.run?.())}>
-        <span class="label">{a}<u>{k}</u>{b}</span>
-        {#if item.sub}<span class="arrow" style:--i="url({arrow})"></span>{/if}
-      </button>
-    {/if}
-  {/each}
-</div>
+{#snippet menu()}
+  <div
+    class="menupopup" class:gone role="menu" tabindex="-1" bind:this={el} style:left="{at.x}px" style:top="{at.y}px"
+    onpointerenter={onenter} onpointerleave={() => open < 0 && ((active = -1), clearTimeout(timer))}
+  >
+    {#each items as item, i (i)}
+      {#if item === 'sep'}
+        <div class="sep" role="separator"></div>
+      {:else if Array.isArray(item)}
+        <div class="icons">
+          {#each item as b (b.label)}
+            <button role="menuitem" aria-label={b.label} title={b.label} disabled={b.disabled} onpointerenter={() => enter(-1)} onclick={() => (onclose(), b.run?.())}>
+              <span class="icon" style:--i="url({b.icon})"></span>
+            </button>
+          {/each}
+        </div>
+      {:else}
+        {@const [a, k, b] = parts(item.label, item.key)}
+        <button
+          role={item.radio !== undefined ? 'menuitemradio' : item.check !== undefined ? 'menuitemcheckbox' : 'menuitem'}
+          aria-checked={item.radio ?? item.check} aria-haspopup={item.sub ? 'menu' : undefined}
+          class:active={i === active || i === open} class:bold={item.bold} disabled={item.disabled}
+          onpointerenter={() => enter(i)} onclick={() => pick(i)}
+        >
+          {#if item.check !== undefined}<span class="mark check" class:on={item.check}></span>
+          {:else if item.radio !== undefined}<span class="mark radio" class:on={item.radio}></span>
+          {:else if item.img}<img class="mark" src={item.img} alt="" />
+          {:else if item.icon}<span class="mark icon" style:--i="url({item.icon})" style:color={item.color}></span>
+          {:else if gutter}<span class="mark"></span>{/if}
+          {#if item.label}<span class="label">{a}<u>{k}</u>{b}</span>{/if}
+          {#if item.keys}<span class="keys">{item.keys}</span>{/if}
+          {#if item.badge}<span class="badge">{item.badge}</span>{/if}
+          {#if item.sub}<span class="arrow" style:--i="url({arrow})"></span>{/if}
+        </button>
+      {/if}
+    {/each}
+  </div>
+  {#if open >= 0 && !gone}
+    {#key open}
+      <Self
+        items={(items[open] as Row).sub!} row={openRow} keyed={byKey} {onclose}
+        onback={() => ((active = open), (open = -1))} onenter={() => (clearTimeout(timer), (active = open))}
+      />
+    {/key}
+  {/if}
+{/snippet}
+
+{#if row}{@render menu()}
+{:else}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="sheet" popover="manual" tabindex="-1" bind:this={sheet}
+    onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}
+    onpointerdown={(e) => e.target === sheet && (gone = true)} onpointerup={() => gone && onclose()}
+  >{@render menu()}</div>
+{/if}
 
 <style>
+  .sheet {
+    position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden; outline: none;
+    background: none; color: inherit;
+  }
   .menupopup {
-    position: absolute; z-index: 20; display: flex; flex-direction: column; min-width: 1px; padding: 4px;
+    position: absolute; display: flex; flex-direction: column; padding: 4px;
     background: var(--menu); color: var(--menu-text); border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
     border-radius: 6px; box-shadow: 0 0 4px rgb(0 0 0 / .2); font: 14.6667px var(--font); outline: none;
   }
+  .gone { visibility: hidden; }
   button {
-    display: flex; align-items: center; padding: 3.6667px 7.3333px; border: 0; border-radius: 4px; background: none;
+    display: flex; align-items: center; max-width: 42em; padding: 3.672px 7.3333px; border: 0; border-radius: 4px; background: none;
     color: inherit; font: inherit; line-height: 18px; text-align: start; white-space: nowrap;
   }
-  button:hover:not(:disabled) { background: var(--menu-hover); }
+  .active:not(:disabled), .icons button:hover:not(:disabled) { background: var(--menu-hover); }
   button:disabled { color: color-mix(in srgb, currentColor 40%, transparent); }
-  .label { flex: 1; }
+  .bold { font-weight: 600; }
+  .label { flex: 1; margin-right: 2px; overflow: hidden; text-overflow: ellipsis; }
+  .keys { margin: 0 2px 0 7.3333px; color: color-mix(in srgb, currentColor 40%, transparent); }
+  .badge { margin-left: 7.3333px; padding: 1.8333px 7.3333px; border: 1px solid var(--badge-border); border-radius: 8px; }
   .arrow { width: 1em; height: 1em; margin-left: .5em; background: currentColor; mask: var(--i) center / 1em no-repeat; }
-  .sep { padding: 3.6667px 0; }
+  .icons { display: flex; }
+  .icons button { flex: 1; justify-content: center; padding: 7px; }
+  .icon { width: 16px; height: 16px; background: currentColor; mask: var(--i) center / 16px no-repeat; }
+  .mark { flex: none; width: 16px; height: 16px; margin-right: .5em; box-sizing: border-box; }
+  .check, .radio { border: 1px solid var(--check-border); border-radius: 4px; background: var(--check-bg); }
+  .radio { border-radius: 50%; }
+  .radio.on { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 3.75px, transparent 4.25px) #fff; }
+  .sep { padding: 3.672px 0; }
   .sep::before { content: ''; display: block; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-  u { text-decoration: underline; }
+  u { text-underline-offset: 2px; }
 </style>
