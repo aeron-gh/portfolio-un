@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte';
   import { icon } from '../../icons';
   import { useWindow } from '../../wm/window-context';
-  import { close } from '../../wm/wm.svelte';
+  import { close, minimize, toggleMaximize } from '../../wm/wm.svelte';
   import type { AppProps } from '../registry';
   import logo from './icons/about-logo.png?url';
   import logo2x from './icons/about-logo@2x.png?url';
@@ -19,8 +19,14 @@
 
   const UTM = 'utm_source=firefox-browser&utm_medium=firefox-desktop&utm_campaign=about-dialog';
   const MOZILLA = `https://www.mozilla.org/?${UTM}`;
+  const maximized = $derived(w.win.state === 'maximized');
+  const onBar = (e: Event) => !(e.target as Element).closest('button');
   const go = (url: string) => (e: MouseEvent) => (e.preventDefault(), void open(url));
 </script>
+
+{#snippet button(label: string, name: string, act: () => void)}
+  <button class="titlebutton" aria-label={label} onclick={act}><span style:--i="url({icon(name)})"></span></button>
+{/snippet}
 
 {#snippet link(text: string, url: string, cls = '')}
   <a class="text-link {cls}" href={url} onclick={go(url)}>{text}</a>
@@ -30,10 +36,11 @@
 <div class="about" tabindex="-1" bind:this={root} onkeydown={(e) => e.key === 'Escape' && close(winId)}>
   <!-- aboutDialog.js: Escape closes the window -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="titlebar" onpointerdown={(e) => !(e.target as Element).closest('button') && w.startMove(e)}>
+  <div class="titlebar" onpointerdown={(e) => onBar(e) && w.startMove(e)} ondblclick={(e) => onBar(e) && toggleMaximize(winId)}>
     <span class="title">About Mozilla Firefox</span>
-    <!-- gtkheaderbar.c: a window with a parent ("dependent") gets the close button only -->
-    <button class="titlebutton" aria-label="Close" onclick={() => close(winId)}><span style:--i="url({icon('window-close-symbolic')})"></span></button>
+    {@render button('Minimize', 'window-minimize-symbolic', () => minimize(winId))}
+    {@render button(maximized ? 'Restore' : 'Maximize', maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic', () => toggleMaximize(winId))}
+    {@render button('Close', 'window-close-symbolic', () => close(winId))}
   </div>
   <div class="container" role="dialog" aria-label="About Mozilla Firefox">
     <div class="client">
@@ -63,7 +70,7 @@
   /* headerbar.default-decoration: 28px tall in 4px of padding, a 1px line below. */
   /* No Motif hints from Firefox, so on Wayland GTK draws headerbar.default-decoration (gtk3-Yaru.css) */
   .titlebar {
-    position: relative; display: flex; justify-content: flex-end; align-items: center; min-height: 28px; padding: 4px;
+    position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 28px; padding: 4px 5px 4px 4px;
     box-sizing: content-box; /* GTK adds padding and border outside min-height: 28 + 8 + 1 = 37px */
     background: #ebebeb; color: #3d3d3d; border-bottom: 1px solid #bdbdbd; box-shadow: inset 0 1px rgb(255 255 255 / .8);
     line-height: normal; transition: background-color 200ms ease-out;
@@ -83,10 +90,11 @@
   :global(:root[data-style='dark'] .window) .titlebutton:hover:active { --tint: rgb(247 247 247 / .25); }
   .titlebutton span { width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; }
 
-  .container { display: flex; flex-direction: column; background: #20123a; color: #fff; color-scheme: dark; } /* content-sized: 370.5px */
+  :global(.window:not(.maximized, .tiled)) .titlebar { border-radius: 15px 15px 0 0; } /* its light top line follows the corners */
+  .container { flex: 1; display: flex; flex-direction: column; background: #20123a; color: #fff; color-scheme: dark; }
   .client { flex: 1 0 auto; display: flex; padding: 10px 0 15px; }
-  .left { min-width: 210px; min-height: 240px; margin: 20px 0 0 30px; background: var(--logo) center 40px / 192px auto no-repeat; }
-  .right { position: relative; display: flex; flex-direction: column; flex: 1 auto; max-width: 430px; margin: 20px 30px 0; padding-top: 76px; } /* a vbox: margins never merge */
+  .left { flex: 1; min-width: 210px; min-height: 240px; margin: 20px 0 0 30px; background: var(--logo) center 40px / 192px auto no-repeat; }
+  .right { position: relative; display: flex; flex-direction: column; flex: none; width: 430px; margin: 20px 30px 0; padding-top: 76px; } /* a vbox: margins never merge */
   .right::before { content: ''; position: absolute; top: 0; left: 0; width: 197.45px; height: 44px; background: currentColor; mask: var(--wordmark) 0 0 / auto 44px no-repeat; }
   .line { display: flex; }
   .version { margin: 1.8333px 3.6667px 1.8333px 0; font-weight: bold; user-select: text; cursor: text; }
