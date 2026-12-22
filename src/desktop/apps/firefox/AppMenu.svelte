@@ -11,25 +11,16 @@
   import close from './icons/close.svg?url';
   import globe from './icons/defaultFavicon.svg?url';
   import fullscreen from './icons/fullscreen.svg?url';
-  import firefox from './icons/icon32.png?url';
   import kit from './icons/kit-signed-out.svg?url';
-  import mozilla from './icons/mozilla.svg?url';
   import openNew from './icons/open-in-new.svg?url';
   import minus from './icons/subtract-circle-fill.svg?url';
   import bookmarksKit from './icons/sync-bookmarks.svg?url';
   import historyKit from './icons/sync-history.svg?url';
   import groupsKit from './icons/tab-groups-kit.svg?url';
+  import { BOOKMARKS } from './engines';
   import Panel, { rows, type Item, type PanelProps, type Row } from './Panel.svelte';
   import { history, prefs, reopenTab, type Visit } from './session.svelte';
   import { bestTitle } from './url';
-
-  // default-bookmarks.html, the newest first
-  const BOOKMARKS: Visit[] = [
-    { title: 'Get Involved', url: 'https://www.mozilla.org/contribute/', icon: mozilla },
-    { title: 'Get Help', url: 'https://support.mozilla.org/products/firefox', icon: firefox },
-    { title: 'Customize Firefox', url: 'https://support.mozilla.org/kb/customize-firefox-controls-buttons-and-toolbars', icon: firefox },
-    { title: 'About Us', url: 'https://www.mozilla.org/about/', icon: mozilla },
-  ];
 
   let { anchor, b, tab, act, onclose }: PanelProps = $props();
   let path = $state(['main']);

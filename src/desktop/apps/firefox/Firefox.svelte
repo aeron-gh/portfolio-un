@@ -18,7 +18,6 @@
   import type { AppProps } from '../registry';
   import Menu, { type MenuItem } from './Menu.svelte';
   import { bookmarksMenu, historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
-  import NetError from './NetError.svelte';
   import NewTab from './NewTab.svelte';
   import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
@@ -137,7 +136,8 @@
       : (e.altKey && e.key === 'ArrowRight') || (ctrl && e.key === ']') ? () => step(t, 1)
       : e.key === 'F5' || (ctrl && k === 'r') ? () => reload(t)
       : e.key === 'Escape' && t.loading ? () => stop(t)
-      : (ctrl && (k === 'l' || k === 'k' || k === 'j')) || (e.altKey && k === 'd') ? () => urlbar?.focusField(true)
+      : (ctrl && k === 'l') || (e.altKey && k === 'd') ? () => urlbar?.focusField(true)
+      : ctrl && (k === 'k' || k === 'j') ? () => urlbar?.pick()
       : e.key === 'F6' ? () => urlbar?.focusField()
       : ctrl && (e.key === '=' || e.key === '+') ? () => zoomBy(1)
       : ctrl && (e.key === '-' || e.key === '_') ? () => zoomBy(-1)
@@ -158,6 +158,9 @@
     if (!el.closest('.page') || el.closest('a, img')) keepFocus(e); // a page's text can be selected, but no link dragged out
     if (document.activeElement instanceof HTMLIFrameElement) root?.focus({ preventScroll: true }); // a page in a frame would keep every key
   }
+
+  // Chromium on Linux pastes on any middle click, into the field that has the keyboard.
+  const onmouseup = (e: MouseEvent) => e.button === 1 && !(e.target as Element).closest('input') && e.preventDefault();
 
   function openMenu(e: MouseEvent, items: MenuItem[]): void {
     menu = items.length ? { x: e.clientX, y: e.clientY, items } : null;
@@ -204,13 +207,14 @@
   const act: PanelProps['act'] = {
     open: (url, newTab) => (newTab ? void addTab(b, url) : navigate(url)),
     closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy, find: () => void find(),
+    search: (m, behind) => void (behind ? addTab(b, urlbar!.results(m), b.tabs.length, false) : urlbar?.search(m)),
   };
   const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && tab.kind === 'newtab'));
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu}>
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {onmouseup} {oncontextmenu}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
@@ -259,7 +263,7 @@
         <button class="tb" data-menu="button" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
       {/if}
       <div class="spring"></div>
-      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} onnavigate={navigate} onmenu={openMenu} />
+      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} {panels} onnavigate={navigate} onmenu={openMenu} />
       <div class="spring"></div>
       <button class="tb" class:open={panel?.name === 'account'} onmousedown={opens('account')} onclick={opens('account')} data-menu="button" title="Account" aria-label="Account">
         <span class="box" style:--i={ic('avatar-empty')}></span>
@@ -303,7 +307,7 @@
         {:else if t.kind === 'blank'}
           <div class="blank"></div>
         {:else}
-          {#key t.shown}<NetError kind={t.kind} url={t.url} onretry={() => reload(t)} />{/key}
+          {#await panels then { NetError }}{#key t.shown}<NetError kind={t.kind} url={t.url} onretry={() => reload(t)} />{/key}{/await}
         {/if}
         </div>
         {#if Find && finding.includes(t.id)}<Find tab={t} page={pages[t.id]} bind:this={bars[t.id]} />{/if}

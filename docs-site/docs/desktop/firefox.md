@@ -14,7 +14,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | --- | --- |
 | `Firefox.svelte` | The window: tab strip, toolbar, keys, the page area, the link address box |
 | `session.svelte.ts` | Tabs and their history: what each address shows, back and forward, and the list of pages visited |
-| `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, the results list |
+| `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, the results list, search mode |
 | `Menu.svelte` | Draws a right-click menu and its submenus, and places them |
 | `menus.ts` | What is in each right-click menu |
 | `Panel.svelte` | What every toolbar panel shares: the box, its rows, the pages that slide in, the keys |
@@ -22,6 +22,8 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `AppMenu.svelte` | The ☰ panel with its lists: History, Bookmarks, Tab groups, More Tools, Help and Report |
 | `AllTabs.svelte` | The tab list button's panel |
 | `Account.svelte`, `Extensions.svelte` | The panels of those two buttons, signed out and with nothing installed |
+| `Engines.svelte` | The search engine button's panel |
+| `engines.ts` | The engines and their search addresses, Firefox's own bookmarks, and what each search mode lists |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
 | `Sidebar.svelte` | The strip of tools the sidebar button shows |
@@ -70,7 +72,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The tab card, and the sidebar button with its strip of tools | The panels behind the sidebar's tools |
 | New Tab's shortcuts: add, edit, unpin, dismiss | Dragging a shortcut to another place |
 | New Tab's Customize panel: show or hide the shortcuts, and 1 to 4 rows of them | Its themes, wallpapers, widgets, stories and Manage more settings |
-| | The search engine button and the bookmark star |
+| The search engine button: six engines, Bookmarks and History, and Ctrl+K | Its Tabs and Actions lists, its Settings, and the bookmark star |
 
 ## Behaviour worth knowing
 
@@ -83,6 +85,9 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **A double click in the address takes one word, up to the dot.** Chromium would take `example.com` as one word.
 - **New Tab's search box is a stand-in.** A click lights it up, but the address bar holds the keyboard. The first letter
   opens the address bar's list and fades the box. Firefox calls this the search handoff.
+- **An engine picked in the address bar is for one search.** Firefox calls this search mode. It ends when a page loads,
+  with the ×, or with Backspace at the start of the field. Each tab has its own. The codes that tell an engine the
+  search came from Firefox are left out.
 - **Each tab remembers if the address bar had the keyboard.**
 - **A press outside an open menu only closes the menu.** It does not reach the button under the pointer.
 - **A right click inside a framed page shows the visitor's own browser menu.** A page cannot see clicks inside another

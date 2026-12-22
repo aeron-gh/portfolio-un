@@ -7,6 +7,7 @@
   import goIcon from './icons/forward.svg?url';
   import starIcon from './icons/bookmark-hollow.svg?url';
   import defaultFavicon from './icons/defaultFavicon.svg?url';
+  import close from './icons/close.svg?url';
   import google from './icons/google-favicon.png?url';
   import pinMask from './icons/badge-pin-mask.svg?url';
   import pinMark from './icons/badge-pin.svg?url';
@@ -16,14 +17,17 @@
   import warning from './icons/trust-icon-warning.svg?url';
   import type { MenuItem } from './Menu.svelte';
   import { fieldMenu } from './menus';
-  import { top, unprotected, type Handoff, type Tab } from './session.svelte';
+  import type * as Panels from './panels';
+  import { top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
   import { display, fixup, isSearch, isSecure, siteName } from './url';
 
-  let { tab, handoff = $bindable(''), shield, onnavigate, onmenu }: {
-    tab: Tab; handoff: Handoff; shield: { open: boolean; press: (e: MouseEvent) => void }; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
+  type Opener = { open: boolean; press: (e: MouseEvent) => void };
+  let { tab, handoff = $bindable(''), shield, picker, panels, onnavigate, onmenu }: {
+    tab: Tab; handoff: Handoff; shield: Opener; picker: Opener; panels: Promise<typeof Panels>; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
   } = $props();
 
   let input = $state<HTMLInputElement>();
+  let switcher = $state<HTMLElement>();
   let focused = $state(false);
   let open = $state(false);
   let typed = $state<string | null>(null); // null: the field shows the page's own address
@@ -32,9 +36,10 @@
   let full = $state(false); // the address with its https://, once the caret is put in it
 
   const blank = $derived(tab.kind === 'newtab' || tab.kind === 'blank');
+  const mode = $derived(tab.mode);
   const web = $derived(/^https?:/.test(tab.url));
-  const value = $derived(typed ?? (blank ? '' : full ? tab.url : display(tab.url)));
-  const lit = $derived(focused && handoff !== 'caret');
+  const value = $derived(typed ?? (blank || mode ? '' : full ? tab.url : display(tab.url)));
+  const lit = $derived(focused && handoff !== 'caret' && !picker.open);
   const trust = $derived(
     !web || blank ? null
       : tab.kind !== 'site' && tab.kind !== 'blocked' ? warning
@@ -48,10 +53,10 @@
     full = false;
   });
 
-  type Row = { icon: string; title: string; action?: string; url?: string; to: string };
-  const rows = $derived.by((): Row[] => {
+  const rows = $derived.by((): Result[] => {
+    if (mode) return mode.list(value.trim());
     // the shortcuts until something is typed, then one row: Google suggestions are not fetched
-    if (typed === null || !typed.trim()) return top.links.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url })); // never visited, so the globe
+    if (typed === null || !typed.trim()) return top.links.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url, badge: [pinMark, pinMask] })); // never visited, so the globe
     const to = fixup(typed)!;
     return isSearch(to)
       ? [{ icon: glass, title: typed.trim(), action: 'Search with Google', to }]
@@ -75,6 +80,34 @@
     handoff = 'caret';
   }
   export const hasKeys = () => focused;
+  /** Starts or ends a search mode. What was typed stays, but not the page's own address. */
+  export async function search(to?: Mode, all = false): Promise<void> {
+    input?.focus();
+    handoff = '';
+    typed ??= '';
+    tab.mode = to;
+    open = true;
+    selected = first();
+    await tick();
+    input?.setSelectionRange(all ? 0 : value.length, value.length);
+  }
+  const first = () => ((mode ? mode.to : value.trim()) ? 0 : -1); // only a search or an address has a row for Enter
+  /** An engine's results for what is typed, or its start page. */
+  export const results = (m: Mode) => (typed?.trim() ? m.to!(typed.trim()) : new URL(m.to!('')).origin);
+  let picking = false;
+  $effect(() => {
+    if (picker.open) open = false;
+    // SearchModeSwitcher "hidden": the keys go back to the field, unless a page took them
+    else if (picking && !(document.activeElement instanceof HTMLIFrameElement)) input?.focus();
+    picking = picker.open;
+  });
+  /** Ctrl+K, and Ctrl+Up or Down to the mode before or after. */
+  export async function pick(step = 0): Promise<void> {
+    const { ENGINES, LOCAL } = await panels;
+    const all = [...ENGINES, ...LOCAL];
+    const at = step && all.findIndex((m) => m.name === (mode?.name ?? 'Google'));
+    void search(all.at((at + step) % all.length), !step);
+  }
 
   // #maybeUntrimUrl: https:// comes back with a caret in the address, not while it is all selected.
   async function untrim(home = false): Promise<void> {
@@ -102,9 +135,12 @@
     if (a < b) input!.setSelectionRange(a, b);
   }
 
+  /** Where Enter goes with no row picked. */
+  const target = () => (mode ? (mode.to && value.trim() ? mode.to(value.trim()) : null) : fixup(typed ?? value));
   function commit(to: string | null, newTab = false): void {
     if (!to) return;
     typed = null;
+    tab.mode = undefined;
     open = false;
     onnavigate(to, newTab); // the page then takes the keyboard
   }
@@ -114,17 +150,24 @@
     const last = rows.length - 1;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
+      if (e.altKey) return switcher?.focus(), switcher?.click();
+      if (e.ctrlKey) return void pick(e.key === 'ArrowDown' ? 1 : -1);
       open = true;
       selected = e.key === 'ArrowDown' ? (selected >= last ? -1 : selected + 1) : selected < 0 ? last : selected - 1;
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      const canonized = e.ctrlKey && typed ? fixup(typed, true) : null;
-      commit(canonized ?? (open && selected >= 0 ? rows[selected].to : fixup(typed ?? value)), e.altKey);
+      const canonized = e.ctrlKey && typed && !mode ? fixup(typed, true) : null;
+      commit(canonized ?? (open && selected >= 0 ? rows[selected]?.to ?? null : target()), e.altKey);
+    } else if (e.key === 'Backspace' && mode && !e.shiftKey && !input!.selectionEnd) {
+      e.preventDefault();
+      void search();
     } else if (e.key === 'Escape') {
       // UrlbarController: first the list closes, then a changed address goes back to the page's, then focus leaves.
-      if (open) open = false;
-      else if (typed !== null) {
+      if (open && rows.length) open = false;
+      else if (typed !== null || mode) {
         typed = null;
+        full = false;
+        tab.mode = undefined;
         void tick().then(() => input?.select());
       } else input?.closest<HTMLElement>('.ff')?.focus({ preventScroll: true }); // the page has the keyboard then, so shortcuts still work
     }
@@ -158,7 +201,7 @@
         {#each rows as row, i (row.to + i)}
           <button class="result" class:selected={i === selected} role="option" aria-selected={i === selected} onclick={() => commit(row.to)}>
             <span class="inner">
-              <span class="favicon" class:pinned={row.url} style:--i="url({row.icon})" style:--pin="url({pinMark})" style:--cut="url({pinMask})"></span>
+              <span class="favicon" class:pinned={row.badge} style:--i="url({row.icon})" style:--pin="url({row.badge?.[0]})" style:--cut="url({row.badge?.[1]})">{#if row.img}<img src={row.img} alt="" onerror={(e) => (e.currentTarget as Element).remove()} />{/if}</span>
               <span class="title">{row.title}</span>
               {#if row.action}<span class="sep hide">•</span><span class="action hide">{row.action}</span>
               {:else}<span class="sep">•</span><span class="url">{row.url}</span>{/if}
@@ -171,7 +214,7 @@
     <div class="background"></div>
   {/if}
   <div class="row-input">
-    {#if trust && !(focused && typed !== null)}
+    {#if trust && !mode && !((focused || picker.open) && typed !== null)}
       <button class="box" class:open={shield.open} class:label={trust === 'insecure'} onmousedown={shield.press} onclick={shield.press} title={trust === 'insecure' ? 'Connection is not secure' : undefined} aria-label="Site protection" tabindex="-1">
         {#if trust === 'insecure'}
           <!-- trust-icon-insecure.svg (Nova): the shield in the text colour, the slash in its own red -->
@@ -180,21 +223,25 @@
         {:else}<span class="i" style:--i="url({trust})"></span>{/if}
       </button>
     {:else}
-      <button class="box switcher" data-menu="fixed" title="Default search engine" tabindex="-1">
-        <img src={google} alt="" />
-        <span class="i drop" style:--i="url({arrowDown})"></span>
-      </button>
+      <div class="box switcher" class:open={picker.open} data-menu="fixed">
+        <button class="pick" title="{mode?.name ?? 'Google'}, pick a search engine" tabindex={focused ? 0 : -1} bind:this={switcher}
+          onkeydown={(e) => e.key === 'ArrowDown' && switcher!.click()} onmousedown={picker.press} onclick={picker.press}>
+          {#if mode?.icon}<span class="i" style:--i="url({mode.icon})"></span>{:else}<img src={mode?.img ?? google} alt="" />{/if}
+          {#if mode}{mode.name}{:else}<span class="i drop" style:--i="url({arrowDown})"></span>{/if}
+        </button>
+        {#if mode}<button class="shut" title="Close" tabindex="-1" style:--i="url({close})" onmousedown={(e) => e.preventDefault()} onclick={() => void search()}></button>{/if}
+      </div>
     {/if}
     <div class="field">
       <input
         bind:this={input}
         {value}
-        placeholder="Search with Google or enter address"
-        aria-label="Search with Google or enter address"
+        placeholder={mode?.hint ?? 'Search with Google or enter address'}
+        aria-label={mode?.label ?? 'Search with Google or enter address'}
         spellcheck="false"
         autocomplete="off"
         class:formatted={!focused && typed === null && web}
-        oninput={(e) => ((typed = e.currentTarget.value), (open = true), (selected = 0))}
+        oninput={(e) => ((typed = e.currentTarget.value), (open = true), (selected = first()))}
         onmousedown={(e) => {
           fresh = !focused;
           if (handoff) handoff = 'typing';
@@ -212,10 +259,10 @@
       {/if}
     </div>
     {#if lit && typed}
-      <button class="box" title="Go to the address in the Location Bar" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => commit(rows[0]?.to ?? null)}>
+      <button class="box" title="Go to the address in the Location Bar" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => commit(target())}>
         <span class="i" style:--i="url({goIcon})"></span>
       </button>
-    {:else if !blank}
+    {:else if !blank && !mode}
       {#if tab.zoom !== 1}
         <button class="box zoom" title="Reset zoom level (Ctrl+0)" tabindex="-1" onclick={() => (tab.zoom = 1)}>{Math.round(tab.zoom * 100)}%</button>
       {/if}
@@ -253,11 +300,17 @@
   .box.label:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
   .box.open { background: color-mix(in srgb, currentColor 30%, transparent); }
   .trust-label { margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
-  .switcher { gap: 7.3333px; width: 52px; padding: 0 8.3333px; background: color-mix(in srgb, currentColor 16%, transparent); }
-  .switcher img { width: 16px; height: 16px; }
+  .switcher { padding: 0; background: color-mix(in srgb, currentColor 16%, transparent); }
+  .pick { display: flex; align-items: center; gap: 7.3333px; height: 24px; padding: 0 8.3333px; border: 0; background: none; color: inherit; font: inherit; line-height: 18px; white-space: nowrap; }
+  .switcher img, .favicon img { display: block; width: 16px; height: 16px; }
+  .shut { width: 16px; height: 16px; margin: 0 8.3333px 0 -1px; padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; }
+  .shut::before { content: ''; display: block; height: 16px; background: currentColor; mask: var(--i) center / 10px no-repeat; opacity: .6; }
+  .shut:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+  .shut:active { background: color-mix(in srgb, currentColor 30%, transparent); }
   .zoom { height: auto; margin-inline: 6px; font-size: .8em; padding: 3px 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
-  .i.drop { width: 12px; height: 12px; }
+  .i.drop { width: 12px; height: 12px; transition: transform .3s ease-in-out; }
+  .open .drop { transform: rotate(-180deg); }
   .field { position: relative; flex: 1; min-width: 0; height: 32px; margin-inline: .45em; } /* --urlbar-input-gap */
   input {
     width: 100%; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 32px;
@@ -278,6 +331,8 @@
   .favicon::before { content: ''; position: absolute; inset: 0; background: currentColor; mask: var(--i) center / 16px no-repeat; }
   /* view-nova.css [pinned]: a 24px pin mark centred on the icon, with its outline cut out of the icon. */
   .pinned::before { mask: var(--i) center / 16px no-repeat, var(--cut) center / 24px no-repeat; mask-composite: intersect; }
+  .pinned img { mask: var(--cut) center / 24px no-repeat; }
+  .favicon:has(img)::before { display: none; }
   .pinned::after { content: ''; position: absolute; inset: -4px; background: var(--link); mask: var(--pin) center / 24px no-repeat; }
   .selected .pinned::after { background: currentColor; }
   .title { position: relative; top: .8px; line-height: 21.5667px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
