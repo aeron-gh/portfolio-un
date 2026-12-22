@@ -16,11 +16,20 @@ export type Tab = Visit & {
 };
 /** New Tab's search box hands its keys to the address bar: 'caret' until something is typed. */
 export type Handoff = '' | 'caret' | 'typing';
-export type Browser = { tabs: Tab[]; active: number; closed: { url: string; at: number }[] };
+export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: number })[] };
 
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility */
 export const prefs: { bookmarks: 'always' | 'newtab' | 'never' } = $state({ bookmarks: 'newtab' });
+/** Pages visited since the desktop started, newest first, each once, no error pages. */
+export const history: Visit[] = $state([]);
+function remember(tab: Tab): void {
+  const at = history.findIndex((v) => v.url === tab.url);
+  if (at >= 0) history.splice(at, 1);
+  history.unshift(visit(tab));
+}
+/** Sites with Enhanced Tracking Protection turned off, by host. */
+export const unprotected: Record<string, boolean> = $state({});
 /** The last text copied in Firefox. */
 export const clip = $state({ text: '' });
 export function copy(text: string): void {
@@ -50,7 +59,7 @@ export function closeTab(b: Browser, tab: Tab, closeWindow: () => void, keep = t
   const at = b.tabs.indexOf(tab);
   // SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
   const empty = (tab.kind === 'newtab' || tab.url === 'about:blank') && !tab.back.length && !tab.forward.length;
-  if (keep && !empty) b.closed.push({ url: tab.url, at });
+  if (keep && !empty) b.closed.push({ ...visit(tab), at });
   if (b.tabs.length === 1) return closeWindow(); // the last tab takes its window with it
   b.tabs.splice(at, 1);
   if (b.active === tab.id) b.active = (b.tabs[at] ?? b.tabs[at - 1]).id;
@@ -62,9 +71,9 @@ export function moveTab(b: Browser, tab: Tab, to: number): void {
   b.tabs.splice(to, 0, tab);
 }
 
-/** Ctrl+Shift+T: the last closed tab, back where it was. */
-export function reopenTab(b: Browser): void {
-  const last = b.closed.pop();
+/** Ctrl+Shift+T: the last closed tab, or the one picked, back where it was. */
+export function reopenTab(b: Browser, i = b.closed.length - 1): void {
+  const [last] = b.closed.splice(i, 1);
   if (last) addTab(b, last.url, Math.min(last.at, b.tabs.length));
 }
 
@@ -86,7 +95,7 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
   tab.url = url;
   if (url === 'about:newtab' || url === 'about:home') return void set(tab, 'newtab', '', newTabIcon); // the window reads just "Mozilla Firefox" here
   if (url.startsWith('about:')) return void set(tab, 'blank', ''); // ponytail: about:blank only, other about: pages show it too
-  if (url.startsWith('file://')) return void openFile(tab, url);
+  if (url.startsWith('file://')) return void openFile(tab, url, fresh);
   tab.loading = true;
   if (tab.kind === 'newtab' || tab.kind === 'blank') tab.title = '';
   let page: Page;
@@ -104,10 +113,11 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
     return void set(tab, 'blocked', page.title, page.icon); // Firefox's error for a site that refuses frames
   }
   Object.assign(tab, { kind: 'site', title: page.title, icon: page.icon, src: page.url, shown: nav });
+  if (fresh) remember(tab);
   // loading ends with the frame's load event
 }
 
-function openFile(tab: Tab, url: string): void {
+function openFile(tab: Tab, url: string, fresh: boolean): void {
   const path = decodeURIComponent(new URL(url).pathname);
   let html: string;
   try {
@@ -117,6 +127,7 @@ function openFile(tab: Tab, url: string): void {
   }
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].trim();
   set(tab, 'file', title ?? '', '', html);
+  if (fresh) remember(tab);
 }
 
 export function stop(tab: Tab): void {

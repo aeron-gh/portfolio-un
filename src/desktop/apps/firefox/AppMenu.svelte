@@ -1,64 +1,55 @@
 <svelte:options css="injected" />
 
 <script lang="ts" module>
-  /** appmenu-fxa-sign-in-promo: dismissed once, it stays a "Sync and Save Data" row. */
-  const promo = $state({ dismissed: false });
+  /** Cards put away once stay away: appmenu-fxa-sign-in-promo, then browser.promo.syncPromo.* */
+  const dismissed = $state({ main: false, history: false, bookmarks: false });
 </script>
 
 <script lang="ts">
-  // The ☰ panel (browser.xhtml #appMenu-mainView, panelUI-shared.css) with Nova's 24px corners
-  import { onMount } from 'svelte';
-  import { openLayer } from '../../system/layers.svelte';
-  import back from './icons/arrow-left.svg?url';
-  import arrow from './icons/arrow-right.svg?url';
-  import close from './icons/close.svg?url';
-  import fullscreen from './icons/fullscreen.svg?url';
-  import kit from './icons/kit-signed-out.svg?url';
+  // The ☰ panel and its lists (browser.xhtml #appMenu-mainView, #PanelUI-history)
   import plus from './icons/add-circle-fill.svg?url';
-  import minus from './icons/subtract-circle-fill.svg?url';
+  import close from './icons/close.svg?url';
+  import globe from './icons/defaultFavicon.svg?url';
+  import fullscreen from './icons/fullscreen.svg?url';
+  import firefox from './icons/icon32.png?url';
+  import kit from './icons/kit-signed-out.svg?url';
+  import mozilla from './icons/mozilla.svg?url';
   import openNew from './icons/open-in-new.svg?url';
-  import { parts } from './Menu.svelte';
+  import minus from './icons/subtract-circle-fill.svg?url';
+  import bookmarksKit from './icons/sync-bookmarks.svg?url';
+  import historyKit from './icons/sync-history.svg?url';
+  import groupsKit from './icons/tab-groups-kit.svg?url';
+  import Panel, { rows, type Item, type PanelProps, type Row } from './Panel.svelte';
+  import { history, prefs, reopenTab, type Visit } from './session.svelte';
+  import { bestTitle } from './url';
 
-  type Actions = {
-    newTab: () => void; newWindow: () => void; quit: () => void; about: () => void; openPage: (url: string) => void;
-    zoom: (step: -1 | 0 | 1) => void;
-  };
-  // web: the page is a site, so the Report items apply to it.
-  let { anchor, zoom, web, act, onclose }: { anchor: HTMLElement; zoom: number; web: boolean; act: Actions; onclose: () => void } = $props();
-  let el = $state<HTMLElement>();
-  let at = $state({ right: 0, top: 0 });
-  onMount(() => {
-    const layer = openLayer();
-    el!.showPopover(); // the top layer: a real panel is not cut off at its window's edge
-    const r = anchor.getBoundingClientRect();
-    at = { right: innerWidth - r.right + 4.3333, top: r.bottom };
-    return layer.close;
+  // default-bookmarks.html, the newest first
+  const BOOKMARKS: Visit[] = [
+    { title: 'Get Involved', url: 'https://www.mozilla.org/contribute/', icon: mozilla },
+    { title: 'Get Help', url: 'https://support.mozilla.org/products/firefox', icon: firefox },
+    { title: 'Customize Firefox', url: 'https://support.mozilla.org/kb/customize-firefox-controls-buttons-and-toolbars', icon: firefox },
+    { title: 'About Us', url: 'https://www.mozilla.org/about/', icon: mozilla },
+  ];
+
+  let { anchor, b, tab, act, onclose }: PanelProps = $props();
+  let path = $state(['main']);
+  const to = (view: string) => () => (path = [...path, view]);
+  const web = $derived(/^https?:/.test(tab.url)); // the Report items apply to a site
+  const toolbar = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && tab.kind === 'newtab'));
+
+  /** A page's row: it opens here, or in a new tab with Ctrl or the middle button. */
+  const site = (v: Visit): Row => ({
+    label: v.title || bestTitle(v.url), img: v.icon, icon: globe, run: (e) => act.open(v.url, e.ctrlKey || e.button === 1),
   });
-  // PanelMultiView keyNavigation: the panel has the keys while it is open.
-  function onkeydowncapture(e: KeyboardEvent): void {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (e.key !== 'Escape' && !step) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (!step) return onclose();
-    const rows = [...el!.querySelectorAll<HTMLElement>('.view:not([inert]) button:not(:disabled)')];
-    const i = rows.indexOf(document.activeElement as HTMLElement);
-    rows[i < 0 && step < 0 ? rows.length - 1 : (i + step + rows.length) % rows.length].focus();
-  }
-  // A press outside closes it and still reaches what it hit. The button closes it by itself.
-  const outside = (e: PointerEvent) => !el?.contains(e.target as Node) && !anchor.contains(e.target as Node) && onclose();
-  let view = $state<'main' | 'help'>('main');
 
-  type Item = { label: string; key?: string; keys?: string; nav?: boolean; disabled?: boolean; run?: () => void } | 'sep';
-  const run = (fn?: () => void) => () => (onclose(), fn?.()); // an item with no page here only closes the panel
   const main: Item[] = [
-    { label: 'New Tab', keys: 'Ctrl+T', run: run(act.newTab) },
-    { label: 'New Window', keys: 'Ctrl+N', run: run(act.newWindow) },
+    { label: 'New Tab', keys: 'Ctrl+T', run: () => act.open('about:newtab', true) },
+    { label: 'New Window', keys: 'Ctrl+N', run: act.newWindow },
     { label: 'New Private Window', keys: 'Ctrl+Shift+P' },
     'sep',
-    { label: 'History', nav: true },
-    { label: 'Bookmarks', nav: true },
-    { label: 'Tab groups', nav: true },
+    { label: 'History', nav: true, run: to('history') },
+    { label: 'Bookmarks', nav: true, run: to('bookmarks') },
+    { label: 'Tab groups', nav: true, run: to('groups') },
     { label: 'Downloads', keys: 'Ctrl+Shift+Y' },
     { label: 'Passwords' },
     { label: 'Extensions and Themes', keys: 'Ctrl+Shift+F' },
@@ -68,151 +59,179 @@
     { label: 'Translate Page…', disabled: true },
     { label: 'Find in Page…', keys: 'Ctrl+F' },
   ];
-  const tools: Item[] = [
+  const more: Item[] = [
     { label: 'Settings' },
-    { label: 'More Tools', nav: true },
-    { label: 'Help and Report', nav: true, run: () => (view = 'help') },
+    { label: 'More Tools', nav: true, run: to('tools') },
+    { label: 'Help and Report', nav: true, run: to('help') },
+  ];
+  const past = $derived<Item[]>([
+    { label: 'Recently Closed Tabs', nav: true, disabled: !b.closed.length, run: to('closed') },
+    { label: 'Recently Closed Windows', nav: true, disabled: true }, // ponytail: closed windows are not kept
+    { label: 'Search History' },
+    'sep',
+    { label: 'Clear Recent History…' },
+    'sep',
+    { head: 'Recent history' },
+    ...history.slice(0, 42).map(site), // CustomizableWidgets: maxResults=42
+  ]);
+  const closed = $derived<Item[]>([
+    ...b.closed.map((v, i): Row => ({ ...site(v), run: () => reopenTab(b, i) })).reverse(),
+    { label: 'Reopen all tabs', run: () => { while (b.closed.length) reopenTab(b); } },
+  ]);
+  const marks = $derived<Item[]>([
+    { label: 'Bookmark current tab…', keys: 'Ctrl+D' },
+    { label: 'Search bookmarks' },
+    { label: `${toolbar ? 'Hide' : 'Show'} bookmarks toolbar`, run: () => (prefs.bookmarks = toolbar ? 'never' : 'always') },
+    'sep',
+    { head: 'Recent bookmarks' },
+    ...BOOKMARKS.map(site),
+  ]);
+  const tools: Item[] = [
+    { label: 'Customize Toolbar…' },
+    { label: 'Translate…' },
+    { label: 'Edit PDF…' },
+    'sep',
+    { head: 'Browser tools' },
+    { label: 'Web Developer Tools', keys: 'Ctrl+Shift+I' },
+    { label: 'Task Manager', keys: 'Shift+Esc' },
+    { label: 'Remote Debugging' },
+    { label: 'Browser Console', keys: 'Ctrl+Shift+J' },
+    { label: 'Responsive Design Mode', keys: 'Ctrl+Shift+M' },
+    { label: 'Eyedropper' },
+    { label: 'Page Source', keys: 'Ctrl+U' },
+    { label: 'Extensions for Developers' },
   ];
   // #PanelUI-helpItems, with the switch-device promo between Share Ideas and About
   const help = $derived<Item[]>([
-    { label: 'Get Help', key: 'h', run: run(() => act.openPage('https://support.mozilla.org/1/firefox/162.0/Linux/en-US/firefox-help')) },
+    { label: 'Get Help', key: 'h', run: () => act.open('https://support.mozilla.org/1/firefox/162.0/Linux/en-US/firefox-help', true) },
     { label: 'Report Broken Site', nav: true, disabled: !web },
     { label: 'Report Deceptive Site…', key: 'd', disabled: !web },
     'sep',
     { label: 'Troubleshoot Mode…', key: 'M' },
     { label: 'More Troubleshooting Information', key: 't' },
     'sep',
-    { label: 'Share Ideas and Feedback…', key: 'S', run: run(() => act.openPage('https://connect.mozilla.org/')) },
+    { label: 'Share Ideas and Feedback…', key: 'S', run: () => act.open('https://connect.mozilla.org/', true) },
   ]);
 </script>
 
-<svelte:window onpointerdown={outside} {onkeydowncapture} onblur={onclose} />
+<Panel
+  {anchor} {onclose} bind:path width={25} lock
+  views={{
+    main: { body: mainView },
+    history: { title: 'History', body: historyView, foot: historyFoot },
+    closed: { title: 'Recently Closed Tabs', body: closedView },
+    bookmarks: { title: 'Bookmarks', body: bookmarksView, foot: bookmarksFoot },
+    groups: { title: 'Tab groups', body: groupsView },
+    tools: { title: 'More Tools', body: toolsView },
+    help: { title: 'Help and Report', body: helpView },
+  }}
+/>
 
-{#snippet items(list: Item[])}
-  {#each list as item, i (i)}
-    {#if item === 'sep'}
-      <div class="sep" role="separator"></div>
-    {:else}
-      <button class="item" disabled={item.disabled} onclick={item.run ?? run()}>
-        <span class="label">{#if item.key}{@const [a, k, b] = parts(item.label, item.key)}{a}<u>{k}</u>{b}{:else}{item.label}{/if}</span>
-        {#if item.keys}<span class="keys">{item.keys}</span>{/if}
-        {#if item.nav}<span class="i nav" style:--i="url({arrow})"></span>{/if}
-      </button>
-    {/if}
-  {/each}
+{#snippet mainView()}
+  {#if dismissed.main}
+    <div class="item"><span class="label">Sync and Save Data</span><button class="signin" onclick={onclose}>Sign In</button></div>
+  {:else}
+    <div class="card promo">
+      <img src={kit} alt="" />
+      <div class="promo-text">
+        <span class="heading">Sync your data everywhere</span>
+        <button class="link" onclick={onclose}>Sign in</button>
+      </div>
+      <button class="dismiss" title="Dismiss" aria-label="Dismiss" onclick={() => (dismissed.main = true)}><span class="i" style:--i="url({close})"></span></button>
+    </div>
+  {/if}
+  <div class="sep zap" role="separator"></div>
+  {@render rows(main, onclose)}
+  <div class="item zoom">
+    <span class="label">Zoom</span>
+    <button class="ctl" title="Zoom out (Ctrl+-)" onclick={() => act.zoom(-1)}><span class="i" style:--i="url({minus})"></span></button>
+    <button class="ctl pct" title="Reset zoom level (Ctrl+0)" onclick={() => act.zoom(0)}>{Math.round(tab.zoom * 100)}%</button>
+    <button class="ctl" title="Zoom in (Ctrl++)" onclick={() => act.zoom(1)}><span class="i" style:--i="url({plus})"></span></button>
+    <button class="ctl full" title="Display the window in full screen (F11)"><span class="i" style:--i="url({fullscreen})"></span></button>
+  </div>
+  <div class="sep" role="separator"></div>
+  {@render rows(more, onclose)}
+  <div class="sep" role="separator"></div>
+  <button class="item" onclick={onclose}><span class="label">Share Firefox</span><span class="i share" style:--i="url({openNew})"></span></button>
+  {@render rows(['sep', { label: 'Quit', keys: 'Ctrl+Q', run: act.quit }], onclose)}
 {/snippet}
 
-<!-- PanelMultiView: the subview slides in over 150ms, and the panel keeps the height of the taller view -->
-<div class="panel" popover="manual" role="menu" tabindex="-1" bind:this={el} style:right="{at.right}px" style:top="{at.top}px" style:--top="{at.top}px">
-  <div class="view main" class:off={view !== 'main'} inert={view !== 'main'}>
-    {#if promo.dismissed}
-      <div class="item fxa"><span class="label">Sync and Save Data</span><button class="signin" onclick={run()}>Sign In</button></div>
-    {:else}
-      <div class="promo">
-        <img src={kit} alt="" />
-        <div class="promo-text">
-          <span class="heading">Sync your data everywhere</span>
-          <button class="link" onclick={run()}>Sign in</button>
-        </div>
-        <button class="dismiss" title="Dismiss" aria-label="Dismiss" onclick={() => (promo.dismissed = true)}><span class="i" style:--i="url({close})"></span></button>
+{#snippet historyView()}{@render rows(past, onclose)}{/snippet}
+{#snippet historyFoot()}
+  {@render rows(['sep', { label: 'Manage History', keys: 'Ctrl+Shift+H' }], onclose)}
+  {@render sync('history', historyKit)}
+{/snippet}
+{#snippet closedView()}{@render rows(closed, onclose)}{/snippet}
+{#snippet bookmarksView()}{@render rows(marks, onclose)}{/snippet}
+{#snippet bookmarksFoot()}
+  {@render rows(['sep', { label: 'Manage bookmarks', keys: 'Ctrl+Shift+O' }], onclose)}
+  {@render sync('bookmarks', bookmarksKit)}
+{/snippet}
+{#snippet toolsView()}{@render rows(tools, onclose)}{/snippet}
+
+<!-- sync-promo.mjs -->
+{#snippet sync(kind: 'history' | 'bookmarks', image: string)}
+  {#if !dismissed[kind]}
+    <div class="card sync">
+      <img src={image} alt="" />
+      <div class="sync-text">
+        <span class="sync-heading">Stay in sync across devices</span>
+        <button class="link" onclick={onclose}>Sign in</button>
       </div>
-    {/if}
-    <div class="sep zap" role="separator"></div>
-    {@render items(main)}
-    <div class="item zoom">
-      <span class="label">Zoom</span>
-      <button class="ctl" title="Zoom out (Ctrl+-)" onclick={() => act.zoom(-1)}><span class="i" style:--i="url({minus})"></span></button>
-      <button class="ctl pct" title="Reset zoom level (Ctrl+0)" onclick={() => act.zoom(0)}>{Math.round(zoom * 100)}%</button>
-      <button class="ctl" title="Zoom in (Ctrl++)" onclick={() => act.zoom(1)}><span class="i" style:--i="url({plus})"></span></button>
-      <button class="ctl full" title="Display the window in full screen (F11)"><span class="i" style:--i="url({fullscreen})"></span></button>
+      <button class="dismiss" title="Dismiss" aria-label="Dismiss" onclick={() => (dismissed[kind] = true)}><span class="i" style:--i="url({close})"></span></button>
     </div>
-    <div class="sep" role="separator"></div>
-    {@render items(tools)}
-    <div class="sep" role="separator"></div>
-    <button class="item" onclick={run()}><span class="label">Share Firefox</span><span class="i share" style:--i="url({openNew})"></span></button>
-    <div class="sep" role="separator"></div>
-    <button class="item" onclick={run(act.quit)}><span class="label">Quit</span><span class="keys">Ctrl+Q</span></button>
+  {/if}
+{/snippet}
+
+<!-- tab-groups-list.css: what shows while there are no groups -->
+{#snippet groupsView()}
+  <div class="groups">
+    <img src={groupsKit} alt="" />
+    <p class="groups-heading">Tidy up your tabs</p>
+    <p class="groups-text">Drag one tab onto another or right-click a tab to start organizing. We’ll save your groups here so they’re easy to find later.</p>
+    <button class="btn" onclick={onclose}>Create a tab group</button>
   </div>
-  <div class="view help" class:off={view !== 'help'} inert={view !== 'help'}>
-    <div class="header">
-      <button class="back" title="Back" aria-label="Back" onclick={() => (view = 'main')}><span class="i" style:--i="url({back})"></span></button>
-      <h1>Help and Report</h1>
+{/snippet}
+
+{#snippet helpView()}
+  {@render rows(help, onclose)}
+  <!-- moz-promo, shown because Nova is on (panelUI.js) -->
+  <div class="device">
+    <div class="card device-box">
+      <span>Getting a new device soon? Take Firefox with you!</span>
+      <button class="link" onclick={() => (onclose(), act.open('https://support.mozilla.org/kb/how-do-i-set-sync-up-on-my-computer', true))}>How to migrate your data</button>
     </div>
-    <div class="sep first" role="separator"></div>
-    {@render items(help)}
-    <!-- moz-promo, shown because Nova is on (panelUI.js) -->
-    <div class="device">
-      <div class="device-box">
-        <span>Getting a new device soon? Take Firefox with you!</span>
-        <button class="link" onclick={run(() => act.openPage('https://support.mozilla.org/kb/how-do-i-set-sync-up-on-my-computer'))}>How to migrate your data</button>
-      </div>
-    </div>
-    <div class="sep" role="separator"></div>
-    {@render items([{ label: 'About Firefox', key: 'A', run: run(act.about) }])}
   </div>
-</div>
+  {@render rows(['sep', { label: 'About Firefox', key: 'A', run: act.about }], onclose)}
+{/snippet}
 
 <style>
-  .panel {
-    position: fixed; inset: auto; width: calc(25em + 2px); max-height: calc(100vh - var(--top)); margin: 0; padding: 0; box-sizing: border-box;
-    display: grid; overflow: hidden auto; scrollbar-width: none;
-    background: var(--field-focus-bg); color: var(--field-focus-text); border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
-    border-radius: 24px; box-shadow: 0 0 4px hsl(0 0% 0% / .2); font: 14.6667px var(--font); outline: none;
-    animation: show 150ms cubic-bezier(.2, 0, 0, 1);
-  }
-  .view { grid-area: 1 / 1; transition: transform 150ms cubic-bezier(.07, .95, 0, 1), visibility 0s; }
-  .main { padding: 8px 0; }
-  .help { padding: 0 0 8px; }
-  .view.off { visibility: hidden; transition: transform 150ms cubic-bezier(.07, .95, 0, 1), visibility 0s 150ms; }
-  .main.off { transform: translateX(-100%); }
-  .help.off { transform: translateX(100%); }
-  @keyframes show { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
-  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } .view { transition: none !important; } }
-  .item {
-    display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); min-height: 34px; margin: 0 8px; padding: 8px;
-    box-sizing: border-box; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: start;
-  }
-  button.item:hover:not(:disabled), .ctl:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
-  button.item:active:not(:disabled), .ctl:active { background: color-mix(in srgb, currentColor 30%, transparent); }
-  .item:disabled { color: color-mix(in srgb, currentColor 40%, transparent); }
-  .label { flex: 1; line-height: 18px; }
-  .keys { color: color-mix(in srgb, currentColor 69%, transparent); }
-  .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
-  .nav { opacity: .6; }
-  .sep { padding: 4px 8px; }
-  .sep::before { content: ''; display: block; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-
-  .promo {
-    display: flex; gap: 7.3333px; align-items: center; margin: 0 11px 11px; padding: 10px; border-radius: 12px;
-    background: light-dark(#e7e1f8, #3e315f); color: light-dark(#271c48, #f5ecff);
-  }
+  .promo { display: flex; gap: 7.3333px; align-items: center; margin: 0 11px 11px; padding: 10px; }
   .promo img { width: 32px; flex: none; }
-  .promo-text { flex: 1; display: flex; flex-direction: column; gap: 1.8333px; align-items: flex-start; line-height: 18px; }
-  .heading { font-weight: 600; }
-  .link { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; }
-  .dismiss { align-self: flex-start; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
-  .view button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .view .link:focus-visible { outline-offset: 1px; }
-  .dismiss:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
-  .fxa .signin { border: 0; border-radius: 16px; padding: 4px 12px; background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; font: inherit; }
-
+  .promo-text { flex: 1; display: flex; flex-direction: column; gap: 1.8333px; align-items: flex-start; }
+  .promo .dismiss { align-self: flex-start; }
+  .signin { border: 0; border-radius: 16px; padding: 4px 12px; background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; font: inherit; }
+  /* #appMenu-fxa-separator.proton-zap: Nova's tab accent, violet-30 to orange-30 */
+  .sep.zap::before { border-image: linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) 1; }
   .zoom { gap: 0; }
   .ctl { display: grid; place-items: center; width: 23.3333px; height: 24px; margin: -3px 0 -3px 1.8333px; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; }
   .pct { width: auto; min-width: calc(2.8em + 7.3333px); height: 25.3333px; margin-block: -3.6667px; }
   .full .i { width: 14px; height: 14px; }
   .share { opacity: .6; }
-  .header { display: flex; align-items: center; min-height: 44px; padding: 8px; box-sizing: border-box; }
-  .back { display: grid; place-items: center; width: 28px; height: 28px; padding: 6px; border: 0; border-radius: 16px; background: none; }
-  .back:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
-  .back:active { background: color-mix(in srgb, currentColor 30%, transparent); }
-  h1 { flex: 1; margin: 0 28px 0 0; font-size: inherit; font-weight: 600; line-height: 18px; text-align: center; }
-  .sep.first { padding-top: 0; }
-  /* #appMenu-fxa-separator.proton-zap: Nova's tab accent, violet-30 to orange-30 */
-  .sep.zap::before { border-image: linear-gradient(96deg, #b89cff 20.68%, #ff9565 79.34%) 1; }
-  u { text-decoration-thickness: 1px; }
+
+  .sync { position: relative; flex: none; display: flex; align-items: center; gap: 11px; margin: 8px 8px 0; padding: 14.6667px; }
+  .sync img { width: 40px; flex: none; }
+  .sync-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 7.3333px; padding-right: 39.3333px; }
+  .sync-heading { margin: 1px 0 -1px; font-size: 16.6167px; font-weight: 600; line-height: 20px; }
+  .sync .dismiss { position: absolute; top: 7.3333px; right: 8px; width: 32px; height: 32px; }
+
+  .groups { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .groups img { width: 229px; height: 161px; padding: 8px; box-sizing: border-box; }
+  .groups p { margin: 0 8px; padding: 8px; }
+  .groups-heading { font-size: 17.6px; line-height: 22px; }
+  .groups-text { line-height: 18px; color: color-mix(in srgb, currentColor 69%, transparent); }
+  .groups .btn { margin: 8px; }
+
   .device { margin: 0 8px 4px; padding: 8px; }
-  .device-box {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 7.3333px; padding: 11px; border-radius: 12px; line-height: 18px;
-    background: light-dark(#e7e1f8, #3e315f); color: light-dark(#271c48, #f5ecff);
-  }
+  .device-box { display: flex; flex-direction: column; align-items: flex-start; gap: 7.3333px; padding: 11px; }
 </style>

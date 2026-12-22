@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { display, fixup, labelFor, searchUrl } from '../../src/desktop/apps/firefox/url';
+import { bestTitle, display, fixup, isSecure, labelFor, searchUrl, siteName } from '../../src/desktop/apps/firefox/url';
 import { colorFor, LINKS } from '../../src/desktop/apps/firefox/links';
 
 const search = (q: string) => `https://www.google.com/search?client=ubuntu-sn&channel=fs&q=${q}`;
@@ -58,5 +58,26 @@ describe('New Tab letter tiles', () => {
   test('each shortcut gets the colour real Firefox gave it', () => {
     // Read from the real New Tab with these six pinned: GitHub rgb(202,150,0), X rgb(201,106,0) and so on.
     expect(LINKS.map((l) => colorFor(l.title))).toEqual(['#CA9600', '#CA9600', '#C96A00', '#C96A00', '#009E97', '#004CA4']);
+  });
+});
+
+describe('names in the panels', () => {
+  test.each([
+    ['http://plain.test/frame', 'plain.test/…/frame'],
+    ['https://a.test/docs/guide.html?x=1', 'a.test/…/guide.html'],
+    ['https://a.test/', 'a.test/'],
+    ['http://localhost:8009/docs/?q=1', 'localhost/docs/?q=1'],
+    ['file:///home/me/page.html', 'page.html'],
+  ])('a page with no title: %s is %s', (url, name) => expect(bestTitle(url)).toBe(name));
+
+  test.each([
+    ['https://www.example.com/a', 'example.com'],
+    ['https://shop.example.co.uk/', 'example.co.uk'],
+    ['http://localhost:8009/', 'localhost:8009'],
+    ['http://127.0.0.1/', '127.0.0.1'],
+  ])('the site protection panel names %s %s', (url, name) => expect(siteName(url)).toBe(name));
+
+  test('https and this computer are secure, plain http is not', () => {
+    expect(['https://a.test/', 'http://localhost:1/', 'http://127.0.0.1/', 'http://a.test/'].map(isSecure)).toEqual([true, true, true, false]);
   });
 });

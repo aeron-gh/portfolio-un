@@ -296,3 +296,161 @@ test('a server that is not running on this computer gets its own hints', async (
   ]);
   await expect(ff(page).getByRole('button', { name: 'Try Again' })).toBeFocused();
 });
+
+const panel = (page: Page) => ff(page).locator('.fx-panel');
+const row = (page: Page, name: string | RegExp) => panel(page).getByRole('button', { name, exact: true });
+const press = (page: Page, name: string) => ff(page).getByRole('button', { name, exact: true }).click();
+const tabs = (page: Page) => ff(page).getByRole('tab');
+const recent = (page: Page) => panel(page).locator('.view:not([inert]) h2 ~ .item .label');
+
+test('☰ History lists the pages visited, newest first, and a click opens one here', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  await visit(page, 'two.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page Two/);
+  await visit(page, 'nosuch.test'); // an error page is not history
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Problem loading page/);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await expect(recent(page)).toHaveText(['Page Two', 'Page One']);
+  await expect(row(page, 'Recently Closed Tabs')).toBeDisabled();
+  await row(page, 'Page One').click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  await expect(tabs(page)).toHaveCount(1);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await expect(recent(page)).toHaveText(['Page One', 'Page Two']);
+});
+
+test('☰ History opens a closed tab again, and Back returns to the list before', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page Two/);
+  await page.keyboard.press('Control+w');
+  await expect(tabs(page)).toHaveCount(1);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await expect(row(page, 'Reopen all tabs')).toBeVisible();
+  await row(page, 'Back').click();
+  await expect(row(page, 'Search History')).toBeVisible();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Page Two').click();
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two']);
+});
+
+test('☰ Bookmarks has Firefox’s own four, and shows the bookmarks toolbar', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page).locator('.bookmarks')).toHaveCount(0);
+  await press(page, 'Open application menu');
+  await row(page, 'Bookmarks').click();
+  await expect(recent(page)).toHaveText(['Get Involved', 'Get Help', 'Customize Firefox', 'About Us']);
+  await row(page, 'Show bookmarks toolbar').click();
+  await expect(ff(page).locator('.bookmarks')).toBeVisible();
+  await press(page, 'Open application menu');
+  await row(page, 'Bookmarks').click();
+  await expect(row(page, 'Hide bookmarks toolbar')).toBeVisible();
+});
+
+test('the arrow keys go into a list of the ☰ panel and out again', async ({ page }) => {
+  await open(page);
+  await press(page, 'Open application menu');
+  await row(page, 'More Tools').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(row(page, 'Remote Debugging')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row(page, 'More Tools')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+});
+
+test('the tab list picks and closes tabs, and drops copies of the same page', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  for (const site of ['two.test', 'one.test']) {
+    await page.keyboard.press('Control+t');
+    await visit(page, site);
+  }
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two', 'Page One']);
+  await press(page, 'Search and manage tabs');
+  await row(page, 'Close Duplicate Tabs').click();
+  await expect(tabs(page)).toHaveText(['Page Two', 'Page One']); // the open one stays
+  await press(page, 'Search and manage tabs');
+  await expect(row(page, 'Close Duplicate Tabs')).toHaveCount(0);
+  await row(page, 'Page Two').click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page Two/);
+  await press(page, 'Search and manage tabs');
+  await row(page, 'Close Page Two').click();
+  await expect(tabs(page)).toHaveText(['Page One']);
+  await expect(panel(page)).toBeVisible(); // closing one keeps the list open
+});
+
+test('a tab’s right-click menu opens over the tab list, and Escape closes only the menu', async ({ page }) => {
+  await open(page);
+  await press(page, 'Search and manage tabs');
+  await row(page, 'New Tab').click({ button: 'right' });
+  await expect(item(page, 'Pin Tab')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(item(page, 'Pin Tab')).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+});
+
+test('the shield turns tracking protection off for a site, and on again', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  const toggle = panel(page).locator('.toggle');
+  await press(page, 'Site protection');
+  await expect(panel(page)).toContainText('Firefox is on guard');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(panel(page)).toHaveCount(0); // the page loads again without it
+  await press(page, 'Site protection');
+  await expect(panel(page)).toContainText('You turned off protections');
+  await toggle.click();
+  await press(page, 'Site protection');
+  await expect(panel(page)).toContainText('Firefox is on guard');
+  await row(page, 'Connection secure').click();
+  await expect(panel(page).getByRole('heading', { name: 'Connection protections for one.test' })).toBeVisible();
+});
+
+test('the shield warns about a plain http page, and is greyed on an error page', async ({ page }) => {
+  await answer(page, { 'plain.test': { url: 'http://plain.test/', frame: true, title: 'Plain' } });
+  await page.route('http://plain.test/', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Plain</h1>' }));
+  await open(page);
+  await visit(page, 'http://plain.test/');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Plain/);
+  await press(page, 'Site protection');
+  await expect(panel(page)).toContainText('Your connection isn’t secure');
+  await page.keyboard.press('Escape');
+  await visit(page, 'nosuch.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Problem loading page/);
+  await press(page, 'Site protection');
+  await expect(panel(page)).toContainText('Connection failure');
+  await expect(panel(page).locator('.toggle')).toBeDisabled();
+});
+
+test('one toolbar panel shows at a time, and its button closes it', async ({ page }) => {
+  await open(page);
+  await expect(ff(page).locator('.dot')).toBeVisible();
+  await press(page, 'Account');
+  await expect(panel(page)).toContainText('Sign in to sync');
+  await expect(ff(page).locator('.dot')).toHaveCount(0); // seen once, the blue dot is gone
+  await press(page, 'Extensions');
+  await expect(panel(page)).toHaveCount(1);
+  await expect(panel(page)).toContainText('A few extensions go a long way');
+  await press(page, 'Extensions');
+  await expect(panel(page)).toHaveCount(0);
+});

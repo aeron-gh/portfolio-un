@@ -20,6 +20,8 @@
   import { bookmarksMenu, historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
   import NetError from './NetError.svelte';
   import NewTab from './NewTab.svelte';
+  import type { PanelProps } from './Panel.svelte';
+  import type all from './panels';
   import UrlBar from './UrlBar.svelte';
   import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
@@ -36,11 +38,16 @@
   const maximized = $derived(w.win.state === 'maximized');
   let urlbar = $state<UrlBar>();
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
-  let appMenu = $state(false);
-  const appMenuView = import('./AppMenu.svelte'); // a file of its own, on its way before the first click
+  let panel = $state<{ name: keyof typeof all; anchor: HTMLElement } | null>(null);
+  const panels = import('./panels'); // a file of its own, on its way before the first click
+  // A toolbar button opens its panel on the press, or on a click from the keyboard.
+  const opens = (name: keyof typeof all) => (e: MouseEvent) => {
+    if (e.type === 'click' ? e.detail : e.button) return;
+    panel = panel?.name === name ? null : { name, anchor: e.currentTarget as HTMLElement };
+    if (name === 'account') account.seen = true;
+  };
   let handoff = $state<Handoff>('');
   let root = $state<HTMLElement>();
-  let menuButton = $state<HTMLElement>();
 
   // The page title and the brand, or the brand alone (browser.ftl, browser-window-title)
   $effect(() => {
@@ -173,6 +180,10 @@
   }
   onDestroy(() => clearTimeout(linkTimer));
 
+  const act: PanelProps['act'] = {
+    open: (url, newTab) => (newTab ? void addTab(b, url) : navigate(url)),
+    closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy,
+  };
   const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && tab.kind === 'newtab'));
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
 </script>
@@ -203,7 +214,7 @@
         {/each}
         <button class="tb" data-menu="newtab" title="Open a new tab (Ctrl+T)" aria-label="New Tab" onclick={() => addTab(b)}><span class="box" style:--i={ic('plus')}></span></button>
       </div>
-      <button class="tb" data-menu="button" title="Search and manage tabs" aria-label="Search and manage tabs"><span class="box" style:--i={ic('search-tabs')}></span></button>
+      <button class="tb" class:open={panel?.name === 'tabs'} onmousedown={opens('tabs')} onclick={opens('tabs')} data-menu="button" title="Search and manage tabs" aria-label="Search and manage tabs"><span class="box" style:--i={ic('search-tabs')}></span></button>
       <div class="wbuttons" data-menu="fixed">
         <button class="wb" title="Minimize" aria-label="Minimize" onclick={() => minimize(winId)}><span style:--i={gtk('window-minimize-symbolic')}></span></button>
         <button class="wb" title={maximized ? 'Restore Down' : 'Maximize'} aria-label={maximized ? 'Restore Down' : 'Maximize'} onclick={() => toggleMaximize(winId)}>
@@ -227,15 +238,14 @@
         <button class="tb" data-menu="button" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
       {/if}
       <div class="spring"></div>
-      <UrlBar bind:this={urlbar} bind:handoff {tab} onnavigate={navigate} onmenu={openMenu} />
+      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} onnavigate={navigate} onmenu={openMenu} />
       <div class="spring"></div>
-      <button class="tb" data-menu="button" title="Account" aria-label="Account" onclick={() => (account.seen = true)}>
+      <button class="tb" class:open={panel?.name === 'account'} onmousedown={opens('account')} onclick={opens('account')} data-menu="button" title="Account" aria-label="Account">
         <span class="box" style:--i={ic('avatar-empty')}></span>
         {#if !account.seen}<span class="dot" style:background-image={ic('badge-blue')}></span>{/if}
       </button>
-      <button class="tb" data-menu="extensions" title="Extensions" aria-label="Extensions"><span class="box" style:--i={ic('extension')}></span></button>
-      <button class="tb last" class:open={appMenu} data-menu="fixed" title="Open application menu" aria-label="Open application menu" bind:this={menuButton}
-        onmousedown={(e) => e.button === 0 && (appMenu = !appMenu)} onclick={(e) => e.detail === 0 && (appMenu = !appMenu)}>
+      <button class="tb" class:open={panel?.name === 'extensions'} onmousedown={opens('extensions')} onclick={opens('extensions')} data-menu="extensions" title="Extensions" aria-label="Extensions"><span class="box" style:--i={ic('extension')}></span></button>
+      <button class="tb last" class:open={panel?.name === 'menu'} onmousedown={opens('menu')} onclick={opens('menu')} data-menu="fixed" title="Open application menu" aria-label="Open application menu">
         <span class="box" style:--i={ic('menu')}></span>
       </button>
     </div>
@@ -276,15 +286,11 @@
     <div class="link-box" class:shown={link.shown} class:aside={link.aside} bind:this={linkBox}><span>{display(link.url)}</span></div>
   </div>
 
-  {#if appMenu}
-    {#await appMenuView then { default: AppMenu }}
-      <AppMenu
-        anchor={menuButton!}
-        zoom={tab.zoom}
-        web={/^https?:/.test(tab.url)}
-        onclose={() => (appMenu = false)}
-        act={{ newTab: () => addTab(b), newWindow: () => void launch('firefox'), quit, about: openAbout, openPage: (url) => addTab(b, url), zoom: zoomBy }}
-      />
+  {#if panel}
+    {@const { name, anchor } = panel}
+    {#await panels then { default: all }}
+      {@const Panel = all[name]}
+      <Panel {anchor} {b} {tab} {act} onclose={() => (panel = null)} />
     {/await}
   {/if}
   {#if menu}<Menu {...menu} onclose={() => (menu = null)} />{/if}
