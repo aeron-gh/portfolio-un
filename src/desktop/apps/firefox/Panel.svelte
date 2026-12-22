@@ -17,6 +17,7 @@
     act: {
       open: (url: string, newTab?: boolean) => void; closeTab: (t: Tab) => void; newWindow: () => void; quit: () => void;
       about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void; search: (m: Mode, behind: boolean) => void;
+      star: () => void; showToolbar: () => void; saved: () => void;
     };
   };
   const broken: Record<string, boolean> = $state({}); // site icons that did not load
@@ -28,11 +29,12 @@
   import { openLayer, type Layer } from '../../system/layers.svelte';
   import back from './icons/arrow-left.svg?url';
 
-  let { anchor, onclose, views, path = $bindable(['main']), width = 22.35, lock = false, start = false, page }: {
+  let { anchor, onclose, views, path = $bindable(['main']), width = 22.35, lock = false, start = false, page, onescape }: {
     anchor: HTMLElement; onclose: () => void; views: Record<string, View>; path?: string[];
-    width?: number; // in em
+    width?: number; // in em, or 0 for as wide as its rows
     lock?: boolean; // every page keeps the main page's height (lockpanelvertical)
     start?: boolean; // the left edges line up, not the right ones
+    onescape?: () => void; // the panel is a form: Escape cancels it, and the arrow keys stay in its fields
     page?: HTMLElement; // a page's own menu: it stays inside the page, as wide as its rows
   } = $props();
   const here = $derived(path.at(-1)!);
@@ -75,11 +77,11 @@
 
   // PanelMultiView keyNavigation: the panel has the keys while it is open.
   function onkeydowncapture(e: KeyboardEvent): void {
-    if (!layer.top() || !/^(Escape|Arrow(Up|Down|Left|Right))$/.test(e.key)) return;
+    if (!layer.top() || !(onescape ? /^Escape$/ : /^(Escape|Arrow(Up|Down|Left|Right))$/).test(e.key)) return;
     e.preventDefault();
     e.stopPropagation();
     const now = document.activeElement as HTMLElement;
-    if (e.key === 'Escape') return onclose();
+    if (e.key === 'Escape') return (onescape ?? onclose)();
     if (e.key === 'ArrowLeft') return void (path.length > 1 && (path = path.slice(0, -1)));
     if (e.key === 'ArrowRight') return void (el!.contains(now) && now.querySelector('.nav') && now.click());
     const step = e.key === 'ArrowDown' ? 1 : -1;
@@ -114,7 +116,7 @@
 
 <div
   class="panel fx-panel" class:lock class:own={page} popover="manual" role="menu" tabindex="-1" bind:this={el}
-  style:width={page ? 'max-content' : `${Math.round(wide)}px`} style:left="{at.left}px" style:top="{at.top}px" style:max-height={at.room ? `${at.room}px` : 'none'}
+  style:width={page || !width ? 'max-content' : `${Math.round(wide)}px`} style:left="{at.left}px" style:top="{at.top}px" style:max-height={at.room ? `${at.room}px` : 'none'}
 >
   {#each Object.entries(views) as [name, view] (name)}
     <div

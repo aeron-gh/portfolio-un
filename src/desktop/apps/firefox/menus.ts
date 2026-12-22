@@ -8,10 +8,11 @@ import dollar from './icons/dollar.svg?url';
 import fingerprint from './icons/fingerprint.svg?url';
 import forward from './icons/forward.svg?url';
 import reloadIcon from './icons/reload.svg?url';
+import starred from './icons/bookmark.svg?url';
 import star from './icons/bookmark-hollow.svg?url';
 import stopIcon from './icons/close.svg?url';
 import type { MenuItem, Row } from './Menu.svelte';
-import { addTab, clip, closeTab, copy, go, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Tab } from './session.svelte';
+import { addTab, clip, closeTab, copy, go, marks, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Tab } from './session.svelte';
 import { fixup, isSearch, searchUrl } from './url';
 
 const web = (url: string) => /^https?:/.test(url);
@@ -84,7 +85,7 @@ export function tabMenu(winId: string, b: Browser, t: Tab): MenuItem[] {
 export const newTabMenu = (b: Browser): MenuItem[] => [{ label: 'New Tab', run: () => addTab(b) }, 'sep', ...containers];
 
 /** browser-places.js buildBookmarksToolbarSubmenu: Ctrl+Shift+B stands at what it would do next. */
-function bookmarksToolbar(): Row {
+export function bookmarksToolbar(): Row {
   const row = (label: string, key: string, mode: typeof prefs.bookmarks, next: boolean): Row =>
     ({ label, key, radio: prefs.bookmarks === mode, keys: next ? 'Ctrl+Shift+B' : undefined, run: () => (prefs.bookmarks = mode) });
   const never = prefs.bookmarks === 'never';
@@ -119,21 +120,6 @@ export function toolbarMenu(b: Browser, on: 'strip' | 'empty' | 'sidebar' | 'but
   return [...top, { label: 'Menu Bar', key: 'M', check: false }, bookmarksToolbar(), 'sep', { label: 'Customize Toolbar…', key: 'C' }];
 }
 
-/** #placesContext on the empty bookmarks toolbar */
-export const bookmarksMenu = (): MenuItem[] => [
-  { label: 'Open All Bookmarks', key: 'O', disabled: true },
-  'sep',
-  { label: 'Add Bookmark…', key: 'k' },
-  { label: 'Add Folder…', key: 'F' },
-  { label: 'Add Separator', key: 'S' },
-  'sep',
-  { label: 'Paste', key: 'P', disabled: true },
-  'sep',
-  bookmarksToolbar(),
-  { label: 'Show Other Bookmarks', key: 'h', disabled: true, check: true },
-  { label: 'Manage Bookmarks', key: 'M' },
-];
-
 /** #backForwardMenu: up to 15 pages around this one, newest first. Nothing for a tab with one page. */
 export function historyMenu(t: Tab): MenuItem[] {
   const pages = [...t.back, visit(t), ...t.forward.toReversed()];
@@ -151,12 +137,12 @@ export function historyMenu(t: Tab): MenuItem[] {
 }
 
 /** #contentAreaContextMenu on Firefox's own pages. A framed site shows the visitor's browser's menu. */
-export const pageMenu = (t: Tab): MenuItem[] => [
+export const pageMenu = (t: Tab, mark: () => void): MenuItem[] => [
   [
     { label: 'Back', icon: back, disabled: !t.back.length, run: () => step(t, -1) },
     { label: 'Forward', icon: forward, disabled: !t.forward.length, run: () => step(t, 1) },
     t.loading ? { label: 'Stop', icon: stopIcon, run: () => stop(t) } : { label: 'Reload', icon: reloadIcon, run: () => reload(t) },
-    { label: 'Bookmark Page…', icon: star },
+    marks.some((m) => m.url === t.url) ? { label: 'Edit Bookmark…', icon: starred, run: mark } : { label: 'Bookmark Page…', icon: star, run: mark },
   ],
   'sep',
   { label: 'Save Page As…', key: 'P' },

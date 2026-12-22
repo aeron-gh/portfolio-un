@@ -5,6 +5,7 @@
   import { tick } from 'svelte';
   import arrowDown from './icons/arrow-down-12.svg?url';
   import goIcon from './icons/forward.svg?url';
+  import starred from './icons/bookmark.svg?url';
   import starIcon from './icons/bookmark-hollow.svg?url';
   import defaultFavicon from './icons/defaultFavicon.svg?url';
   import close from './icons/close.svg?url';
@@ -18,12 +19,12 @@
   import type { MenuItem } from './Menu.svelte';
   import { fieldMenu } from './menus';
   import type * as Panels from './panels';
-  import { top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
+  import { marks, top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
   import { display, fixup, isSearch, isSecure, siteName } from './url';
 
   type Opener = { open: boolean; press: (e: MouseEvent) => void };
-  let { tab, handoff = $bindable(''), shield, picker, panels, onnavigate, onmenu }: {
-    tab: Tab; handoff: Handoff; shield: Opener; picker: Opener; panels: Promise<typeof Panels>; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
+  let { tab, handoff = $bindable(''), shield, picker, star, panels, onnavigate, onmenu }: {
+    tab: Tab; handoff: Handoff; shield: Opener; picker: Opener; star: Opener; panels: Promise<typeof Panels>; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
   } = $props();
 
   let input = $state<HTMLInputElement>();
@@ -80,6 +81,13 @@
     handoff = 'caret';
   }
   export const hasKeys = () => focused;
+  /** handleRevert: the page's own address again. */
+  export function revert(): void {
+    typed = null;
+    full = false;
+    tab.mode = undefined;
+  }
+  const marked = $derived(star.open || marks.some((m) => m.url === tab.url)); // filled as soon as its panel opens
   /** Starts or ends a search mode. What was typed stays, but not the page's own address. */
   export async function search(to?: Mode, all = false): Promise<void> {
     input?.focus();
@@ -165,9 +173,7 @@
       // UrlbarController: first the list closes, then a changed address goes back to the page's, then focus leaves.
       if (open && rows.length) open = false;
       else if (typed !== null || mode) {
-        typed = null;
-        full = false;
-        tab.mode = undefined;
+        revert();
         void tick().then(() => input?.select());
       } else input?.closest<HTMLElement>('.ff')?.focus({ preventScroll: true }); // the page has the keyboard then, so shortcuts still work
     }
@@ -266,7 +272,9 @@
       {#if tab.zoom !== 1}
         <button class="box zoom" title="Reset zoom level (Ctrl+0)" tabindex="-1" onclick={() => (tab.zoom = 1)}>{Math.round(tab.zoom * 100)}%</button>
       {/if}
-      <button class="box" title="Bookmark this page (Ctrl+D)" tabindex="-1"><span class="i" style:--i="url({starIcon})"></span></button>
+      <button class="box star" class:open={star.open} class:marked title="{marked ? 'Edit this bookmark' : 'Bookmark this page'} (Ctrl+D)" tabindex="-1" onclick={star.press}>
+        <span class="i" style:--i="url({marked ? starred : starIcon})"></span>
+      </button>
     {/if}
   </div>
 </div>
@@ -309,6 +317,7 @@
   .shut:active { background: color-mix(in srgb, currentColor 30%, transparent); }
   .zoom { height: auto; margin-inline: 6px; font-size: .8em; padding: 3px 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
+  .marked .i { background: var(--accent); }
   .i.drop { width: 12px; height: 12px; transition: transform .3s ease-in-out; }
   .open .drop { transform: rotate(-180deg); }
   .field { position: relative; flex: 1; min-width: 0; height: 32px; margin-inline: .45em; } /* --urlbar-input-gap */
