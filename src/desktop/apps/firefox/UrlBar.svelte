@@ -18,13 +18,13 @@
   import warning from './icons/trust-icon-warning.svg?url';
   import type { MenuItem } from './Menu.svelte';
   import { fieldMenu } from './menus';
-  import type * as Panels from './panels';
+  import type * as Lists from './search';
   import { marks, top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
   import { display, fixup, isSearch, isSecure, siteName } from './url';
 
   type Opener = { open: boolean; press: (e: MouseEvent) => void };
-  let { tab, handoff = $bindable(''), shield, picker, star, panels, onnavigate, onmenu }: {
-    tab: Tab; handoff: Handoff; shield: Opener; picker: Opener; star: Opener; panels: Promise<typeof Panels>; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
+  let { tab, handoff = $bindable(''), shield, picker, star, lists, onnavigate, onmenu }: {
+    tab: Tab; handoff: Handoff; shield: Opener; picker: Opener; star: Opener; lists: Promise<typeof Lists>; onnavigate: (url: string, newTab: boolean) => void; onmenu: (e: MouseEvent, items: MenuItem[]) => void;
   } = $props();
 
   let input = $state<HTMLInputElement>();
@@ -55,7 +55,7 @@
   });
 
   const rows = $derived.by((): Result[] => {
-    if (mode) return mode.list(value.trim());
+    if (mode) return mode.list(value.trim(), tab);
     // the shortcuts until something is typed, then one row: Google suggestions are not fetched
     if (typed === null || !typed.trim()) return top.links.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url, badge: [pinMark, pinMask] })); // never visited, so the globe
     const to = fixup(typed)!;
@@ -111,7 +111,7 @@
   });
   /** Ctrl+K, and Ctrl+Up or Down to the mode before or after. */
   export async function pick(step = 0): Promise<void> {
-    const { ENGINES, LOCAL } = await panels;
+    const { ENGINES, LOCAL } = await lists;
     const all = [...ENGINES, ...LOCAL];
     const at = step && all.findIndex((m) => m.name === (mode?.name ?? 'Google'));
     void search(all.at((at + step) % all.length), !step);
@@ -153,6 +153,27 @@
     onnavigate(to, newTab); // the page then takes the keyboard
   }
 
+  // UrlbarShared.RESTRICT_TOKENS: one of these signs and a space starts a search mode
+  let signed = $state(false); // the → button stays after a sign, though the field is empty again
+  async function oninput(): Promise<void> {
+    typed = input!.value;
+    signed = false;
+    open = true;
+    selected = first();
+    const token = typed[1] === ' ' && !mode ? '*%^>?'.indexOf(typed[0]) : -1;
+    if (token < 0) return;
+    typed = typed.slice(2);
+    signed = true;
+    const { ENGINES, LOCAL } = await lists;
+    void search([...LOCAL, ENGINES[0]][token]);
+  }
+  function take(row?: Result, newTab = false): void {
+    if (!row?.run) return commit(row?.to ?? null, newTab);
+    revert();
+    open = false;
+    row.run();
+  }
+
   function onkeydown(e: KeyboardEvent): void {
     if (handoff === 'caret' && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) handoff = 'typing';
     const last = rows.length - 1;
@@ -161,11 +182,13 @@
       if (e.altKey) return switcher?.focus(), switcher?.click();
       if (e.ctrlKey) return void pick(e.key === 'ArrowDown' ? 1 : -1);
       open = true;
-      selected = e.key === 'ArrowDown' ? (selected >= last ? -1 : selected + 1) : selected < 0 ? last : selected - 1;
+      do selected = e.key === 'ArrowDown' ? (selected >= last ? -1 : selected + 1) : selected < 0 ? last : selected - 1;
+      while (rows[selected]?.off);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const canonized = e.ctrlKey && typed && !mode ? fixup(typed, true) : null;
-      commit(canonized ?? (open && selected >= 0 ? rows[selected]?.to ?? null : target()), e.altKey);
+      if (!canonized && open && selected >= 0) return take(rows[selected], e.altKey);
+      commit(canonized ?? target(), e.altKey);
     } else if (e.key === 'Backspace' && mode && !e.shiftKey && !input!.selectionEnd) {
       e.preventDefault();
       void search();
@@ -203,18 +226,7 @@
 <div class="urlbar" class:focused={lit}>
   {#if open && lit && rows.length}
     <div class="popup">
-      <div class="view" role="listbox" tabindex="-1" onmousedown={(e) => e.preventDefault()}>
-        {#each rows as row, i (row.to + i)}
-          <button class="result" class:selected={i === selected} role="option" aria-selected={i === selected} onclick={() => commit(row.to)}>
-            <span class="inner">
-              <span class="favicon" class:pinned={row.badge} style:--i="url({row.icon})" style:--pin="url({row.badge?.[0]})" style:--cut="url({row.badge?.[1]})">{#if row.img}<img src={row.img} alt="" onerror={(e) => (e.currentTarget as Element).remove()} />{/if}</span>
-              <span class="title">{row.title}</span>
-              {#if row.action}<span class="sep hide">•</span><span class="action hide">{row.action}</span>
-              {:else}<span class="sep">•</span><span class="url">{row.url}</span>{/if}
-            </span>
-          </button>
-        {/each}
-      </div>
+      {#await lists then { Results }}<Results {rows} {selected} words={typed ?? ''} onpick={take} />{/await}
     </div>
   {:else}
     <div class="background"></div>
@@ -233,7 +245,7 @@
         <button class="pick" title="{mode?.name ?? 'Google'}, pick a search engine" tabindex={focused ? 0 : -1} bind:this={switcher}
           onkeydown={(e) => e.key === 'ArrowDown' && switcher!.click()} onmousedown={picker.press} onclick={picker.press}>
           {#if mode?.icon}<span class="i" style:--i="url({mode.icon})"></span>{:else}<img src={mode?.img ?? google} alt="" />{/if}
-          {#if mode}{mode.name}{:else}<span class="i drop" style:--i="url({arrowDown})"></span>{/if}
+          {#if mode}<span class="name">{mode.name}</span>{:else}<span class="i drop" style:--i="url({arrowDown})"></span>{/if}
         </button>
         {#if mode}<button class="shut" title="Close" tabindex="-1" style:--i="url({close})" onmousedown={(e) => e.preventDefault()} onclick={() => void search()}></button>{/if}
       </div>
@@ -247,7 +259,7 @@
         spellcheck="false"
         autocomplete="off"
         class:formatted={!focused && typed === null && web}
-        oninput={(e) => ((typed = e.currentTarget.value), (open = true), (selected = first()))}
+        {oninput}
         onmousedown={(e) => {
           fresh = !focused;
           if (handoff) handoff = 'typing';
@@ -264,7 +276,7 @@
         <div class="shown" aria-hidden="true"><span class="dim">{parts[0]}</span>{parts[1]}<span class="dim">{parts[2]}</span></div>
       {/if}
     </div>
-    {#if lit && typed}
+    {#if lit && (typed || (signed && mode))}
       <button class="box" title="Go to the address in the Location Bar" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => commit(target())}>
         <span class="i" style:--i="url({goIcon})"></span>
       </button>
@@ -310,7 +322,7 @@
   .trust-label { margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
   .switcher { padding: 0; background: color-mix(in srgb, currentColor 16%, transparent); }
   .pick { display: flex; align-items: center; gap: 7.3333px; height: 24px; padding: 0 8.3333px; border: 0; background: none; color: inherit; font: inherit; line-height: 18px; white-space: nowrap; }
-  .switcher img, .favicon img { display: block; width: 16px; height: 16px; }
+  .switcher img { display: block; width: 16px; height: 16px; }
   .shut { width: 16px; height: 16px; margin: 0 8.3333px 0 -1px; padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; }
   .shut::before { content: ''; display: block; height: 16px; background: currentColor; mask: var(--i) center / 10px no-repeat; opacity: .6; }
   .shut:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
@@ -318,6 +330,7 @@
   .zoom { height: auto; margin-inline: 6px; font-size: .8em; padding: 3px 7px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .i { display: block; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / contain no-repeat; flex: none; }
   .marked .i { background: var(--accent); }
+  .name { position: relative; top: 1px; }
   .i.drop { width: 12px; height: 12px; transition: transform .3s ease-in-out; }
   .open .drop { transform: rotate(-180deg); }
   .field { position: relative; flex: 1; min-width: 0; height: 32px; margin-inline: .45em; } /* --urlbar-input-gap */
@@ -325,29 +338,11 @@
     width: 100%; height: 100%; padding: 0; border: 0; outline: none; background: none; color: inherit; font: inherit; line-height: 32px;
   }
   input::placeholder { color: color-mix(in srgb, currentColor 54%, transparent); opacity: 1; }
-  input::selection { background: var(--accent); color: #fff; }
+  /* Firefox draws the letters 1px lower than Chromium, but not the selection: they are their own shadow. */
+  input { -webkit-text-fill-color: transparent; text-shadow: 0 1px currentColor; }
+  input::selection { background: var(--accent); color: transparent; text-shadow: 0 1px #fff; }
   input.formatted { color: transparent; }
-  .shown { position: absolute; inset: 0; line-height: 32px; white-space: pre; overflow: hidden; pointer-events: none; }
+  .shown { position: absolute; inset: 1px 0 -1px; line-height: 32px; white-space: pre; overflow: hidden; pointer-events: none; }
   .dim { color: color-mix(in srgb, currentColor 56%, transparent); }
 
-  /* .urlbarView: rows are 36px pills with 3.67px between, the first 11px under the field. */
-  .view { padding: 7.3333px 0 4.3333px; }
-  .result { display: block; width: 100%; padding: 3.6667px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
-  .inner { display: flex; align-items: center; min-height: 21.6px; padding: 7.3333px 4px; border-radius: 24px; }
-  .result:hover .inner { background: color-mix(in srgb, currentColor 17%, transparent); }
-  .result.selected .inner { background: var(--accent); color: #fff; }
-  .favicon { position: relative; width: 16px; height: 16px; margin: 0 14px 0 6px; flex: none; }
-  .favicon::before { content: ''; position: absolute; inset: 0; background: currentColor; mask: var(--i) center / 16px no-repeat; }
-  /* view-nova.css [pinned]: a 24px pin mark centred on the icon, with its outline cut out of the icon. */
-  .pinned::before { mask: var(--i) center / 16px no-repeat, var(--cut) center / 24px no-repeat; mask-composite: intersect; }
-  .pinned img { mask: var(--cut) center / 24px no-repeat; }
-  .favicon:has(img)::before { display: none; }
-  .pinned::after { content: ''; position: absolute; inset: -4px; background: var(--link); mask: var(--pin) center / 24px no-repeat; }
-  .selected .pinned::after { background: currentColor; }
-  .title { position: relative; top: .8px; line-height: 21.5667px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sep { margin: 0 .6em; opacity: .6; }
-  .result:not(.selected, :hover) .hide { visibility: hidden; } /* a search row's action shows on the selected row only */
-  .action, .url { position: relative; top: .5px; font-size: 13.0833px; white-space: nowrap; }
-  .url { color: var(--link); }
-  .selected .url { color: inherit; }
 </style>

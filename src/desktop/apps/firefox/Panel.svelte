@@ -56,7 +56,7 @@
       return layer.close;
     }
     // A popup's place and size are whole pixels, and it stays on the screen.
-    const left = Math.round(start ? r.left : r.right - 1 / 3 - wide);
+    const left = Math.round(start ? r.left : Math.round(r.right) - 1 / 3 - wide);
     const top = Math.round(r.bottom);
     at = { left: Math.max(0, Math.min(left, innerWidth - Math.round(wide))), top, room: innerHeight - top };
     return layer.close;

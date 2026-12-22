@@ -890,6 +890,78 @@ test('the engines can be picked with the keyboard alone', async ({ page }) => {
   await expect(picker(page)).toHaveText('Bing');
 });
 
+const list = (page: Page, name: string) => panel(page).getByRole('button', { name: new RegExp(`^${name}`) });
+const titles = (page: Page) => results(page).locator('.title');
+
+test('Tabs mode finds an open tab, and going there closes the empty tab left behind', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two', 'New Tab']);
+  await page.keyboard.press('Control+Shift+a');
+  await expect(picker(page)).toHaveText('Tabs');
+  await expect(results(page)).toHaveText([/Page One\s*Switch to Tab/, /Page Two\s*Switch to Tab/]);
+  await expect(ff(page).getByText('Firefox Suggest')).toHaveCount(0);
+  await page.keyboard.type('two');
+  await expect(titles(page)).toHaveText(['Page Two']);
+  await expect(results(page).locator('strong')).toHaveText(['Two']); // the typed word is bold
+  await expect(ff(page).getByText('Firefox Suggest')).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two']);
+  await expect(tabs(page).last()).toHaveAttribute('aria-selected', 'true');
+  await press(page, 'Search and manage tabs');
+  await row(page, /^Search All Tabs/).click();
+  await expect(titles(page)).toHaveText(['Page One']); // not the tab in front
+  await results(page).click();
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two']); // a tab with a page stays
+  await expect(tabs(page).first()).toHaveAttribute('aria-selected', 'true');
+});
+
+test('Actions mode shows buttons, and the arrow keys pass over a greyed one', async ({ page }) => {
+  await answer(page, { 'support.mozilla.org': { url: 'https://support.mozilla.org/', frame: true, title: 'Mozilla Support' } });
+  await page.route('https://support.mozilla.org/**', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+  await open(page);
+  await picker(page).click();
+  await list(page, 'Actions').click();
+  await expect(results(page)).toHaveCount(23);
+  await page.keyboard.type('man');
+  await expect(titles(page)).toHaveText(['Manage bookmarks', 'Manage AI controls', 'Manage settings']);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('mute');
+  await expect(titles(page)).toHaveText(['Mute tabs playing audio']);
+  await expect(results(page)).toBeDisabled();
+  await page.keyboard.press('ArrowDown');
+  await expect(results(page)).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('help');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(tabs(page)).toHaveText(['New Tab', 'Mozilla Support']);
+});
+
+test('a sign and a space start a search mode, and the menus lead to their lists', async ({ page }) => {
+  await open(page);
+  for (const [sign, name] of [['*', 'Bookmarks'], ['%', 'Tabs'], ['^', 'History'], ['>', 'Actions'], ['?', 'Google']]) {
+    await page.keyboard.type(`${sign} `);
+    await expect(picker(page)).toHaveText(name);
+    await expect(addressField(page)).toHaveValue('');
+    await expect(button(page, 'Go to the address in the Location Bar')).toBeVisible();
+    await page.keyboard.press('Backspace');
+    await expect(picker(page)).toHaveText('');
+  }
+  for (const [name, entry] of [['Bookmarks', 'Search bookmarks'], ['History', 'Search History']]) {
+    await press(page, 'Open application menu');
+    await row(page, name).click();
+    await row(page, entry).click();
+    await expect(picker(page)).toHaveText(name);
+    await expect(addressField(page)).toBeFocused();
+  }
+});
+
 const star = (page: Page) => ff(page).locator('.box.star');
 const editor = (page: Page) => panel(page).locator('.star');
 const nameField = (page: Page) => editor(page).getByRole('textbox', { name: 'Name' });

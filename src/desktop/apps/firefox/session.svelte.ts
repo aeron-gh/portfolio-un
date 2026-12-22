@@ -16,11 +16,23 @@ export type Tab = Visit & {
   bar?: boolean; // the address bar had the keyboard when this tab was left
   mode?: Mode; // the address bar searches with this until a page loads
 };
-/** A row under the address bar. img: a site's own icon. badge: a mark in its corner, and the hole it sits in. */
-export type Result = { icon: string; img?: string; title: string; action?: string; url?: string; to: string; badge?: [string, string] };
+/** A row under the address bar. */
+export type Result = {
+  icon: string;
+  img?: string; // a site's own icon
+  title: string;
+  action?: string;
+  url?: string;
+  to?: string;
+  run?: () => void;
+  badge?: [string, string]; // a mark in the icon's corner, and the hole it sits in
+  kind?: 'tab' | 'action'; // an open tab, or an action drawn as a button
+  off?: boolean;
+  found?: boolean; // the typed words in it are bold
+};
 /** A search mode: an engine, or with no `to` a list of Firefox's own. hint and label: the empty field's text and its name. */
 export type Mode = {
-  name: string; img?: string; icon?: string; hint: string; label: string; to?: (text: string) => string; list: (text: string) => Result[];
+  name: string; img?: string; icon?: string; hint: string; label: string; to?: (text: string) => string; list: (text: string, tab: Tab) => Result[];
 };
 /** New Tab's search box hands its keys to the address bar: 'caret' until something is typed. */
 export type Handoff = '' | 'caret' | 'typing';
@@ -30,7 +42,8 @@ export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
 export const prefs: { bookmarks: 'always' | 'newtab' | 'never'; other: boolean } = $state({ bookmarks: 'newtab', other: true });
 export type Folder = 'toolbar' | 'menu' | 'other';
-export type Mark = Visit & { folder: Folder };
+/** rank: where one of Firefox's own four goes in the Bookmarks search, after the visitor's. */
+export type Mark = Visit & { folder: Folder; rank?: number };
 /** The bookmarks, newest first. places.ts puts Firefox's own four in. */
 export const marks: Mark[] = $state([]);
 /** New Tab's shortcuts, all pinned. on: they show, in this many rows of 8. */

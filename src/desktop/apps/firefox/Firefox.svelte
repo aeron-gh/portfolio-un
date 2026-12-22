@@ -38,10 +38,11 @@
   let urlbar = $state<UrlBar>();
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
   let panel = $state<{ name: PanelName; anchor: HTMLElement } | null>(null);
-  // Two files of their own, on their way before the first click
+  // Three files of their own, on their way before the first click
   const panels = import('./panels');
   const places = import('./places');
-  const all = Promise.all([panels, places]).then(([a, b]) => ({ ...a.default, ...b.default }));
+  const lists = import('./search');
+  const all = Promise.all([panels, places, lists]).then(([a, b, c]) => ({ ...a.default, ...b.default, ...c.default }));
   type PanelName = keyof Awaited<typeof all>;
   // A toolbar button opens its panel on the press, or on a click from the keyboard.
   const opens = (name: PanelName) => (e: MouseEvent) => {
@@ -149,6 +150,7 @@
       : e.ctrlKey && e.altKey && k === 'z' ? () => (sidebar = !sidebar)
       : ctrl && !e.shiftKey && k === 'f' ? () => find()
       : (ctrl && k === 'g') || e.key === 'F3' ? () => find(e.shiftKey ? -1 : 1)
+      : ctrl && e.shiftKey && k === 'a' ? async () => void urlbar?.search((await lists).LOCAL[1])
       : ctrl && e.shiftKey && k === 'b' ? () => (prefs.bookmarks = bookmarks ? 'never' : 'always')
       : null;
     if (!action) return;
@@ -274,7 +276,7 @@
         <button class="tb" data-menu="button" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
       {/if}
       <div class="spring"></div>
-      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} star={{ open: panel?.name === 'star', press: star }} {panels} onnavigate={navigate} onmenu={openMenu} />
+      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} star={{ open: panel?.name === 'star', press: star }} {lists} onnavigate={navigate} onmenu={openMenu} />
       <div class="spring"></div>
       <button class="tb" class:open={panel?.name === 'account'} onmousedown={opens('account')} onclick={opens('account')} data-menu="button" title="Account" aria-label="Account">
         <span class="box" style:--i={ic('avatar-empty')}></span>
