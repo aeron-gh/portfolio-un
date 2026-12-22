@@ -1,10 +1,11 @@
-// What opens from the toolbar and the tabs, one lazy file for all of it
+// What opens from the toolbar, the tabs and New Tab, one lazy file for all of it
 import Account from './Account.svelte';
 import AllTabs from './AllTabs.svelte';
 import AppMenu from './AppMenu.svelte';
 import Extensions from './Extensions.svelte';
 import SiteProtection from './SiteProtection.svelte';
 
+export { default as Shortcuts } from './Shortcuts.svelte';
 export { default as Sidebar } from './Sidebar.svelte';
 export { default as TabCard } from './TabCard.svelte';
 

@@ -4,6 +4,7 @@ import { fs } from '../../fs/fs.svelte';
 import { focus, launch, wm } from '../../wm/wm.svelte';
 import newTabIcon from './icons/icon32.png?url';
 import infoIcon from './icons/info.svg?url';
+import { LINKS, type Link } from './links';
 
 /** What a tab shows: one of Firefox's own pages, a site in a frame, a local file, or an error page.
  *  title is the page's own <title>, empty for none: the tab is then named by its address (labelFor). */
@@ -21,6 +22,14 @@ export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: numb
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility */
 export const prefs: { bookmarks: 'always' | 'newtab' | 'never' } = $state({ bookmarks: 'newtab' });
+/** New Tab's shortcuts, all pinned, and how many rows of 8 it shows. */
+export const top: { links: Link[]; rows: number } = $state({ links: [...LINKS], rows: 1 });
+/** What is open over New Tab. */
+export type Open = {
+  what: 'menu' | 'form' | 'delete';
+  at: number; // the shortcut's place, or for a new one -1 (the front) or the list's length (the end)
+  anchor?: HTMLElement;
+};
 /** Pages visited since the desktop started, newest first, each once, no error pages. */
 export const history: Visit[] = $state([]);
 function remember(tab: Tab): void {

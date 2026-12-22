@@ -10,13 +10,29 @@
   import pin from './icons/pin-12.svg?url';
   import plus from './icons/plus.svg?url';
   import wordmark from './icons/firefox-wordmark.svg?url';
-  import { colorFor, LINKS } from './links';
-  import type { Handoff } from './session.svelte';
+  import { colorFor } from './links';
+  import type * as Panels from './panels';
+  import { top, type Handoff, type Open } from './session.svelte';
 
-  let { handoff, onopen, onsearch }: { handoff: Handoff; onopen: (url: string) => void; onsearch: () => void } = $props();
+  let { handoff, panels, onopen, onsearch }: {
+    handoff: Handoff; panels: Promise<typeof Panels>; onopen: (url: string) => void; onsearch: () => void;
+  } = $props();
+  const shown = $derived(top.links.slice(0, top.rows * 8));
+  let open = $state<Open | null>(null);
+  let page = $state<HTMLElement>();
+  // The menu opens on the press, or on a click from the keyboard.
+  const menu = (at: number) => (e: MouseEvent) => {
+    if (e.type === 'click' ? e.detail : e.button) return;
+    open = open?.at === at ? null : { what: 'menu', at, anchor: e.currentTarget as HTMLElement };
+  };
 </script>
 
-<div class="newtab">
+{#snippet add()}
+  <button aria-label="Add Shortcut" title="Add Shortcut" style:--i="url({plus})" onclick={() => (open = { what: 'form', at: top.links.length })}></button>
+{/snippet}
+
+<div class="newtab" bind:this={page}>
+  <div class="scroll" inert={!!open && open.what !== 'menu'} onscroll={() => open?.what === 'menu' && (open = null)}>
   <div class="page">
     <h1 class="brand" aria-label="Firefox">
       <span class="logo" style:--logo="image-set(url({logo}) 1x, url({logo2x}) 2x)"></span>
@@ -27,8 +43,8 @@
       <button class="handoff {handoff}" style:--g="url({google})" onclick={onsearch}><span>Search with Google or enter address</span></button>
     </div>
     <ul class="sites">
-      {#each LINKS as site (site.url)}
-        <li class="site">
+      {#each shown as site, i (site.url)}
+        <li class="site" class:wide={i >= top.rows * 6} class:active={open?.what === 'menu' && open.at === i}>
           <a href={site.url} title={site.title} onclick={(e) => (e.preventDefault(), onopen(site.url))}>
             <span class="tile">
               <!-- never visited, so a coloured letter, as on a fresh profile -->
@@ -37,22 +53,27 @@
             </span>
             <span class="title"><span>{site.title}</span></span>
           </a>
-          <button class="more" aria-label="Open context menu for {site.title}" style:--i="url({more})"></button>
+          <button class="more" aria-label="Open context menu for {site.title}" aria-haspopup="menu" style:--i="url({more})" onmousedown={menu(i)} onclick={menu(i)}></button>
+          <!-- a full row has no room for the add button, so it shows beside the last tile -->
+          {#if i === shown.length - 1 && shown.length % 8 === 0 && top.rows < 4}<div class="add over">{@render add()}</div>{/if}
         </li>
       {/each}
-      <li class="add"><button aria-label="Add Shortcut" title="Add Shortcut" style:--i="url({plus})"></button></li>
+      {#if !shown.length || shown.length % 8}<li class="add" class:wide={shown.length >= top.rows * 6}>{@render add()}</li>{/if}
     </ul>
   </div>
   <button class="customize" aria-label="Customize New Tab" style:--i="url({edit})"><span>Customize</span></button>
+  </div>
+  {#if open}{#await panels then { Shortcuts }}{#key open}<Shortcuts bind:open page={page!} />{/key}{/await}{/if}
 </div>
 
 <style>
   .newtab {
     --text: #180e30; --box: #fff; --edge: 10%; --near: rgb(0 0 0 / .02); --far: rgb(0 0 0 / .04); --lift: rgb(58 57 68 / .2); --accent: #764edd; --accent-hover: #5939a8; --on-accent: #fff; --wordmark: #20123a;
-    position: absolute; inset: 0; overflow: auto; container-type: size;
-    background: #f7f6fb; color: var(--text); font: 15px/18px var(--font); color-scheme: light;
+    --bg: #f7f6fb; --hover: #d2c8ec; --press: #b6aad9; --field-focus-bg: var(--box); --field-focus-text: var(--text);
+    position: absolute; inset: 0; background: var(--bg); color: var(--text); font: 15px/18px var(--font); color-scheme: light;
   }
-  :global(.dark) .newtab { --text: #f2f0f8; --box: #252428; --edge: 6%; --near: rgb(0 0 0 / .06); --far: rgb(0 0 0 / .12); --lift: rgb(0 0 0 / .8); --accent: #b89cff; --accent-hover: #d4c1ff; --on-accent: #252428; --wordmark: #fbfbfe; background: #131215; color-scheme: dark; }
+  :global(.dark) .newtab { --text: #f2f0f8; --box: #252428; --edge: 6%; --near: rgb(0 0 0 / .06); --far: rgb(0 0 0 / .12); --lift: rgb(0 0 0 / .8); --accent: #b89cff; --accent-hover: #d4c1ff; --on-accent: #252428; --wordmark: #fbfbfe; --bg: #131215; --hover: #75669f; --press: #9687c0; color-scheme: dark; }
+  .scroll { position: absolute; inset: 0; overflow: auto; container-type: size; }
   .more, .add button, .customize { --mask: var(--i) center / 16px no-repeat; }
 
   /* The logo stays 170px down. Taller than 700px, the search box gets 22.5px above and below. */
@@ -97,18 +118,28 @@
     width: 75px; height: 36px; padding-top: 7.5px; font-size: 14.6667px; line-height: 18px; text-align: center; word-break: break-word;
   }
   .title span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  .pin, .more { position: absolute; opacity: 0; background: currentColor; mask: var(--mask); }
+  .pin, .more { position: absolute; opacity: 0; }
+  .pin, .more::before { background: currentColor; mask: var(--mask); }
   .pin { top: 1.125px; left: 1px; width: 12px; height: 12px; --mask: var(--i) center / 12px no-repeat; }
-  .more { top: 7.5px; left: 46.3px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9999px; color: #161423; }
+  .more { top: 7.5px; left: 46.3px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 9999px; background: none; color: #161423; }
+  .more::before { content: ''; display: block; width: 24px; height: 24px; }
+  .more:hover { background: var(--hover); }
+  .more:active, .active .more { background: var(--press); }
   :global(.dark) .more { color: #fcfbff; }
   /* Hovered, its pin and menu button fade in. */
-  .site:hover .tile, .site:focus-within .tile { box-shadow: 0 2px 8px var(--lift); }
-  .site:hover :is(.pin, .more), .site:focus-within :is(.pin, .more) { opacity: 1; transition: opacity 100ms ease-out 50ms; }
+  .site:is(:hover, :focus-within, .active) .tile { box-shadow: 0 2px 8px var(--lift); }
+  .site:is(:hover, :focus-within, .active) :is(.pin, .more) { opacity: 1; transition: opacity 100ms ease-out 50ms; }
   .site a:focus-visible .tile { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  /* The add-shortcut button needs the 8-column grid: the outer grid from 1001.25px. */
-  .add { display: none; width: 75px; }
-  @container (width >= 1046.25px) { .add { display: block; } .sites { grid-template-columns: repeat(8, auto); } }
+  /* The 7th and 8th of a row need the 8-column grid: the outer grid from 1001.25px. */
+  .add { width: 75px; }
+  .wide { display: none; }
+  .over { position: absolute; top: 0; left: 100%; padding-bottom: 30px; opacity: 0; transition: opacity 200ms ease-out; }
+  .site:hover .over { opacity: 1; transition-delay: 200ms; }
+  .sites:has(:focus-visible) .over { opacity: 1; }
+  .sites:has(.active) .over { opacity: 0; }
+  .add:only-child { grid-column: 1 / -1; min-height: 148.5px; }
+  @container (width >= 1046.25px) { .wide { display: block; } .sites { grid-template-columns: repeat(8, auto); } }
   .add button, .customize { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9999px; background: var(--accent); }
   .add button:hover, .customize:hover { background: var(--accent-hover); }
   .add button { margin: 23px 17.5px 0; }
