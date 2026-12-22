@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { bestTitle, display, fixup, isSecure, labelFor, searchUrl, siteName } from '../../src/desktop/apps/firefox/url';
-import { colorFor, LINKS } from '../../src/desktop/apps/firefox/links';
+import { cleanUrl, colorFor, LINKS, pinned, shortHost, validUrl } from '../../src/desktop/apps/firefox/links';
 
 const search = (q: string) => `https://www.google.com/search?client=ubuntu-sn&channel=fs&q=${q}`;
 
@@ -79,5 +79,33 @@ describe('names in the panels', () => {
 
   test('https and this computer are secure, plain http is not', () => {
     expect(['https://a.test/', 'http://localhost:1/', 'http://127.0.0.1/', 'http://a.test/'].map(isSecure)).toEqual([true, true, true, false]);
+  });
+});
+
+describe('New Tab’s shortcuts (TopSiteForm, TopSitesFeed)', () => {
+  test.each([
+    ['example.com', true], ['http://example.com', true], ['https://example.com/a b', true], ['localhost:3000', false],
+    ['', false], ['not a url', false], ['ftp://example.com', false], ['mailto:me@example.com', false], ['https://', false],
+  ])('%s can be saved: %p', (url, ok) => expect(validUrl(url)).toBe(ok));
+
+  test('an address without http gets https', () => {
+    expect(cleanUrl('example.com')).toBe('https://example.com');
+    expect(cleanUrl('http://example.com')).toBe('http://example.com');
+  });
+
+  test.each([
+    ['https://www.example.com/a', 'example'], ['https://bbc.co.uk', 'bbc'], ['https://docs.github.com', 'docs.github'],
+    ['http://localhost:3000', 'localhost'], ['http://127.0.0.1', '127.0.0.1'],
+  ])('%s without a title is named %s', (url, name) => expect(shortHost(url)).toBe(name));
+
+  const [a, b, c, n] = ['a', 'b', 'c', 'n'].map((title) => ({ title, url: `https://${title}.test` }));
+  test('a new one goes to the front or the end, and an edited one keeps its place', () => {
+    expect(pinned([a, b, c], n, 0, false)).toEqual([n, a, b, c]);
+    expect(pinned([a, b, c], n, 3, false)).toEqual([a, b, c, n]);
+    expect(pinned([a, b, c], n, 1, true)).toEqual([a, n, c]);
+  });
+  test('the same address moves, and is never there twice', () => {
+    expect(pinned([a, b, c], { ...a, title: 'again' }, 3, false)).toEqual([b, c, { ...a, title: 'again' }]);
+    expect(pinned([a, b, c], c, 0, true)).toEqual([c, b]);
   });
 });

@@ -626,3 +626,110 @@ test('the sidebar button shows the strip of tools, and its menu hides it', async
   await page.keyboard.press('Control+Alt+z');
   await expect(strip).toBeVisible();
 });
+
+const site = (page: Page, name: string) => ff(page).locator('.site', { hasText: name });
+const button = (page: Page, name: string) => ff(page).getByRole('button', { name, exact: true });
+const names = (page: Page) => ff(page).locator('.site .title');
+const shortcut = (page: Page) => ff(page).getByRole('dialog');
+async function more(page: Page, name: string, row: string) {
+  await site(page, name).hover();
+  await site(page, name).locator('.more').click();
+  await button(page, row).click();
+}
+async function addShortcut(page: Page, url: string, title = '') {
+  await button(page, 'Add Shortcut').click();
+  await ff(page).getByPlaceholder('Enter a title').fill(title);
+  await ff(page).getByPlaceholder('Type or paste a URL').fill(url);
+  await button(page, 'Add').click();
+}
+
+test('a shortcut’s … menu edits it, adds one in front and takes it away', async ({ page }) => {
+  await open(page);
+  await more(page, 'LinkedIn', 'Edit');
+  const title = ff(page).getByPlaceholder('Enter a title');
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue('LinkedIn');
+  await expect(panel(page)).toHaveCount(0);
+  await title.fill('Work');
+  await button(page, 'Save').click();
+  await expect(names(page)).toHaveText(['GitHub', 'Work', 'X', 'mraeron.tech', 'Docs', 'Résumé']);
+  await more(page, 'X', 'Add New Shortcut');
+  await ff(page).getByPlaceholder('Type or paste a URL').fill('www.example.com');
+  await button(page, 'Add').click();
+  await expect(names(page).first()).toHaveText('example');
+  await more(page, 'Work', 'Dismiss');
+  await more(page, 'GitHub', 'Unpin');
+  await expect(names(page)).toHaveText(['example', 'X', 'mraeron.tech', 'Docs', 'Résumé']);
+  await address(page).click(); // the address bar lists the same ones
+  await expect(ff(page).getByRole('option').first()).toContainText('example');
+});
+
+test('the shortcut window refuses a bad address, and Escape or a press beside it closes it', async ({ page }) => {
+  await open(page);
+  await addShortcut(page, 'not a url');
+  await expect(ff(page).getByRole('alert')).toHaveText('Valid URL required');
+  await expect(ff(page).getByPlaceholder('Type or paste a URL')).toBeFocused();
+  await button(page, 'Clear text').click();
+  await expect(ff(page).getByRole('alert')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(shortcut(page)).toHaveCount(0);
+  await expect(button(page, 'Add Shortcut')).toBeFocused();
+  await button(page, 'Add Shortcut').click();
+  await shortcut(page).getByRole('heading').click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(button(page, 'Add')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(ff(page).getByPlaceholder('Enter a title')).toBeFocused();
+  const box = (await ff(page).locator('.newtab').boundingBox())!;
+  await page.mouse.click(box.x + 40, box.y + 40);
+  await expect(shortcut(page)).toHaveCount(0);
+  await expect(names(page)).toHaveCount(6);
+});
+
+test('a full row shows the add button beside its last shortcut, and a ninth starts a second row', async ({ page }) => {
+  await open(page);
+  await addShortcut(page, 'one.test', 'One');
+  await addShortcut(page, 'two.test', 'Two');
+  await expect(button(page, 'Add Shortcut')).toHaveCSS('opacity', '1');
+  await expect(ff(page).locator('.over')).toHaveCSS('opacity', '0');
+  await site(page, 'Two').hover();
+  await expect(ff(page).locator('.over')).toHaveCSS('opacity', '1');
+  await addShortcut(page, 'three.test', 'Three');
+  await expect(names(page)).toHaveCount(9);
+  const top = async (name: string) => (await site(page, name).boundingBox())!.y;
+  expect(await top('Three')).toBeGreaterThan(await top('Two'));
+});
+
+test('Delete from History asks first, and the shortcut stays', async ({ page }) => {
+  await answer(page, { 'github.com': { url: 'https://github.com/aeron-gh', frame: true, title: 'My GitHub' } });
+  await page.route(/^https:\/\/github\.com\//, (r) => r.fulfill({ contentType: 'text/html', body: 'A page' }));
+  await open(page);
+  await site(page, 'GitHub').locator('a').click();
+  await expect(ff(page).locator('iframe')).toBeVisible();
+  await page.keyboard.press('Control+t');
+  const visited = async () => {
+    await ff(page).getByLabel('Open application menu').click();
+    await panel(page).getByRole('button', { name: 'History' }).click();
+    return panel(page).getByRole('button', { name: 'My GitHub' });
+  };
+  await expect(await visited()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await more(page, 'GitHub', 'Delete from History');
+  await expect(shortcut(page)).toContainText('This action cannot be undone.');
+  await shortcut(page).getByRole('button', { name: 'Delete from History' }).click();
+  await expect(shortcut(page)).toHaveCount(0);
+  await expect(names(page)).toHaveCount(6);
+  await expect(await visited()).toHaveCount(0);
+});
+
+test('a shortcut’s menu opens upwards when there is no room below, and stays inside the page', async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 1920, height: 780 });
+  await page.locator('.newtab .scroll').evaluate((el) => el.scrollTo(0, 0));
+  await site(page, 'GitHub').hover();
+  const more = site(page, 'GitHub').locator('.more');
+  await more.click();
+  const [menuBox, dots, view] = await Promise.all([panel(page), more, ff(page).locator('.newtab')].map((l) => l.boundingBox()));
+  expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(dots!.y + 1);
+  expect(menuBox!.y).toBeGreaterThanOrEqual(view!.y);
+});
