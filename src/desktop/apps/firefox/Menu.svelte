@@ -1,11 +1,12 @@
 <svelte:options css="injected" />
 
 <script lang="ts" module>
-  type Act = { label: string; disabled?: boolean; run?: () => void };
+  type Act = { label: string; disabled?: boolean; run?: (e?: MouseEvent) => void };
   /** A menu row: key is the letter Firefox underlines, icon a mask in color, img a site's own icon. */
   export type Row = Act & {
     key?: string; keys?: string; sub?: MenuItem[]; icon?: string; color?: string; img?: string;
     check?: boolean; radio?: boolean; badge?: string; bold?: boolean;
+    menu?: (e: MouseEvent) => void; // its right-click
   };
   /** A row, a line, or a row of icon buttons (#context-navigation). */
   export type MenuItem = Row | 'sep' | (Act & { icon: string })[];
@@ -22,7 +23,7 @@
 <script lang="ts">
   // A XUL menupopup as Firefox draws it on Linux (menu.css, popup.css): system menu colours, 6px corners.
   import { onMount } from 'svelte';
-  import { openLayer } from '../../system/layers.svelte';
+  import { openLayer, type Layer } from '../../system/layers.svelte';
   import Self from './Menu.svelte';
   import arrow from './icons/arrow-right.svg?url';
 
@@ -31,10 +32,12 @@
     x?: number; y?: number; items: MenuItem[]; onclose: () => void;
     /** A select's list: at least this wide, with this row lit first. */
     width?: number; first?: number;
+    /** A toolbar button's list (.toolbar-menupopup): the button, and the pointer's moves outside the list. */
+    under?: DOMRect; onmove?: (e: PointerEvent) => void;
     /** A submenu: the row it belongs to, and how it goes back there. */
-    row?: DOMRect; keyed?: boolean; onback?: () => void; onenter?: () => void;
+    row?: DOMRect; keyed?: boolean; onback?: () => void; onenter?: () => void; soft?: boolean; live?: () => boolean;
   };
-  let { x = 0, y = 0, width, first = -1, items, onclose, row, keyed = false, onback, onenter }: Props = $props();
+  let { x = 0, y = 0, width, first = -1, under, onmove, items, onclose, row, keyed = false, onback, onenter, soft = !!under, live }: Props = $props();
 
   const DELAY = 225; // measured: a submenu opens, and closes, this long after the pointer moves on
   let sheet = $state<HTMLElement>();
@@ -47,15 +50,24 @@
   let byKey = $state(false);
   let gone = $state(false); // pressed outside: nothing shows, and the sheet keeps that click from what is under it
   let timer = 0;
+  let broken: Record<string, boolean> = $state({}); // site icons that did not load
+  let layer: Layer | null = null;
+  const top = () => (live ?? layer!.top)(); // false under a row's own right-click menu
 
   const isRow = (i: number) => items[i] !== 'sep' && !Array.isArray(items[i]);
   const usable = (i: number) => isRow(i) && !(items[i] as Row).disabled;
   const gutter = $derived(items.some((it) => it !== 'sep' && !Array.isArray(it) && (it.check !== undefined || it.radio !== undefined)));
 
   onMount(() => {
-    const layer = row ? null : openLayer();
+    if (!row) layer = openLayer();
     if (keyed) active = items.findIndex((_, i) => usable(i));
     return () => (layer?.close(), clearTimeout(timer));
+  });
+
+  const count = $derived(items.length);
+  $effect(() => {
+    void count;
+    open = -1; // a deleted row's submenu goes with it
   });
 
   $effect(() => {
@@ -63,7 +75,9 @@
     const { width: w, height: h } = el!.getBoundingClientRect();
     // 3px off the pointer, or 6px off on the other side with no room.
     at = row
-      ? { x: row.right + w > innerWidth ? row.left - w : row.right, y: Math.min(row.top - 5, innerHeight - h) }
+      ? { x: row.right + w > innerWidth ? row.left - w : row.right, y: Math.max(0, Math.min(row.top - (soft ? 9 : 5), innerHeight - h)) }
+      : under // a button's list starts at its left edge, or with no room ends at its right one
+      ? { x: Math.round(under.left) + w > innerWidth ? Math.max(0, Math.round(under.right) - w) : Math.round(under.left), y: Math.round(under.bottom) }
       : { x: x + 3 + w > innerWidth ? x - 6 - w : x + 3, y: y + 3 + h > innerHeight ? Math.max(0, y - 6 - h) : y + 3 };
   });
 
@@ -79,15 +93,16 @@
     clearTimeout(timer);
     if (open !== i) timer = window.setTimeout(() => show(i), DELAY);
   }
-  function pick(i: number, keys = false): void {
+  function pick(i: number, keys = false, e?: MouseEvent): void {
     const it = items[i] as Row;
-    if (it.sub) return show(i, keys);
+    // A folder opens all its pages on a middle click.
+    if (it.sub && !(it.run && (e?.button || e?.ctrlKey))) return show(i, keys);
     onclose();
-    it.run?.();
+    it.run?.(e);
   }
 
   function onkeydown(e: KeyboardEvent): void {
-    if (open >= 0 || gone) return; // the submenu has the keys
+    if (open >= 0 || gone || !top()) return; // the submenu has the keys
     e.stopPropagation();
     if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
@@ -114,8 +129,10 @@
 
 {#snippet menu()}
   <div
-    class="menupopup" class:gone role="menu" tabindex="-1" bind:this={el} style:left="{at.x}px" style:top="{at.y}px" style:min-width="{width}px"
-    onpointerenter={onenter} onpointerleave={() => open < 0 && ((active = -1), clearTimeout(timer))}
+    class="menupopup" class:gone class:soft role="menu" tabindex="-1" bind:this={el}
+    style:left="{at.x}px" style:top="{at.y}px" style:min-width="{width}px" style:max-height={soft ? `calc(100vh - ${at.y}px)` : undefined}
+    onpointerenter={onenter} onpointerleave={() => open < 0 && top() && ((active = -1), clearTimeout(timer))}
+    oncontextmenu={(e) => e.target === el && !usable(0) && (items[0] as Row).menu?.(e)}
   >
     {#each items as item, i (i)}
       {#if item === 'sep'}
@@ -134,11 +151,11 @@
           role={item.radio !== undefined ? 'menuitemradio' : item.check !== undefined ? 'menuitemcheckbox' : 'menuitem'}
           aria-checked={item.radio ?? item.check} aria-haspopup={item.sub ? 'menu' : undefined}
           class:active={i === active || i === open} class:bold={item.bold} disabled={item.disabled}
-          onpointerenter={() => enter(i)} onclick={() => pick(i)}
+          onpointerenter={() => enter(i)} onclick={(e) => pick(i, false, e)} onauxclick={(e) => e.button === 1 && pick(i, false, e)} oncontextmenu={item.menu}
         >
           {#if item.check !== undefined}<span class="mark check" class:on={item.check}></span>
           {:else if item.radio !== undefined}<span class="mark radio" class:on={item.radio}></span>
-          {:else if item.img}<img class="mark" src={item.img} alt="" />
+          {:else if item.img && !broken[item.img]}<img class="mark" src={item.img} alt="" onerror={() => (broken[item.img!] = true)} />
           {:else if item.icon}<span class="mark icon" style:--i="url({item.icon})" style:color={item.color}></span>
           {:else if gutter}<span class="mark"></span>{/if}
           {#if item.label}<span class="label">{a}<u>{k}</u>{b}</span>{/if}
@@ -152,7 +169,7 @@
   {#if open >= 0 && !gone}
     {#key open}
       <Self
-        items={(items[open] as Row).sub!} row={openRow} keyed={byKey} {onclose}
+        items={(items[open] as Row).sub!} row={openRow} keyed={byKey} {onclose} {soft} live={top}
         onback={() => ((active = open), (open = -1))} onenter={() => (clearTimeout(timer), (active = open))}
       />
     {/key}
@@ -165,7 +182,7 @@
   <div
     class="sheet" popover="manual" tabindex="-1" bind:this={sheet}
     onmousedown={(e) => e.preventDefault()} oncontextmenu={(e) => e.preventDefault()}
-    onpointerdown={(e) => e.target === sheet && (gone = true)} onpointerup={() => gone && onclose()}
+    onpointerdown={(e) => e.target === sheet && (gone = true)} onpointerup={() => gone && onclose()} onpointermove={(e) => e.target === sheet && onmove?.(e)}
   >{@render menu()}</div>
 {/if}
 
@@ -201,7 +218,15 @@
   :disabled .check.on { border-color: transparent; background: light-dark(#e0e0e2, #3c3c3e) border-box; color: light-dark(#fafafa, #8a8a8b); }
   .radio { border-radius: 50%; }
   .radio.on { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 3.75px, transparent 4.25px) #fff; }
+  .soft { padding: 8px 0; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 24px; background: var(--field-focus-bg); color: var(--field-focus-text); }
+  .soft button { flex: none; min-height: 34px; margin: 0 8px; padding: 8px; border-radius: 16px; }
+  .soft button:disabled { color: inherit; opacity: .5; pointer-events: none; }
+  .soft .active:not(:disabled) { background: color-mix(in srgb, currentColor 17%, transparent); }
+  .soft .active:active:not(:disabled) { background: color-mix(in srgb, currentColor 30%, transparent); }
+  .soft .label { margin-right: 0; }
+  .soft .arrow { margin-left: 14.6667px; opacity: .6; }
   .sep { padding: 3.672px 0; }
+  .soft .sep { padding: 4px 8px; }
   .sep::before { content: ''; display: block; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
   u { text-underline-offset: 2px; }
 </style>

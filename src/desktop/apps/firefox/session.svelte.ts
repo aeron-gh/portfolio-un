@@ -41,9 +41,10 @@ export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: numb
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
 export const prefs: { bookmarks: 'always' | 'newtab' | 'never'; other: boolean } = $state({ bookmarks: 'newtab', other: true });
-export type Folder = 'toolbar' | 'menu' | 'other';
+/** Where a bookmark is: 'toolbar', 'menu', 'other' or a folder's id, and its place there, the lowest first. */
+export type Spot = { folder: string; at: number };
 /** rank: where one of Firefox's own four goes in the Bookmarks search, after the visitor's. */
-export type Mark = Visit & { folder: Folder; rank?: number };
+export type Mark = Visit & Spot & { rank?: number };
 /** The bookmarks, newest first. places.ts puts Firefox's own four in. */
 export const marks: Mark[] = $state([]);
 /** New Tab's shortcuts, all pinned. on: they show, in this many rows of 8. */

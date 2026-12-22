@@ -157,7 +157,7 @@
   .view.off.before { transform: translateX(-100%); }
   .own { min-width: 12em; animation: none; user-select: none; }
   .own .view { padding: 8px 0 6.6667px; }
-  .own :global(.item) { padding: 8px 8.7px 8px 10.8px; }
+  .own :global(.item) { gap: 8px; padding: 8px 8.7px 8px 10.8px; }
   .own :global(button.item:hover:not(:disabled)) { background: var(--hover); }
   .own :global(button.item:active:not(:disabled)) { background: var(--press); }
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } .view, .view.off { transition: none; } }
@@ -172,7 +172,7 @@
   :global {
     :where(.fx-panel) {
       .item {
-        display: flex; align-items: center; gap: 8px; width: calc(100% - 16px); min-height: 34px; margin: 0 8px; padding: 8px;
+        display: flex; align-items: center; gap: 7.3333px; width: calc(100% - 16px); min-height: 34px; margin: 0 8px; padding: 8px;
         box-sizing: border-box; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: start;
       }
       button.item:hover:not(:disabled), .back:hover, .ctl:hover, .dismiss:hover { background: color-mix(in srgb, currentColor 17%, transparent); }

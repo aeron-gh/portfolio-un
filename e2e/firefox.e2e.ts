@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The Worker's page check, answered by host here, so no test reaches the network.
 type Answer = { url: string; frame?: boolean; title?: string; error?: string };
@@ -1119,7 +1119,7 @@ test('a bookmark can go to Other Bookmarks, which gets a button on the toolbar',
   await editor(page).getByRole('combobox', { name: 'Location' }).click();
   await expect(ff(page).getByRole('menuitem')).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks', 'Choose…']);
   await item(page, 'Choose…').click(); // the same folders as a tree, with the keyboard in it
-  const folder = (name: string) => editor(page).getByRole('option', { name });
+  const folder = (name: string) => editor(page).getByRole('treeitem', { name });
   await expect(folder('Bookmarks Toolbar')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -1129,7 +1129,7 @@ test('a bookmark can go to Other Bookmarks, which gets a button on the toolbar',
   await page.keyboard.press('Control+t');
   await expect(marked(page)).toHaveText(['Other Bookmarks']);
   await marked(page).click();
-  await row(page, 'Page One').click();
+  await item(page, 'Page One').click();
   await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
 });
 
@@ -1180,10 +1180,186 @@ test('the menu of a bookmark on the toolbar opens, edits, adds and deletes', asy
   await expect(save).toBeDisabled();
   await field('URL').fill('two.test'); // the same page twice is allowed
   await save.click();
-  await expect(marked(page)).toHaveText(['Second', 'New Bookmark']);
+  await expect(marked(page)).toHaveText(['New Bookmark', 'Second']); // before the one that was right-clicked
   await choose('Open in New Tab');
   await expect(tabs(page)).toHaveText(['Page One', 'New Tab', 'Page Two']);
   await tabs(page).nth(1).click();
   await choose('Delete Bookmark');
-  await expect(marked(page)).toHaveText(['New Bookmark']);
+  await expect(marked(page)).toHaveText(['Second']);
+  await choose('Edit Bookmark…');
+  await field('Name').fill('');
+  await page.keyboard.press('Enter');
+  await expect(marked(page)).toHaveText(['']); // only its icon
+});
+
+const listed = (page: Page) => ff(page).getByRole('menuitem');
+const folderWindow = (page: Page) => ff(page).getByRole('dialog', { name: /bookmark folder$/ });
+/** Saves a site with the star, on the toolbar or in the folder picked from the tree. */
+async function saveSite(page: Page, address: string): Promise<void> {
+  await visit(page, address);
+  await expect(star(page)).toHaveAttribute('title', 'Bookmark this page (Ctrl+D)');
+  await star(page).click();
+  await starButton(page, 'Save').click();
+}
+/** Right-clicks a thing and picks a row of its menu, the last one that is open. */
+async function pick(page: Page, on: Locator, name: string): Promise<void> {
+  await on.click({ button: 'right' });
+  await listed(page).filter({ hasText: name }).last().click();
+}
+
+test('Add Folder… puts a folder on the toolbar, and its list opens and takes bookmarks', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  await pick(page, marked(page).first(), 'Add Folder…');
+  await expect(folderWindow(page)).toHaveAccessibleName('Add bookmark folder');
+  await expect(folderWindow(page).getByRole('textbox')).toHaveCount(1);
+  await expect(folderWindow(page).getByRole('textbox')).toHaveValue('New Folder');
+  await page.keyboard.type('Work'); // the name is selected, so this takes its place
+  await page.keyboard.press('Enter');
+  await expect(marked(page)).toHaveText(['Work', 'Page One']);
+
+  const work = marked(page).first();
+  await work.click();
+  await expect(listed(page)).toHaveText(['(Empty)']);
+  await expect(listed(page)).toBeDisabled();
+  const bookmark = ff(page).getByRole('dialog', { name: 'Add bookmark', exact: true });
+  await ff(page).getByRole('menu').click({ button: 'right' }); // an empty list has the folder's own menu
+  await expect(item(page, 'Open All Bookmarks')).toBeDisabled();
+  await item(page, 'Add Bookmark…').click();
+  await expect(listed(page)).toHaveCount(0);
+  await bookmark.getByRole('textbox', { name: 'URL' }).fill('two.test');
+  await page.keyboard.press('Enter');
+  await expect(marked(page)).toHaveText(['Work', 'Page One']);
+  await work.click();
+  await expect(listed(page)).toHaveText(['New Bookmark']);
+  await pick(page, listed(page).first(), 'Add Bookmark…');
+  await bookmark.getByRole('textbox', { name: 'Name' }).fill('First');
+  await bookmark.getByRole('textbox', { name: 'URL' }).fill('one.test');
+  await page.keyboard.press('Enter');
+  await work.click();
+  await expect(listed(page)).toHaveText(['First', 'New Bookmark', 'Open All in Tabs']);
+  await item(page, 'Open All in Tabs').click();
+  await expect(tabs(page)).toHaveText(['Page One', 'New Tab', 'Page One', 'Page Two']);
+  await expect(tabs(page).nth(2)).toHaveAttribute('aria-selected', 'true'); // the first new one shows
+});
+
+test('a folder’s menu renames, sorts and deletes it with all that is in it', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await page.keyboard.press('Control+t');
+  const blank = ff(page).locator('.bookmarks .items');
+  const add = async (on: Locator, name: string) => {
+    await pick(page, on, 'Add Folder…');
+    await folderWindow(page).getByRole('textbox').fill(name);
+    await folderWindow(page).getByRole('button', { name: 'Save' }).click();
+  };
+  await blank.click({ button: 'right', position: { x: 900, y: 12 } });
+  await item(page, 'Add Folder…').click();
+  await folderWindow(page).getByRole('button', { name: 'Save' }).click();
+  await expect(marked(page)).toHaveText(['New Folder']);
+  await pick(page, marked(page), 'Edit Folder…');
+  await expect(folderWindow(page)).toHaveAccessibleName('Edit bookmark folder');
+  await page.keyboard.type('Work');
+  await page.keyboard.press('Enter');
+  await expect(marked(page)).toHaveText(['Work']);
+
+  await marked(page).click();
+  await ff(page).getByRole('menu').click({ button: 'right' });
+  await item(page, 'Add Folder…').click();
+  await page.keyboard.type('Zebra');
+  await page.keyboard.press('Enter');
+  for (const name of ['Apple', 'Mango']) {
+    await marked(page).click();
+    await add(listed(page).filter({ hasText: 'Zebra' }), name);
+  }
+  await marked(page).click();
+  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Zebra']);
+  await add(listed(page).first(), 'Pear');
+  await pick(page, marked(page), 'Sort By Name');
+  await marked(page).click();
+  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Pear', 'Zebra']);
+  await item(page, 'Mango').hover(); // a folder in a folder opens beside it
+  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Pear', 'Zebra', '(Empty)']);
+  await item(page, 'Pear').click({ button: 'right' });
+  await item(page, 'Delete Folder').click();
+  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Zebra']); // the list stays open after a delete
+  await page.keyboard.press('Escape');
+  await expect(listed(page)).toHaveCount(0);
+  await pick(page, marked(page), 'Delete Folder');
+  await expect(marked(page)).toHaveCount(0);
+});
+
+test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await page.keyboard.press('Control+t');
+  for (const name of ['Work', 'Fun']) {
+    await ff(page).locator('.bookmarks .items').click({ button: 'right', position: { x: 900, y: 12 } });
+    await item(page, 'Add Folder…').click();
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+  }
+  await expect(marked(page)).toHaveText(['Work', 'Fun']);
+  const fun = (await marked(page).nth(1).boundingBox())!;
+  await marked(page).first().click();
+  await expect(marked(page).first()).toHaveClass(/open/);
+  await page.mouse.move(fun.x + 10, fun.y + 10);
+  await expect(marked(page).first()).not.toHaveClass(/open/);
+  await expect(marked(page).nth(1)).toHaveClass(/open/);
+  await expect(listed(page)).toHaveText(['(Empty)']);
+  await ff(page).getByRole('menu').click({ button: 'right' });
+  await expect(item(page, 'Edit Folder…')).toBeVisible();
+  await page.keyboard.press('Escape'); // only the menu on top
+  await expect(listed(page)).toHaveText(['(Empty)']);
+  await page.mouse.click(fun.x + 300, fun.y + 300);
+  await expect(listed(page)).toHaveCount(0);
+});
+
+test('New Folder in the star’s tree makes a folder, and the next bookmark goes there too', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await star(page).click();
+  const location = editor(page).getByRole('combobox', { name: 'Location' });
+  const tree = editor(page).getByRole('treeitem');
+  await editor(page).getByRole('button', { name: 'Show all the bookmarks folders' }).click();
+  await expect(tree).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks']);
+  await expect(tree.first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await expect(tree).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Mozilla Firefox', 'Other Bookmarks']);
+  await page.keyboard.press('ArrowRight');
+  await expect(location).toHaveText('Mozilla Firefox');
+  await page.keyboard.press('ArrowLeft'); // to the folder it is in
+  await page.keyboard.press('ArrowLeft'); // which closes
+  await expect(tree).toHaveCount(3);
+  await page.keyboard.press('ArrowUp');
+  await expect(location).toHaveText('Bookmarks Toolbar');
+
+  await editor(page).locator('.new').click();
+  const naming = editor(page).getByRole('textbox', { name: 'Folder name' });
+  await expect(naming).toBeFocused();
+  await expect(naming).toHaveValue('New Folder');
+  await page.keyboard.type('Read later');
+  await page.keyboard.press('Enter'); // ends the name, and the panel stays
+  await expect(tree.nth(1)).toBeFocused();
+  await expect(location).toHaveText('Read later');
+  await editor(page).locator('.new').click(); // a folder in that folder
+  await page.keyboard.type('Lost');
+  await page.keyboard.press('Escape'); // keeps the folder, but not the name
+  await expect(tree).toHaveText(['Bookmarks Toolbar', 'Read later', 'New Folder', 'Bookmarks Menu', 'Other Bookmarks']);
+  await tree.nth(1).click();
+  await starButton(page, 'Save').click();
+
+  await saveSite(page, 'two.test');
+  await page.keyboard.press('Control+t');
+  await expect(marked(page)).toHaveText(['Read later']);
+  await marked(page).click();
+  await expect(listed(page)).toHaveText(['New Folder', 'Page One', 'Page Two', 'Open All in Tabs']);
+  await item(page, 'Page Two').click();
+  await star(page).click();
+  await location.click(); // the folders used last stand under Choose…
+  await expect(listed(page)).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks', 'Choose…', 'Read later']);
 });
