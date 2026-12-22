@@ -49,7 +49,7 @@ export const APPS: AppEntry[] = [
   },
   {
     id: 'terminal', name: 'Terminal', icon: 'org.gnome.Ptyxis', keywords: ['shell', 'prompt', 'command'], built: true,
-    window: { w: 716, h: 468, minW: 360, minH: 294 }, // ptyxis-window.ui's minimum, until the app fits 80 × 24 cells
+    window: { w: 652, h: 489, minW: 360, minH: 294 }, // 80 × 24 cells of 8 × 18px, so it does not jump when the font arrives
     load: () => import('./terminal/Terminal.svelte'),
   },
   {
