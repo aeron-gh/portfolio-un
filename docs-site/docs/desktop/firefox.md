@@ -31,6 +31,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Star.svelte` | The panel under the star: the name, the folder tree, New Folder, Save and Remove bookmark |
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
 | `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
+| `dragging.ts` | Dragging on the bookmarks toolbar and in its lists: where a drop goes, and what opens on the way |
 | `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
@@ -72,7 +73,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
-| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, Ctrl+Shift+B | Dragging a bookmark, tags, keywords, cut and paste, and Manage Bookmarks |
+| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, Ctrl+Shift+B | Dragging a tab or a link onto the toolbar, tags, keywords, cut and paste, and Manage Bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -114,6 +115,10 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   keeps its folder and its place there as a number.
 - **A new bookmark or folder goes before the one you right-clicked.** On an empty part of the toolbar it goes last.
 - **Sort By Name stops at a separator.** Each group between two lines is sorted on its own, folders first.
+- **The middle of a folder means "into it".** On the toolbar the first quarter is before the folder and the last quarter
+  after it. In a list it is the top and bottom fifth. A blue pin or a short line shows the place.
+- **A folder opens after 350 ms under a drag**, and closes when the pointer goes elsewhere. The list a drag began in stays.
+- **Ctrl makes a drag a copy.** A folder never goes into itself.
 - **Deleting a folder deletes all that is in it**, and Firefox does not ask first.
 - **New Folder keeps the folder even if you cancel the bookmark.** Firefox makes it at once. Escape in its name field only
   drops the name.

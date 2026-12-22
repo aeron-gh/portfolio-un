@@ -37,6 +37,14 @@ export function before({ folder, at }: Item): Spot {
   return { folder, at: last ? (last.at + at) / 2 : at - 1 }; // ponytail: halves run out after 50 or so at one place
 }
 
+/** The place right after an item. */
+export function after(item: Item): Spot {
+  const next = inside(item.folder).find((i) => i.at > item.at);
+  return next ? before(next) : end(item.folder);
+}
+/** Whether a folder is another one, or is somewhere in it. */
+export const within = (id: string, folder: string): boolean => id === folder || (!!dirOf(id) && within(dirOf(id)!.folder, folder));
+
 let seq = 0;
 export function addDir(title: string, spot: Spot): string {
   const id = `folder${++seq}`;
@@ -44,6 +52,14 @@ export function addDir(title: string, spot: Spot): string {
   return id;
 }
 export const addLine = (spot: Spot) => void lines.push({ line: true, title: '', ...spot });
+export const move = (item: Item, spot: Spot) => void Object.assign(item, spot);
+export function copyTo(item: Item, spot: Spot): void {
+  if (isLine(item)) return addLine(spot);
+  if (!isDir(item)) return void marks.unshift({ ...item, ...spot });
+  const held = inside(item.id); // before the copy is there
+  const folder = addDir(item.title, spot);
+  for (const i of held) copyTo(i, { folder, at: i.at });
+}
 /** A folder takes all that is in it along. */
 export function remove(item: Item): void {
   if (isLine(item)) return void lines.splice(lines.indexOf(item), 1);

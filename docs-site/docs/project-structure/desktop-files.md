@@ -77,6 +77,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `settings.ts`, `settings.svelte.ts` | Settings (style, accent, Night Light, Power Mode, radios, volume, brightness…), loaded safely from storage. |
 | `shortcuts.ts` | Key event → action table. |
 | `fullscreen.ts` | The full-screen session (Fullscreen API + Keyboard Lock). |
+| `drag-grab.ts` | A drag, for any app: it holds the pointer and the keys, shows the cursor, and slides the picture back. |
 | `layers.svelte.ts` | The stack of open overlays: who gets the keys, when Esc may leave the page. |
 | `clock.ts`, `battery.ts`, `devices.svelte.ts` | Clock text, battery icon and label, live battery and network state. |
 | `calendar.ts` | The six-week month grid and date headings. |
