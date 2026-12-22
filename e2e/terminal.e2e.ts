@@ -20,6 +20,7 @@ async function open(page: Page) {
   await page.getByRole('button', { name: 'Show Apps' }).click();
   await page.locator('.overview-tile[data-tile="terminal"]').click();
   await expect(term(page).locator('.term .line').last()).toHaveText('ubuntu@aeron:~$  '); // the prompt, then the cursor's cell
+  await expect(term(page).locator('.probe')).toHaveCSS('width', '800px'); // 100 letters in the real font, which can come after the prompt
 }
 
 test('it opens at 80 × 24 with only the prompt, and the title follows the folder', async ({ page }) => {
@@ -159,4 +160,18 @@ test('a click on the desktop leaves the window unfocused: the desktop icons are 
   await expect(term(page)).toHaveClass(/backdrop/);
   await term(page).locator('.term').click();
   await expect(term(page)).not.toHaveClass(/backdrop/);
+});
+
+test('the window has its final size and place before the font arrives', async ({ page }) => {
+  await session(page);
+  let send = () => {};
+  const held = new Promise<void>((done) => (send = done));
+  await page.route(/\.woff2/, async (route) => (await held, route.continue())); // Terminal's font loads with its window
+  await page.keyboard.press('Control+Alt+t');
+  await expect(term(page).locator('.term .line').last()).toHaveText('ubuntu@aeron:~$  ');
+  const early = await term(page).boundingBox();
+  await expect(term(page).locator('.probe')).not.toHaveCSS('width', '800px');
+  send();
+  await expect(term(page).locator('.probe')).toHaveCSS('width', '800px');
+  expect(await term(page).boundingBox()).toEqual(early);
 });
