@@ -17,7 +17,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, search mode |
 | `search.ts` | Loads the next three as one file, separate from the window |
 | `Results.svelte` | The list under the address bar: its rows, the "Switch to Tab" pill, the action buttons |
-| `Menu.svelte` | Draws a right-click menu and its submenus, and places them |
+| `Menu.svelte` | Draws a right-click menu, a list box's list or a bookmark folder's list, with submenus, and places it |
 | `menus.ts` | What is in each right-click menu |
 | `Panel.svelte` | What every toolbar panel shares: the box, its rows, the pages that slide in, the keys |
 | `panels.ts` | Loads the panels, the tab card, the sidebar and what New Tab opens as one file, separate from the window |
@@ -27,10 +27,11 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Engines.svelte` | The search engine button's panel |
 | `engines.ts` | The engines and their search addresses, what each search mode lists, the suggestions, and the site filled in while you type |
 | `places.ts` | Loads the bookmark parts as one file, separate from the window, and holds Firefox's own four bookmarks |
-| `Star.svelte` | The panel under the star: the name, the folder, Save and Remove bookmark |
+| `folders.svelte.ts` | The bookmark folders, and the order of what each one holds |
+| `Star.svelte` | The panel under the star: the name, the folder tree, New Folder, Save and Remove bookmark |
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
-| `Toolbar.svelte` | What the bookmarks toolbar holds, its right-click menus, and Other Bookmarks |
-| `MarkWindow.svelte` | The Edit bookmark and Add bookmark windows |
+| `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
+| `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
 | `Sidebar.svelte` | The strip of tools the sidebar button shows |
@@ -108,6 +109,13 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **Saving to the Bookmarks Toolbar shows that toolbar.** It normally shows on New Tab only. It stays until the tab or
   its page changes.
 - **The "Saved to bookmarks" bubble shows three times.** After that Firefox trusts you to know, and so does this one.
+- **Pages and folders are two lists.** `marks` holds the pages, newest first, and `dirs` holds the folders. So the ☰ list
+  and the address bar never have to skip a folder. Each item keeps its folder and its place there as a number.
+- **A new bookmark or folder goes before the one you right-clicked.** On an empty part of the toolbar it goes last.
+- **Deleting a folder deletes all that is in it**, and Firefox does not ask first.
+- **New Folder keeps the folder even if you cancel the bookmark.** Firefox makes it at once. Escape in its name field only
+  drops the name.
+- **"Open All in Tabs" shows with two pages or more**, and the first of the new tabs is the one you see.
 - **Ctrl+D does nothing on New Tab.** There is no star there to hang the panel on.
 - **A press outside an open menu only closes the menu.** It does not reach the button under the pointer.
 - **A right click inside a framed page shows the visitor's own browser menu.** A page cannot see clicks inside another

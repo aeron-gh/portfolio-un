@@ -16,13 +16,14 @@
   import { useWindow } from '../../wm/window-context';
   import { close, fitToContent, focus, launch, minimize, toggleMaximize, wm } from '../../wm/wm.svelte';
   import type { AppProps } from '../registry';
+  import type { Edit } from './folders.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
   import { historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
   import NewTab from './NewTab.svelte';
   import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
   import UrlBar from './UrlBar.svelte';
-  import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Mark, type Tab } from './session.svelte';
+  import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -221,8 +222,9 @@
     search: (m, behind) => void (behind ? addTab(b, urlbar!.results(m), b.tabs.length, false) : urlbar?.search(m)),
   };
   const page = $derived(`${tab.id} ${tab.nav}`);
+  const openAll = (urls: string[]) => urls.forEach((u, i) => addTab(b, u, b.tabs.length, !i)); // loadTabs: the first one shows
   let toolbarFor = $state(''); // the page whose bookmark goes on the toolbar: it shows there as well
-  let editing = $state<Mark | 'new' | null>(null);
+  let editing = $state<Edit | null>(null);
   const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && (tab.kind === 'newtab' || toolbarFor === page)));
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
 </script>
@@ -291,7 +293,7 @@
 
     {#if bookmarks}
       <div class="bookmarks" data-menu="bookmarks">
-        {#await places then { Toolbar }}<Toolbar onopen={act.open} onmenu={openMenu} onedit={(m) => (editing = m)} />{/await}
+        {#await places then { Toolbar }}<Toolbar onopen={act.open} onall={openAll} onmenu={openMenu} onedit={(m) => (editing = m)} />{/await}
       </div>
     {/if}
   </div>
@@ -339,7 +341,7 @@
       <Panel {anchor} {b} {tab} {act} onclose={() => (panel = null)} />
     {/await}
   {/if}
-  {#if editing}{#await places then { MarkWindow }}<MarkWindow mark={editing!} onclose={() => (editing = null)} />{/await}{/if}
+  {#if editing}{#await places then { MarkWindow }}<MarkWindow edit={editing!} onclose={() => (editing = null)} />{/await}{/if}
   {#if menu}<Menu {...menu} onclose={() => (menu = null)} />{/if}
 </div>
 
