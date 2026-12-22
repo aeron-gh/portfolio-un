@@ -7,6 +7,7 @@
   import close from './icons/close.svg?url';
   import del from './icons/modal-delete.svg?url';
   import { cleanUrl, pinned, shortHost, validUrl } from './links';
+  import { modalKeys } from './modal';
   import Panel, { rows } from './Panel.svelte';
   import { history, top, type Open } from './session.svelte';
 
@@ -60,20 +61,7 @@
     } else box!.querySelector('button')!.focus();
     return () => void tick().then(() => before?.isConnected && before.focus({ preventScroll: true }));
   });
-  // A modal window: Escape or a press beside it closes it, and Tab stays inside.
-  function onkeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      return shut();
-    }
-    if (e.key !== 'Tab' || e.ctrlKey || e.altKey) return;
-    const all = [...box!.querySelectorAll<HTMLElement>('input, button')];
-    const to = e.shiftKey ? all[0] : all.at(-1);
-    if (document.activeElement !== to && !(e.shiftKey && document.activeElement === box)) return;
-    e.preventDefault();
-    (e.shiftKey ? all.at(-1) : all[0])!.focus();
-  }
+  const onkeydown = modalKeys(() => box!, shut);
 </script>
 
 {#snippet menu()}
@@ -133,7 +121,7 @@
 <style>
   .overlay {
     --edge-color: #b7b6ba; --edge-input: #817f84; --red: #c52d4f; --red-hover: #961e3d;
-    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding-top: 1px; overflow: auto; container-type: inline-size;
+    position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: auto; container-type: inline-size;
     background: color-mix(in srgb, var(--bg) 85%, transparent); font: 15px/18px var(--font);
   }
   :global(.dark) .overlay { --edge-color: #949297; --edge-input: #949297; --red: #ff8998; --red-hover: #ffb6bf; }

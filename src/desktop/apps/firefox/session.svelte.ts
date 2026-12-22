@@ -22,11 +22,11 @@ export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: numb
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility */
 export const prefs: { bookmarks: 'always' | 'newtab' | 'never' } = $state({ bookmarks: 'newtab' });
-/** New Tab's shortcuts, all pinned, and how many rows of 8 it shows. */
-export const top: { links: Link[]; rows: number } = $state({ links: [...LINKS], rows: 1 });
+/** New Tab's shortcuts, all pinned. on: they show, in this many rows of 8. */
+export const top: { links: Link[]; rows: number; on: boolean } = $state({ links: [...LINKS], rows: 1, on: true });
 /** What is open over New Tab. */
 export type Open = {
-  what: 'menu' | 'form' | 'delete';
+  what: 'menu' | 'form' | 'delete' | 'customize';
   at: number; // the shortcut's place, or for a new one -1 (the front) or the list's length (the end)
   anchor?: HTMLElement;
 };

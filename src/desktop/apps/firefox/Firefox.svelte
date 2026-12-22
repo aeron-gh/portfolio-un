@@ -355,7 +355,10 @@
   @container (width <= 550px) { .navbar { --urlbar-min: 140px; } }
 
   button { font: inherit; color: inherit; }
-  .toolbox { flex: none; border-bottom: 1px solid var(--separator); }
+  .toolbox {
+    flex: none; border-bottom: 1px solid var(--separator);
+    background: linear-gradient(var(--toolbar-bg) 0 0) bottom / 100% 1px no-repeat border-box; /* under the see-through line */
+  }
 
   /* #TabsToolbar: 44px, a 40px spacer, then the tabs (tabs.css, tab.tokens.css). */
   .strip { display: flex; height: 44px; transition: opacity .2s ease; }
@@ -408,6 +411,7 @@
   .spring { flex: 80 80 0; min-width: 1px; max-width: 112px; }
 
   /* #PersonalToolbar with nothing in it (browser.ftl personal-toolbar-empty-description). */
+  .bookmarks { margin-bottom: .35px; } /* 30px in all: a page starts on a whole pixel */
   .bookmarks { display: flex; align-items: center; height: 29.6667px; padding: 0 7.3333px; background: var(--toolbar-bg); color: var(--toolbar-text); }
   .empty { margin: 0 1.8333px; padding: 4px 3.6667px; line-height: 18px; white-space: nowrap; overflow: hidden; }
   .link { margin-left: .68px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }

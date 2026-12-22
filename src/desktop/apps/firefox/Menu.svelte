@@ -29,16 +29,19 @@
   type Props = {
     /** The pointer, in page coordinates. */
     x?: number; y?: number; items: MenuItem[]; onclose: () => void;
+    /** A select's list: at least this wide, with this row lit first. */
+    width?: number; first?: number;
     /** A submenu: the row it belongs to, and how it goes back there. */
     row?: DOMRect; keyed?: boolean; onback?: () => void; onenter?: () => void;
   };
-  let { x = 0, y = 0, items, onclose, row, keyed = false, onback, onenter }: Props = $props();
+  let { x = 0, y = 0, width, first = -1, items, onclose, row, keyed = false, onback, onenter }: Props = $props();
 
   const DELAY = 225; // measured: a submenu opens, and closes, this long after the pointer moves on
   let sheet = $state<HTMLElement>();
   let el = $state<HTMLElement>();
   let at = $state({ x: 0, y: 0 });
-  let active = $state(-1);
+  // svelte-ignore state_referenced_locally
+  let active = $state(first);
   let open = $state(-1); // the row whose submenu shows
   let openRow = $state<DOMRect>();
   let byKey = $state(false);
@@ -111,7 +114,7 @@
 
 {#snippet menu()}
   <div
-    class="menupopup" class:gone role="menu" tabindex="-1" bind:this={el} style:left="{at.x}px" style:top="{at.y}px"
+    class="menupopup" class:gone role="menu" tabindex="-1" bind:this={el} style:left="{at.x}px" style:top="{at.y}px" style:min-width="{width}px"
     onpointerenter={onenter} onpointerleave={() => open < 0 && ((active = -1), clearTimeout(timer))}
   >
     {#each items as item, i (i)}
