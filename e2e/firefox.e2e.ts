@@ -454,3 +454,113 @@ test('one toolbar panel shows at a time, and its button closes it', async ({ pag
   await press(page, 'Extensions');
   await expect(panel(page)).toHaveCount(0);
 });
+
+const bar = (page: Page) => ff(page).locator('.panel.shown .findbar');
+const field = (page: Page) => bar(page).getByRole('textbox', { name: 'Find in page' });
+const counts = (page: Page) => bar(page).locator('.count');
+const now = (page: Page) => page.evaluate(() => [...(CSS.highlights.get('fx-now') ?? [])].map(String));
+
+test('Ctrl+F searches one of Firefox’s own pages, goes round at the end, and leaves the match selected', async ({ page }) => {
+  await answer(page, {});
+  await open(page);
+  await visit(page, 'nosuch.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Problem loading page/);
+  await page.keyboard.press('Control+f');
+  await expect(field(page)).toBeFocused();
+  await expect(bar(page).getByRole('button', { name: 'Next' })).toBeDisabled();
+  await page.keyboard.type('THE');
+  await expect(counts(page)).toHaveText('1 of 5 matches');
+  expect(await now(page)).toEqual(['the']);
+  await page.keyboard.press('Shift+Enter');
+  await expect(counts(page)).toHaveText(['5 of 5 matches', 'Reached top of page, continued from bottom']);
+  await page.keyboard.press('Enter');
+  await expect(counts(page)).toHaveText(['1 of 5 matches', 'Reached end of page, continued from top']);
+  await page.keyboard.press('Control+g');
+  await expect(counts(page)).toHaveText('2 of 5 matches');
+  await page.keyboard.type('zzz'); // the field still has the keyboard
+  await expect(counts(page)).toHaveText('Phrase not found');
+  await field(page).fill('be reached');
+  await expect(counts(page)).toHaveText('1 of 1 match');
+  await page.keyboard.press('Escape');
+  await expect(bar(page)).not.toHaveClass(/shown/);
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('be reached');
+  expect(await now(page)).toEqual([]);
+});
+
+test('Find in Page reads a local file, and its tick boxes change what counts', async ({ page }) => {
+  const html = '<title>Notes</title><p>Resume resume r&eacute;sum&eacute;s</p><p>re<b>sum</b>e</p><p>re</p><p>sume</p><script>"resume"</script>';
+  await page.addInitScript((content) => localStorage.setItem('ubuntu.fs.v1', JSON.stringify({
+    '/home/ubuntu/notes.html': { name: 'notes.html', kind: 'file', mime: 'text/html', content, size: content.length, mtime: '2026-01-01T00:00:00.000Z' },
+  })), html);
+  await open(page);
+  await visit(page, 'file:///home/ubuntu/notes.html');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Notes/);
+  await press(page, 'Open application menu');
+  await panel(page).getByRole('button', { name: /^Find in Page/ }).click();
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('resume');
+  await expect(counts(page)).toHaveText('1 of 4 matches');
+  await page.keyboard.press('Alt+w');
+  await expect(counts(page)).toHaveText('1 of 3 matches');
+  await page.keyboard.press('Alt+w');
+  await bar(page).getByRole('checkbox', { name: 'Match Diacritics' }).click();
+  await expect(counts(page)).toHaveText('1 of 3 matches');
+  await bar(page).getByRole('checkbox', { name: 'Match Case' }).click();
+  await expect(counts(page)).toHaveText('1 of 2 matches');
+});
+
+test('Find in Page reads a page of this site, and Highlight All marks every match', async ({ page, baseURL }) => {
+  await answer(page, { localhost: { url: `${baseURL}/hello`, frame: true, title: 'Hello' } });
+  await page.route('**/hello', (r) => r.fulfill({ contentType: 'text/html', body: '<p>one two one</p><p hidden>one</p>' }));
+  await open(page);
+  await visit(page, `${baseURL}/hello`);
+  await expect(ff(page).frameLocator('.panel.shown iframe').locator('p').first()).toBeVisible();
+  await page.keyboard.press('Control+f');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('one');
+  await expect(counts(page)).toHaveText('1 of 2 matches');
+  await page.keyboard.press('Control+Enter');
+  await expect(bar(page).getByRole('checkbox', { name: 'Highlight All' })).toBeChecked();
+  const all = () => ff(page).locator('.panel.shown iframe').evaluate((f: HTMLIFrameElement) => (f.contentWindow as Window & typeof globalThis).CSS.highlights.get('fx-all')!.size);
+  await expect.poll(all).toBe(2);
+});
+
+test('Find in Page says nothing about a page of another site, which it cannot read', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page).frameLocator('.panel.shown iframe').getByText('A page')).toBeVisible();
+  await page.keyboard.press('Control+f');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('page');
+  await page.keyboard.press('Enter');
+  await expect(bar(page).getByRole('button', { name: 'Next' })).toBeEnabled();
+  await expect(counts(page)).toHaveCount(0);
+});
+
+test('each tab has a find bar of its own, and a new one starts with the last search', async ({ page }) => {
+  await answer(page, {});
+  await open(page);
+  await page.keyboard.press('Control+f');
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('git');
+  await expect(counts(page)).toHaveText('1 of 1 match');
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveCount(2);
+  await expect(bar(page)).toHaveCount(0);
+  await page.keyboard.press('Control+f');
+  await expect(field(page)).toHaveValue('git');
+  await page.keyboard.press('Escape');
+  await tabs(page).first().click();
+  await expect(bar(page)).toHaveClass(/shown/);
+});
+
+test('the text of an error page can be selected, and Ctrl+F then looks for it', async ({ page }) => {
+  await answer(page, {});
+  await open(page);
+  await visit(page, 'nosuch.test');
+  await ff(page).getByText('Double-check the website address').dblclick({ position: { x: 20, y: 8 } });
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('Double');
+  await page.keyboard.press('Control+f'); // the page has the keyboard now, not the address bar
+  await expect(field(page)).toHaveValue('Double');
+});
