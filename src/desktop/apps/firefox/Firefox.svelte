@@ -9,7 +9,7 @@
 
 <script lang="ts">
   // Firefox 162 as the Ubuntu snap ships it
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { icon } from '../../icons';
   import { keepFocus } from '../adw/keep-focus';
   import { currentStyle } from '../../system/settings.svelte';
@@ -20,6 +20,7 @@
   import { bookmarksMenu, historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
   import NetError from './NetError.svelte';
   import NewTab from './NewTab.svelte';
+  import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
   import type all from './panels';
   import UrlBar from './UrlBar.svelte';
@@ -46,6 +47,19 @@
     panel = panel?.name === name ? null : { name, anchor: e.currentTarget as HTMLElement };
     if (name === 'account') account.seen = true;
   };
+  // Each tab gets a find bar at its first search, and keeps it.
+  let Find = $state<typeof FindBar>();
+  const findBar = import('./FindBar.svelte'); // on its way early, or the first letters typed would be lost
+  let finding = $state<number[]>([]);
+  const pages: Record<number, HTMLElement> = $state({});
+  const bars: Record<number, FindBar> = $state({});
+  async function find(step?: -1 | 1): Promise<void> {
+    const { id } = tab;
+    Find ??= (await findBar).default;
+    if (!finding.includes(id)) finding.push(id);
+    await tick();
+    void (step ? bars[id]?.again(step) : bars[id]?.open());
+  }
   let handoff = $state<Handoff>('');
   let root = $state<HTMLElement>();
 
@@ -126,6 +140,8 @@
       : ctrl && (e.key === '=' || e.key === '+') ? () => zoomBy(1)
       : ctrl && (e.key === '-' || e.key === '_') ? () => zoomBy(-1)
       : ctrl && e.key === '0' ? () => zoomBy(0)
+      : ctrl && !e.shiftKey && k === 'f' ? () => find()
+      : (ctrl && k === 'g') || e.key === 'F3' ? () => find(e.shiftKey ? -1 : 1)
       : ctrl && e.shiftKey && k === 'b' ? () => (prefs.bookmarks = bookmarks ? 'never' : 'always')
       : null;
     if (!action) return;
@@ -135,7 +151,8 @@
   }
 
   function onmousedown(e: MouseEvent): void {
-    keepFocus(e);
+    const el = e.target as Element;
+    if (!el.closest('.page') || el.closest('a, img')) keepFocus(e); // a page's text can be selected, but no link dragged out
     if (document.activeElement instanceof HTMLIFrameElement) root?.focus({ preventScroll: true }); // a page in a frame would keep every key
   }
 
@@ -182,7 +199,7 @@
 
   const act: PanelProps['act'] = {
     open: (url, newTab) => (newTab ? void addTab(b, url) : navigate(url)),
-    closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy,
+    closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy, find: () => void find(),
   };
   const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && tab.kind === 'newtab'));
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
@@ -260,6 +277,7 @@
   <div class="browser" onpointermove={onlink} onpointerleave={onlink}>
     {#each b.tabs as t (t.id)}
       <div class="panel" class:shown={t.id === b.active} data-menu="page">
+        <div class="page" bind:this={pages[t.id]}>
         {#if t.kind === 'newtab'}
           <NewTab {handoff} onopen={(url) => go(t, url, true)} onsearch={() => urlbar?.takeKeys()} />
         {:else if t.kind === 'site'}
@@ -281,6 +299,8 @@
         {:else}
           {#key t.shown}<NetError kind={t.kind} url={t.url} onretry={() => reload(t)} />{/key}
         {/if}
+        </div>
+        {#if Find && finding.includes(t.id)}<Find tab={t} page={pages[t.id]} bind:this={bars[t.id]} />{/if}
       </div>
     {/each}
     <div class="link-box" class:shown={link.shown} class:aside={link.aside} bind:this={linkBox}><span>{display(link.url)}</span></div>
@@ -385,7 +405,9 @@
   .link { margin-left: .68px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
 
   .browser { position: relative; flex: 1; min-height: 0; }
-  .panel { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+  .panel { position: absolute; inset: 0; display: flex; flex-direction: column; visibility: hidden; overflow: hidden; }
+  .page { position: relative; flex: 1; min-height: 0; overflow: hidden; user-select: text; }
+  .page :global(::selection) { background: #e95420; color: #fff; }
   .panel.shown { visibility: visible; }
   iframe {
     width: calc(100% / var(--z)); height: calc(100% / var(--z)); border: 0; display: block; background: #fff;

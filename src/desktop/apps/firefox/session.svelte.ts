@@ -117,6 +117,9 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
   // loading ends with the frame's load event
 }
 
+/** Added to a local file's page: its frame is closed to us, so Find in Page sends it code to run. */
+const LISTENER = '<script>addEventListener("message",e=>{e.source==parent&&e.ports[0]?.postMessage((0,eval)(e.data))})</script>';
+
 function openFile(tab: Tab, url: string, fresh: boolean): void {
   const path = decodeURIComponent(new URL(url).pathname);
   let html: string;
@@ -126,7 +129,7 @@ function openFile(tab: Tab, url: string, fresh: boolean): void {
     return void set(tab, 'blank', ''); // ponytail: Firefox's "File not found" page, when files can vanish
   }
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].trim();
-  set(tab, 'file', title ?? '', '', html);
+  set(tab, 'file', title ?? '', '', html + LISTENER);
   if (fresh) remember(tab);
 }
 
