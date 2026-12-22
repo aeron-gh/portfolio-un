@@ -159,9 +159,6 @@
     if (document.activeElement instanceof HTMLIFrameElement) root?.focus({ preventScroll: true }); // a page in a frame would keep every key
   }
 
-  // Chromium on Linux pastes on any middle click, into the field that has the keyboard.
-  const onmouseup = (e: MouseEvent) => e.button === 1 && !(e.target as Element).closest('input') && e.preventDefault();
-
   function openMenu(e: MouseEvent, items: MenuItem[]): void {
     menu = items.length ? { x: e.clientX, y: e.clientY, items } : null;
   }
@@ -214,7 +211,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {onmouseup} {oncontextmenu}>
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>

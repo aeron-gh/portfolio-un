@@ -96,9 +96,13 @@
   $effect(() => {
     if (session.state === 'off' && !EMBED && !PowerOff) loadPowerOff().then((m) => (PowerOff = m.default)).catch(() => {});
   });
+  // Chromium on Linux pastes on any middle click. Ubuntu pastes only into the field clicked.
+  function onmouseup(e: MouseEvent): void {
+    if (e.button === 1 && !(e.target as Element).closest('input, textarea')) e.preventDefault();
+  }
 </script>
 
-<svelte:window onkeydowncapture={onKeyCapture} />
+<svelte:window onkeydowncapture={onKeyCapture} {onmouseup} />
 
 {#if session.state === 'login'}
   <Login {env} />
