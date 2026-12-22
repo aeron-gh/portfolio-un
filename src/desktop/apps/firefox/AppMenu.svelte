@@ -57,7 +57,7 @@
     { label: 'Print…', keys: 'Ctrl+P' },
     { label: 'Save Page As…', keys: 'Ctrl+S' },
     { label: 'Translate Page…', disabled: true },
-    { label: 'Find in Page…', keys: 'Ctrl+F' },
+    { label: 'Find in Page…', keys: 'Ctrl+F', run: act.find },
   ];
   const more: Item[] = [
     { label: 'Settings' },

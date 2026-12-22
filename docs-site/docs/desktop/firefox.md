@@ -23,6 +23,8 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `AllTabs.svelte` | The tab list button's panel |
 | `Account.svelte`, `Extensions.svelte` | The panels of those two buttons, signed out and with nothing installed |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
+| `FindBar.svelte` | The find bar at the bottom of a tab, loaded at the first Ctrl+F |
+| `find.ts` | The search itself: finds the text, marks it, and reaches into frames |
 | `NewTab.svelte` | The New Tab page and its shortcuts |
 | `NetError.svelte` | The error pages: site not found, unable to connect, timed out, can't open in a frame |
 | `AboutFirefox.svelte` | The About Mozilla Firefox window |
@@ -50,7 +52,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Works | Does nothing yet |
 | --- | --- |
 | Tabs: open, close, reopen, switch, move, Close Duplicate Tabs | Pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
-| Back, forward, reload, stop | Print…, Save Page As…, Find in Page…, Settings, Downloads, Passwords |
+| Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | The New Tab "…" menus, Add Shortcut and Customize |
@@ -58,6 +60,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The bookmarks toolbar setting, and Ctrl+Shift+B | Adding, searching and managing bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Searching, clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
+| Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
 | The shield: Enhanced Tracking Protection on or off for a site, Connection secure | Clear cookies and site data, Privacy Settings, More site information |
 | | The sidebar and search engine buttons, the bookmark star, the tab preview card |
 
@@ -85,6 +88,14 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **Only a page that loaded goes into History.** An error page does not, and neither does a site that refused the frame.
   The list keeps each address once, newest first, and shows 42 of them at most.
 - **History lasts until the desktop is reloaded.** Closing Firefox does not clear it.
+- **Find in Page cannot read other sites.** A browser never lets one site read another's text. The bar works on New Tab,
+  the error pages, local files and pages of mraeron.tech. On any other site it shows no count, and never "Phrase not
+  found".
+- **Matches are painted, not selected.** Selecting one would take the keyboard out of the find field, so the bar uses
+  the CSS Custom Highlight API. When the bar closes, the match becomes the selection, as in Firefox.
+- **A local file runs the search for us.** Its frame lets nobody look inside, so `session.svelte.ts` adds one small
+  script to the page. The find bar sends it the code of `finder` in `find.ts`, so `finder` must not use anything from
+  outside itself.
 - **Tracking protection is a switch, not a blocker.** Turning it off changes the shield and loads the page again, as
   Firefox does. Which trackers load in a framed page is up to the visitor's own browser.
 - **Connection protections has no "Verified by" line.** A page cannot read another site's certificate.

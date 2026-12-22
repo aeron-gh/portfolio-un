@@ -16,7 +16,7 @@
     anchor: HTMLElement; b: Browser; tab: Tab; onclose: () => void;
     act: {
       open: (url: string, newTab?: boolean) => void; closeTab: (t: Tab) => void; newWindow: () => void; quit: () => void;
-      about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void;
+      about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void;
     };
   };
   const broken: Record<string, boolean> = $state({}); // site icons that did not load
