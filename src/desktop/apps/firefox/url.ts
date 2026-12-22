@@ -55,3 +55,22 @@ export function display(url: string): string {
 export function labelFor(url: string): string {
   return BLANK.has(url) ? 'New Tab' : url.replace(/^[^:]+:\/\/(www\.)?/, '');
 }
+
+/** getBestTitleForUri: a list names a page with no title by its host and file name. */
+export function bestTitle(url: string): string {
+  const u = new URL(url);
+  const file = u.pathname.split('/').at(-1);
+  return u.host.replace(/:\d+$/, '') + (file ? `${u.host ? '/…/' : ''}${file}` : u.pathname + u.search + u.hash);
+}
+
+/** #isSecurePage: https, or this computer. */
+export const isSecure = (url: string) => /^(https:|http:\/\/(localhost|127\.|\[::1\]))/.test(url);
+
+/** The site protection panel's name for a page: its main domain, and a port if it has one. */
+export function siteName(url: string): string {
+  const { hostname, port } = new URL(url);
+  const names = hostname.split('.');
+  // ponytail: a short list of two-part endings, the public suffix list if a wrong name matters
+  const ending = /\.(co|com|org|net|gov|edu|ac)\.[a-z]{2}$/.test(hostname) ? 3 : 2;
+  return (IP.test(hostname) ? hostname : names.slice(-ending).join('.')) + (port ? `:${port}` : '');
+}

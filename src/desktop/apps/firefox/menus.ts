@@ -18,7 +18,7 @@ const web = (url: string) => /^https?:/.test(url);
 const reload = (t: Tab) => void go(t, t.url);
 
 // CONTAINER_COLORS in Nova: light-dark(50, 40) for blue and green
-const containers: MenuItem[] = [
+export const containers: (Row | 'sep')[] = [
   { label: 'Personal', icon: fingerprint, color: 'light-dark(#455fe7, #5a87fd)' },
   { label: 'Work', icon: briefcase, color: '#f4682c' },
   { label: 'Banking', icon: dollar, color: 'light-dark(#008865, #11ae84)' },
