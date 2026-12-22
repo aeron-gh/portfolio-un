@@ -733,3 +733,54 @@ test('a shortcut’s menu opens upwards when there is no room below, and stays i
   expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(dots!.y + 1);
   expect(menuBox!.y).toBeGreaterThanOrEqual(view!.y);
 });
+
+test('the Customize panel takes the focus, keeps Tab inside, and gives the focus back', async ({ page }) => {
+  await open(page);
+  const pencil = button(page, 'Customize New Tab');
+  await pencil.click();
+  await expect(shortcut(page)).toHaveAccessibleName('Settings');
+  await expect(button(page, 'Close menu')).toBeFocused();
+  await expect(ff(page).locator('.customize')).toBeHidden(); // the panel covers it
+  await page.keyboard.press('Shift+Tab');
+  await expect(button(page, 'Manage more settings')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Close menu')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(shortcut(page)).toHaveCount(0);
+  await expect(pencil).toBeFocused();
+  await pencil.click();
+  await button(page, 'Close menu').click();
+  await expect(shortcut(page)).toHaveCount(0);
+  await pencil.click();
+  await expect(button(page, 'Close menu')).toBeFocused();
+  const box = (await ff(page).locator('.newtab').boundingBox())!;
+  expect(box.y % 1).toBe(0); // a page starts on a whole pixel, as in Firefox
+  await page.mouse.click(box.x + 40, box.y + 40);
+  await expect(shortcut(page)).toHaveCount(0);
+});
+
+test('the Customize panel hides the shortcuts, and sets how many rows of them show', async ({ page }) => {
+  await open(page);
+  for (const n of ['one', 'two', 'three']) await addShortcut(page, `${n}.test`, n);
+  await expect(names(page)).toHaveCount(9);
+  await button(page, 'Customize New Tab').click();
+  const rows = ff(page).getByRole('combobox', { name: 'Number of rows' });
+  await expect(rows).toHaveText('2'); // the ninth added a row
+  await rows.click();
+  await page.keyboard.press('ArrowUp'); // from the row in use, which is lit
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveText('1');
+  await expect(names(page)).toHaveCount(8);
+  await rows.click();
+  await page.keyboard.press('Escape'); // only the list
+  await expect(shortcut(page)).toBeVisible();
+  await rows.press('ArrowDown');
+  await expect(names(page)).toHaveCount(9);
+  const toggle = ff(page).getByRole('switch', { name: 'Shortcuts' });
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(rows).toHaveCount(0);
+  await expect(names(page)).toHaveCount(0);
+  await toggle.click();
+  await expect(names(page)).toHaveCount(9);
+});
