@@ -25,7 +25,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `AllTabs.svelte` | The tab list button's panel |
 | `Account.svelte`, `Extensions.svelte` | The panels of those two buttons, signed out and with nothing installed |
 | `Engines.svelte` | The search engine button's panel |
-| `engines.ts` | The engines and their search addresses, and what each search mode lists |
+| `engines.ts` | The engines and their search addresses, what each search mode lists, the suggestions, and the site filled in while you type |
 | `places.ts` | Loads the bookmark parts as one file, separate from the window, and holds Firefox's own four bookmarks |
 | `Star.svelte` | The panel under the star: the name, the folder, Save and Remove bookmark |
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
@@ -67,7 +67,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | --- | --- |
 | Tabs: open, close, reopen, switch, move, Close Duplicate Tabs | Pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
-| The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
+| The address bar: search with Google, visit, sites filled in while you type, suggestions, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
@@ -95,6 +95,10 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **An engine picked in the address bar is for one search.** Firefox calls this search mode. It ends when a page loads,
   with the ×, or with Backspace at the start of the field. Each tab has its own. The codes that tell an engine the
   search came from Firefox are left out.
+- **Typing fills in a site you know.** It comes from the history and the bookmarks, and works for one word with the cursor
+  at the end. The added part is selected, so the next key replaces it. Firefox leaves out sites you rarely open. Here every
+  known site counts, because the history is short.
+- **Suggestions come from the bookmarks, the history and the open tabs.** Google's own suggestions are not fetched.
 - **A sign and a space also start search mode**: `*` for bookmarks, `%` for tabs, `^` for history, `>` for actions, `?` for
   Google.
 - **Going to a tab from the Tabs list closes the tab you came from**, if that one is an empty New Tab.

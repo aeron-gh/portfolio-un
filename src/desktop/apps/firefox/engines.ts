@@ -59,25 +59,68 @@ export const ENGINES: Mode[] = [
 ];
 
 /** The pages whose title or address has every word typed, 10 at most (browser.urlbar.maxRichResults). */
-export function match(pages: Visit[], text: string): Visit[] {
-  const words = text.toLowerCase().split(/\s+/);
-  return pages.filter((p) => words.every((w) => `${p.title} ${p.url}`.toLowerCase().includes(w))).slice(0, 10);
+export function match<T extends Visit>(pages: T[], text: string): T[] {
+  const words = text.toLowerCase().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
+  const all = (at: string) => (p: T) => words.every((w) => new RegExp(at + w, 'iu').test(`${p.title} ${p.url.replace(/^\w+:\/\//, '')}`));
+  const start = pages.filter(all('(?<![\\p{L}\\p{N}])')); // MATCH_BOUNDARY comes before MATCH_ANYWHERE
+  return [...new Set([...start, ...pages.filter(all(''))])].slice(0, 10);
 }
 const local = (name: string, icon: string, list: Mode['list']): Mode => ({
   name, icon, list, hint: 'Enter search terms', label: `Search ${name.toLowerCase()}`,
 });
-const pages = (from: () => Visit[], badge: string, cut: string) => (text: string): Result[] =>
-  match(from(), text).map((p) => ({ icon: globe, img: p.icon, title: p.title || display(p.url), url: display(p.url), to: p.url, badge: [badge, cut], found: true }));
+const page = (p: Visit, badge: string, cut: string): Result => ({
+  icon: globe, img: p.icon, title: p.title || display(p.url), url: display(p.url), to: p.url, badge: [badge, cut], found: true,
+});
+const pages = (from: () => Visit[], badge: string, cut: string) => (text: string): Result[] => match(from(), text).map((p) => page(p, badge, cut));
 
 // ponytail: Firefox orders by how often and how lately a page was opened, here only how lately
 const seen = (m: Mark) => (history.findIndex((v) => v.url === m.url) + 1 || 1e9) + (m.rank ?? 0);
 const ranked = () => [...marks].sort((a, b) => seen(a) - seen(b));
 
 /** The tabs of every window but the one in front, each address once (UrlbarProviderOpenTabs). */
-function openTabsLike(text: string, here: Tab): Result[] {
+function others(here: Tab) {
   const all = Object.entries(browsers).flatMap(([id, b]) => b.tabs.map((tab) => ({ ...tab, go: () => switchTo(id, tab.id, here.id) })));
-  const once = all.filter((t, i) => t.id !== here.id && !/^about:|^$/.test(t.url) && all.findIndex((o) => o.url === t.url && o.id !== here.id) === i);
-  return match(once, text).map((p) => ({ icon: globe, img: p.icon, title: p.title || display(p.url), kind: 'tab', run: (p as (typeof all)[0]).go, badge: [tabBadge, tabCut], found: true }));
+  return all.filter((t, i) => t.id !== here.id && !/^about:|^$/.test(t.url) && all.findIndex((o) => o.url === t.url && o.id !== here.id) === i);
+}
+type Open = ReturnType<typeof others>[0];
+const pill = (t: Open): Result => ({ ...page(t, tabBadge, tabCut), kind: 'tab', run: t.go });
+
+const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '');
+/** Open tabs, bookmarks and history that match, without the address the first row opens. */
+export function suggest(text: string, here: Tab, not: string): Result[] {
+  const words = text.replace(/^\w+:\/\//, ''); // stripURLPrefix
+  if (!words) return [];
+  const tabs = others(here);
+  const seen = new Set([bare(not)]);
+  const once = [...history, ...ranked()].filter((p) => !seen.has(bare(p.url)) && seen.add(bare(p.url)));
+  return match(once, words).slice(0, 9).map((p) => {
+    const tab = tabs.find((t) => t.url === p.url);
+    return tab ? pill(tab) : marks.some((m) => m.url === p.url) ? page(p, bookmarkBadge, bookmarkCut) : page(p, historyBadge, historyCut);
+  });
+}
+
+export type Fill = { text: string; value: string; row: Result };
+/** UrlbarProviderAutofill: the site whose name starts with the text, or a known page up to its next slash. */
+// ponytail: Firefox leaves out sites you rarely open, here every known one counts
+export function autofill(text: string): Fill | null {
+  const [, scheme = '', rest] = /^(https?:\/\/)?(.*)$/is.exec(text)!;
+  if (!rest || /\s/.test(text)) return null;
+  const site = /^[^/]*\/?$/.test(rest);
+  for (const p of [...history, ...ranked()]) {
+    const [, start, all] = /^(https?:\/\/)?(.*)$/is.exec(p.url)!;
+    if (!start || (scheme && scheme.toLowerCase() !== start)) continue;
+    const whole = site ? all.slice(0, all.indexOf('/') + 1) : all;
+    const name = [whole, whole.replace(/^www\./, '')].find((n) => n.toLowerCase().startsWith(rest.toLowerCase()));
+    if (!name) continue;
+    const end = site ? name.length : name.indexOf('/', rest.length - 1) + 1 || name.length;
+    const to = start + whole.slice(0, whole.length - name.length + end);
+    const title = [...history, ...marks].find((v) => v.url === to)?.title;
+    return {
+      text, value: text + name.slice(rest.length, end),
+      row: { icon: globe, img: p.icon, to, found: true, ...(title ? { title, url: display(to) } : { title: rest.includes('/') ? to.replace(/^https:\/\//, '') : display(to), action: 'Visit' }) },
+    };
+  }
+  return null;
 }
 /** UrlbarInput pickResult: an empty tab closes behind the visitor. */
 function switchTo(win: string, id: number, from: number): void {
@@ -124,7 +167,7 @@ const actions = (text: string, here: Tab): Result[] =>
   }));
 export const LOCAL: Mode[] = [
   local('Bookmarks', bookmark, pages(ranked, bookmarkBadge, bookmarkCut)),
-  local('Tabs', openTabs, openTabsLike),
+  local('Tabs', openTabs, (text, here) => match(others(here), text).map(pill)),
   local('History', clock, pages(() => history, historyBadge, historyCut)),
   local('Actions', lightning, actions),
 ];

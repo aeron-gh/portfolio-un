@@ -41,7 +41,8 @@
   // Three files of their own, on their way before the first click
   const panels = import('./panels');
   const places = import('./places');
-  const lists = import('./search');
+  // the lists read the bookmarks that places adds
+  const lists = Promise.all([import('./search'), places]).then(([l]) => l);
   const all = Promise.all([panels, places, lists]).then(([a, b, c]) => ({ ...a.default, ...b.default, ...c.default }));
   type PanelName = keyof Awaited<typeof all>;
   // A toolbar button opens its panel on the press, or on a click from the keyboard.
