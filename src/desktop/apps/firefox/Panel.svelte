@@ -5,7 +5,7 @@
   import type { Snippet } from 'svelte';
   import arrow from './icons/arrow-right.svg?url';
   import { parts, type Row as MenuRow } from './Menu.svelte';
-  import type { Browser, Tab } from './session.svelte';
+  import type { Browser, Mode, Tab } from './session.svelte';
 
   /** nav: the row has an arrow. With a run it opens a page, and the panel stays. */
   export type Row = Omit<MenuRow, 'run'> & { nav?: boolean; run?: (e: MouseEvent) => void };
@@ -16,7 +16,7 @@
     anchor: HTMLElement; b: Browser; tab: Tab; onclose: () => void;
     act: {
       open: (url: string, newTab?: boolean) => void; closeTab: (t: Tab) => void; newWindow: () => void; quit: () => void;
-      about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void;
+      about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void; search: (m: Mode, behind: boolean) => void;
     };
   };
   const broken: Record<string, boolean> = $state({}); // site icons that did not load

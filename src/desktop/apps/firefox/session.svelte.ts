@@ -14,6 +14,13 @@ export type Visit = { url: string; title: string; icon: string };
 export type Tab = Visit & {
   id: number; kind: Kind; src: string; loading: boolean; back: Visit[]; forward: Visit[]; zoom: number; nav: number; shown: number;
   bar?: boolean; // the address bar had the keyboard when this tab was left
+  mode?: Mode; // the address bar searches with this until a page loads
+};
+/** A row under the address bar. img: a site's own icon. badge: a mark in its corner, and the hole it sits in. */
+export type Result = { icon: string; img?: string; title: string; action?: string; url?: string; to: string; badge?: [string, string] };
+/** A search mode: an engine, or with no `to` a list of Firefox's own. hint and label: the empty field's text and its name. */
+export type Mode = {
+  name: string; img?: string; icon?: string; hint: string; label: string; to?: (text: string) => string; list: (text: string) => Result[];
 };
 /** New Tab's search box hands its keys to the address bar: 'caret' until something is typed. */
 export type Handoff = '' | 'caret' | 'typing';
@@ -102,6 +109,7 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
   }
   const nav = ++tab.nav;
   tab.url = url;
+  tab.mode = undefined;
   if (url === 'about:newtab' || url === 'about:home') return void set(tab, 'newtab', '', newTabIcon); // the window reads just "Mozilla Firefox" here
   if (url.startsWith('about:')) return void set(tab, 'blank', ''); // ponytail: about:blank only, other about: pages show it too
   if (url.startsWith('file://')) return void openFile(tab, url, fresh);

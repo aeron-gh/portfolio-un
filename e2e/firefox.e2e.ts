@@ -784,3 +784,108 @@ test('the Customize panel hides the shortcuts, and sets how many rows of them sh
   await toggle.click();
   await expect(names(page)).toHaveCount(9);
 });
+
+const picker = (page: Page) => ff(page).getByTitle(/, pick a search engine$/);
+const addressField = (page: Page) => ff(page).locator('.urlbar input');
+const engine = (page: Page, name: string) => ff(page).locator('.fx-panel').getByRole('button', { name, exact: true });
+const results = (page: Page) => ff(page).locator('.urlbar .result');
+
+test('the search engine button lists the engines, and the one picked searches once', async ({ page }) => {
+  await answer(page, { 'www.ebay.com': { url: 'https://www.ebay.com/sch/?kw=old+radio', frame: true, title: 'old radio' } });
+  await page.route('https://www.ebay.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Results</h1>' }));
+  await open(page);
+  await expect(ff(page).locator('.urlbar')).toHaveClass(/focused/);
+  await picker(page).click();
+  await expect(ff(page).locator('.fx-panel .label')).toHaveText([
+    'Google', 'Bing', 'DuckDuckGo', 'eBay', 'Perplexity', 'Wikipedia (en)', 'Bookmarks', 'Tabs', 'History', 'Actions', 'Settings',
+  ]);
+  await expect(ff(page).locator('.urlbar')).not.toHaveClass(/focused/); // the picker has the keyboard
+  await engine(page, 'eBay').click();
+  await expect(engine(page, 'eBay')).toHaveCount(0);
+  await expect(picker(page)).toHaveText('eBay');
+  await expect(addressField(page)).toBeFocused();
+  await expect(addressField(page)).toHaveAttribute('placeholder', 'Enter search terms');
+  await page.keyboard.type('old radio');
+  await expect(results(page)).toHaveText(/old radio.*Search with eBay/);
+  const asked = page.waitForRequest('https://www.ebay.com/sch/?kw=old+radio');
+  await page.keyboard.press('Enter');
+  await asked;
+  await expect(ff(page).frameLocator('iframe').locator('h1')).toHaveText('Results');
+  await expect(picker(page)).toHaveCount(0); // the page loaded, so the address is back
+});
+
+test('a middle click on an engine searches in a tab behind, and the picker stays', async ({ page }) => {
+  await answer(page, { 'www.bing.com': { url: 'https://www.bing.com/search?q=cats', frame: true, title: 'cats' } });
+  await page.route('https://www.bing.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+  await open(page);
+  await page.keyboard.type('cats');
+  await page.keyboard.press('Control+a'); // on Linux a middle click pastes what was last selected
+  await page.keyboard.press('End');
+  await picker(page).click();
+  await engine(page, 'Bing').click({ button: 'middle' });
+  await expect(ff(page).getByRole('tab')).toHaveCount(2);
+  await expect(ff(page).getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
+  await expect(engine(page, 'Bing')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(engine(page, 'Bing')).toHaveCount(0);
+  await expect(addressField(page)).toBeFocused();
+  await expect(addressField(page)).toHaveValue('cats');
+});
+
+test('Bookmarks mode searches the bookmarks, and Backspace or × ends it', async ({ page }) => {
+  await open(page);
+  await picker(page).click();
+  await engine(page, 'Bookmarks').click();
+  await expect(results(page)).toHaveCount(4);
+  await page.keyboard.type('mozilla get');
+  await expect(results(page).locator('.title')).toHaveText(['Get Involved', 'Get Help']);
+  await page.keyboard.press('Enter'); // no row is picked
+  await expect(ff(page).locator('.newtab')).toBeVisible();
+  await expect(picker(page)).toHaveText('Bookmarks');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Backspace');
+  await expect(picker(page)).toHaveText('');
+  await expect(addressField(page)).toHaveValue('mozilla get');
+  await picker(page).click();
+  await engine(page, 'History').click();
+  await ff(page).locator('.urlbar').getByTitle('Close').click();
+  await expect(picker(page)).toHaveText('');
+  await expect(addressField(page)).toBeFocused();
+});
+
+test('Ctrl+K searches the web from any page, and each tab keeps its own mode', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(addressField(page)).toHaveValue('one.test');
+  await page.keyboard.press('Control+k');
+  await expect(picker(page)).toHaveText('Google');
+  await expect(addressField(page)).toHaveValue('');
+  await expect(addressField(page)).toHaveAttribute('placeholder', 'Search the Web');
+  await page.keyboard.press('Control+t');
+  await expect(picker(page)).toHaveText('');
+  await page.keyboard.press('Alt+1');
+  await expect(picker(page)).toHaveText('Google');
+  await picker(page).click();
+  await expect(engine(page, 'Bing')).toBeVisible();
+  await ff(page).frameLocator('iframe:visible').locator('h1').click(); // the page takes the keyboard, and keeps it
+  await expect(engine(page, 'Bing')).toHaveCount(0);
+  await expect(addressField(page)).not.toBeFocused();
+  await addressField(page).press('Escape');
+  await expect(picker(page)).toHaveCount(0);
+  await expect(addressField(page)).toHaveValue('one.test');
+});
+
+test('the engines can be picked with the keyboard alone', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(engine(page, 'Google')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(picker(page)).toHaveText('Bing');
+  await expect(addressField(page)).toBeFocused();
+  await page.keyboard.press('Control+ArrowDown');
+  await expect(picker(page)).toHaveText('DuckDuckGo');
+  await page.keyboard.press('Control+ArrowUp');
+  await expect(picker(page)).toHaveText('Bing');
+});
