@@ -672,3 +672,17 @@ test('Document Properties: combo rows pick from a list, and Document Type opens 
   await expect(dialog).toHaveCount(0);
   await expect(panel.getByRole('button', { name: /^Document Type/ })).toContainText('Python');
 });
+
+test('a middle click on the header does not paste into the document', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const text = editor(page).getByRole('textbox', { name: 'README.md' });
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('Shift+End'); // on Linux a middle click pastes what was last selected
+  expect((await caret(page))[1]).toBeGreaterThan(0);
+  await page.keyboard.press('End');
+  const before = await text.inputValue();
+  await editor(page).locator('.headerbar .title-box').click({ button: 'middle' });
+  await page.keyboard.press('End'); // any key after the click: by then a paste would show
+  expect(await text.inputValue()).toBe(before);
+});
