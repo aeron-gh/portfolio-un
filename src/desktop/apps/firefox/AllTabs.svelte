@@ -7,6 +7,7 @@
   import info from './icons/info.svg?url';
   import loading from './icons/loading.svg?url';
   import { containers } from './menus';
+  import { LOCAL } from './engines';
   import Panel, { rows, type Item, type PanelProps } from './Panel.svelte';
   import type { Tab } from './session.svelte';
   import { labelFor } from './url';
@@ -19,7 +20,7 @@
     return b.tabs.toSorted((x, y) => +(y.id === b.active) - +(x.id === b.active)).filter((t) => seen.has(t.url) || !seen.add(t.url));
   });
   const top = $derived<Item[]>([
-    { label: 'Search All Tabs', keys: 'Ctrl+Shift+A' },
+    { label: 'Search All Tabs', keys: 'Ctrl+Shift+A', run: () => act.search(LOCAL[1], false) },
     ...(dupes.length ? [{ label: 'Close Duplicate Tabs', run: () => dupes.forEach(act.closeTab) }] : []),
     { label: 'New Container Tab', nav: true, run: () => (path = ['main', 'containers']) },
     'sep',

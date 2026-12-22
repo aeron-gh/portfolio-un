@@ -14,7 +14,9 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | --- | --- |
 | `Firefox.svelte` | The window: tab strip, toolbar, keys, the page area, the link address box |
 | `session.svelte.ts` | Tabs and their history: what each address shows, back and forward, and the list of pages visited |
-| `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, the results list, search mode |
+| `UrlBar.svelte` | The address bar: the padlock or "Not Secure", the address with its domain picked out, search mode |
+| `search.ts` | Loads the next three as one file, separate from the window |
+| `Results.svelte` | The list under the address bar: its rows, the "Switch to Tab" pill, the action buttons |
 | `Menu.svelte` | Draws a right-click menu and its submenus, and places them |
 | `menus.ts` | What is in each right-click menu |
 | `Panel.svelte` | What every toolbar panel shares: the box, its rows, the pages that slide in, the keys |
@@ -68,16 +70,16 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
-| Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | Search All Tabs, View All Tabs, and everything in More Tools |
+| Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
 | Bookmarks: the star and Ctrl+D, the toolbar and its menus, three folders, Ctrl+Shift+B | New folders, separators, tags, keywords, cut and paste, and Manage Bookmarks |
-| History: the pages visited, and Recently Closed Tabs | Searching, clearing and managing history, and Recently Closed Windows |
+| History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
 | The shield: Enhanced Tracking Protection on or off for a site, Connection secure | Clear cookies and site data, Privacy Settings, More site information |
 | The tab card, and the sidebar button with its strip of tools | The panels behind the sidebar's tools |
 | New Tab's shortcuts: add, edit, unpin, dismiss | Dragging a shortcut to another place |
 | New Tab's Customize panel: show or hide the shortcuts, and 1 to 4 rows of them | Its themes, wallpapers, widgets, stories and Manage more settings |
-| The search engine button: six engines, Bookmarks and History, and Ctrl+K | Its Tabs and Actions lists, and its Settings |
+| The search engine button: six engines, Bookmarks, Tabs, History and Actions, and Ctrl+K | Its Settings, and every action but Firefox help |
 
 ## Behaviour worth knowing
 
@@ -93,6 +95,9 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **An engine picked in the address bar is for one search.** Firefox calls this search mode. It ends when a page loads,
   with the ×, or with Backspace at the start of the field. Each tab has its own. The codes that tell an engine the
   search came from Firefox are left out.
+- **A sign and a space also start search mode**: `*` for bookmarks, `%` for tabs, `^` for history, `>` for actions, `?` for
+  Google.
+- **Going to a tab from the Tabs list closes the tab you came from**, if that one is an empty New Tab.
 - **Each tab remembers if the address bar had the keyboard.**
 - **A new bookmark saves itself.** The star's panel closes after 3.5 seconds and keeps the bookmark. It stays open while
   the pointer is on it, or once anything in it is used. Only Cancel and Escape keep nothing.

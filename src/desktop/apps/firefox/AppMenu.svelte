@@ -9,6 +9,7 @@
   // The ☰ panel and its lists (browser.xhtml #appMenu-mainView, #PanelUI-history)
   import plus from './icons/add-circle-fill.svg?url';
   import close from './icons/close.svg?url';
+  import { LOCAL } from './engines';
   import globe from './icons/defaultFavicon.svg?url';
   import fullscreen from './icons/fullscreen.svg?url';
   import kit from './icons/kit-signed-out.svg?url';
@@ -57,7 +58,7 @@
   const past = $derived<Item[]>([
     { label: 'Recently Closed Tabs', nav: true, disabled: !b.closed.length, run: to('closed') },
     { label: 'Recently Closed Windows', nav: true, disabled: true }, // ponytail: closed windows are not kept
-    { label: 'Search History' },
+    { label: 'Search History', run: () => act.search(LOCAL[2], false) },
     'sep',
     { label: 'Clear Recent History…' },
     'sep',
@@ -70,7 +71,7 @@
   ]);
   const markRows = $derived<Item[]>([
     { label: marks.some((m) => m.url === tab.url) ? 'Edit this bookmark…' : 'Bookmark current tab…', keys: 'Ctrl+D', run: act.star },
-    { label: 'Search bookmarks' },
+    { label: 'Search bookmarks', run: () => act.search(LOCAL[0], false) },
     { label: `${toolbar ? 'Hide' : 'Show'} bookmarks toolbar`, run: () => (prefs.bookmarks = toolbar ? 'never' : 'always') },
     'sep',
     { head: 'Recent bookmarks' },
