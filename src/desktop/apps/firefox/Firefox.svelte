@@ -17,13 +17,12 @@
   import { close, fitToContent, focus, launch, minimize, toggleMaximize, wm } from '../../wm/wm.svelte';
   import type { AppProps } from '../registry';
   import Menu, { type MenuItem } from './Menu.svelte';
-  import { bookmarksMenu, historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
+  import { historyMenu, linkMenu, newTabMenu, pageMenu, tabMenu, toolbarMenu } from './menus';
   import NewTab from './NewTab.svelte';
   import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
-  import type all from './panels';
   import UrlBar from './UrlBar.svelte';
-  import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
+  import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Mark, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -38,10 +37,14 @@
   const maximized = $derived(w.win.state === 'maximized');
   let urlbar = $state<UrlBar>();
   let menu = $state<{ x: number; y: number; items: MenuItem[] } | null>(null);
-  let panel = $state<{ name: keyof typeof all; anchor: HTMLElement } | null>(null);
-  const panels = import('./panels'); // a file of its own, on its way before the first click
+  let panel = $state<{ name: PanelName; anchor: HTMLElement } | null>(null);
+  // Two files of their own, on their way before the first click
+  const panels = import('./panels');
+  const places = import('./places');
+  const all = Promise.all([panels, places]).then(([a, b]) => ({ ...a.default, ...b.default }));
+  type PanelName = keyof Awaited<typeof all>;
   // A toolbar button opens its panel on the press, or on a click from the keyboard.
-  const opens = (name: keyof typeof all) => (e: MouseEvent) => {
+  const opens = (name: PanelName) => (e: MouseEvent) => {
     if (e.type === 'click' ? e.detail : e.button) return;
     panel = panel?.name === name ? null : { name, anchor: e.currentTarget as HTMLElement };
     if (name === 'account') account.seen = true;
@@ -137,6 +140,7 @@
       : e.key === 'F5' || (ctrl && k === 'r') ? () => reload(t)
       : e.key === 'Escape' && t.loading ? () => stop(t)
       : (ctrl && k === 'l') || (e.altKey && k === 'd') ? () => urlbar?.focusField(true)
+      : ctrl && !e.shiftKey && k === 'd' ? star
       : ctrl && (k === 'k' || k === 'j') ? () => urlbar?.pick()
       : e.key === 'F6' ? () => urlbar?.focusField()
       : ctrl && (e.key === '=' || e.key === '+') ? () => zoomBy(1)
@@ -174,9 +178,8 @@
       : kind === 'tab' ? tabMenu(winId, b, b.tabs.find((t) => t.id === +el!.dataset.tab!)!)
       : kind === 'newtab' ? newTabMenu(b)
       : kind === 'history' ? historyMenu(tab)
-      : kind === 'bookmarks' ? bookmarksMenu()
       : kind === 'launcher' ? [{ label: 'Hide Sidebar', run: () => (sidebar = false) }, { label: 'Customize Sidebar' }, { label: 'Turn on Vertical Tabs' }]
-      : kind === 'page' ? pageMenu(tab)
+      : kind === 'page' ? pageMenu(tab, star)
       : kind ? toolbarMenu(b, kind as Parameters<typeof toolbarMenu>[1]) : [],
     );
   }
@@ -201,12 +204,23 @@
   }
   onDestroy(() => clearTimeout(linkTimer));
 
+  async function star(): Promise<void> {
+    if (panel?.name === 'star') return void (panel = null);
+    urlbar?.revert();
+    await tick();
+    const anchor = root?.querySelector<HTMLElement>('.star');
+    if (anchor) panel = { name: 'star', anchor }; // New Tab hides the star and the page's icon, so nothing opens there (panelAnchorNodeForAction)
+  }
   const act: PanelProps['act'] = {
     open: (url, newTab) => (newTab ? void addTab(b, url) : navigate(url)),
     closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy, find: () => void find(),
+    star, showToolbar: () => (toolbarFor = page), saved: () => void tick().then(() => root && (panel ??= { name: 'saved', anchor: root.querySelector('.last')! })),
     search: (m, behind) => void (behind ? addTab(b, urlbar!.results(m), b.tabs.length, false) : urlbar?.search(m)),
   };
-  const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && tab.kind === 'newtab'));
+  const page = $derived(`${tab.id} ${tab.nav}`);
+  let toolbarFor = $state(''); // the page whose bookmark goes on the toolbar: it shows there as well
+  let editing = $state<Mark | 'new' | null>(null);
+  const bookmarks = $derived(prefs.bookmarks === 'always' || (prefs.bookmarks === 'newtab' && (tab.kind === 'newtab' || toolbarFor === page)));
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
 </script>
 
@@ -260,21 +274,21 @@
         <button class="tb" data-menu="button" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
       {/if}
       <div class="spring"></div>
-      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} {panels} onnavigate={navigate} onmenu={openMenu} />
+      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} star={{ open: panel?.name === 'star', press: star }} {panels} onnavigate={navigate} onmenu={openMenu} />
       <div class="spring"></div>
       <button class="tb" class:open={panel?.name === 'account'} onmousedown={opens('account')} onclick={opens('account')} data-menu="button" title="Account" aria-label="Account">
         <span class="box" style:--i={ic('avatar-empty')}></span>
         {#if !account.seen}<span class="dot" style:background-image={ic('badge-blue')}></span>{/if}
       </button>
       <button class="tb" class:open={panel?.name === 'extensions'} onmousedown={opens('extensions')} onclick={opens('extensions')} data-menu="extensions" title="Extensions" aria-label="Extensions"><span class="box" style:--i={ic('extension')}></span></button>
-      <button class="tb last" class:open={panel?.name === 'menu'} onmousedown={opens('menu')} onclick={opens('menu')} data-menu="fixed" title="Open application menu" aria-label="Open application menu">
+      <button class="tb last" class:open={panel?.name === 'menu' || panel?.name === 'saved'} onmousedown={opens('menu')} onclick={opens('menu')} data-menu="fixed" title="Open application menu" aria-label="Open application menu">
         <span class="box" style:--i={ic('menu')}></span>
       </button>
     </div>
 
     {#if bookmarks}
       <div class="bookmarks" data-menu="bookmarks">
-        <span class="empty">For quick access, place your bookmarks here on the bookmarks toolbar. <button class="link">Manage bookmarks…</button></span>
+        {#await places then { Toolbar }}<Toolbar onopen={act.open} onmenu={openMenu} onedit={(m) => (editing = m)} />{/await}
       </div>
     {/if}
   </div>
@@ -317,11 +331,12 @@
   {#if strip}{#await panels then { TabCard }}<TabCard {b} strip={strip!} {pages} blocked={!!(menu || panel)} />{/await}{/if}
   {#if panel}
     {@const { name, anchor } = panel}
-    {#await panels then { default: all }}
+    {#await all then all}
       {@const Panel = all[name]}
       <Panel {anchor} {b} {tab} {act} onclose={() => (panel = null)} />
     {/await}
   {/if}
+  {#if editing}{#await places then { MarkWindow }}<MarkWindow mark={editing!} onclose={() => (editing = null)} />{/await}{/if}
   {#if menu}<Menu {...menu} onclose={() => (menu = null)} />{/if}
 </div>
 
@@ -337,6 +352,8 @@
     --accent: #e95420; --link: #c34113; --menu: #fafafa; --menu-text: #3d3d3d; --menu-hover: #ddd;
     --badge-border: #9e9ea0; --check-border: #817f84; --check-bg: #fff; --link-box: #fafafa; --link-box-border: #c7c7c7;
     --separator: color-mix(in srgb, var(--toolbar-text) 10%, transparent); --urlbar-min: 275px;
+    /* the tick in a 16px check box (nsNativeBasicTheme PaintCheckMark) */
+    --tick: polygon(2.65px 8.25px, 5.95px 12.1px, 7.05px 12.1px, 13.1px 4.95px, 12.82px 3.3px, 11.45px 3.3px, 7.05px 8.8px, 5.95px 9.07px, 3.75px 6.6px);
     position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; container-type: inline-size;
     background: var(--toolbox-bg); color: var(--toolbox-text); font: 14.6667px var(--font); color-scheme: light;
     transition: background-color .2s ease;
@@ -414,8 +431,6 @@
   /* #PersonalToolbar with nothing in it (browser.ftl personal-toolbar-empty-description). */
   .bookmarks { margin-bottom: .35px; } /* 30px in all: a page starts on a whole pixel */
   .bookmarks { display: flex; align-items: center; height: 29.6667px; padding: 0 7.3333px; background: var(--toolbar-bg); color: var(--toolbar-text); }
-  .empty { margin: 0 1.8333px; padding: 4px 3.6667px; line-height: 18px; white-space: nowrap; overflow: hidden; }
-  .link { margin-left: .68px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
 
   .toolbox.sidebar { border-bottom: 0; }
   .body { flex: 1; display: flex; min-height: 0; background: var(--toolbar-bg); }

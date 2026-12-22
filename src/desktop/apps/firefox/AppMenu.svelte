@@ -17,9 +17,8 @@
   import bookmarksKit from './icons/sync-bookmarks.svg?url';
   import historyKit from './icons/sync-history.svg?url';
   import groupsKit from './icons/tab-groups-kit.svg?url';
-  import { BOOKMARKS } from './engines';
   import Panel, { rows, type Item, type PanelProps, type Row } from './Panel.svelte';
-  import { history, prefs, reopenTab, type Visit } from './session.svelte';
+  import { history, marks, prefs, reopenTab, type Visit } from './session.svelte';
   import { bestTitle } from './url';
 
   let { anchor, b, tab, act, onclose }: PanelProps = $props();
@@ -69,13 +68,13 @@
     ...b.closed.map((v, i): Row => ({ ...site(v), run: () => reopenTab(b, i) })).reverse(),
     { label: 'Reopen all tabs', run: () => { while (b.closed.length) reopenTab(b); } },
   ]);
-  const marks = $derived<Item[]>([
-    { label: 'Bookmark current tab…', keys: 'Ctrl+D' },
+  const markRows = $derived<Item[]>([
+    { label: marks.some((m) => m.url === tab.url) ? 'Edit this bookmark…' : 'Bookmark current tab…', keys: 'Ctrl+D', run: act.star },
     { label: 'Search bookmarks' },
     { label: `${toolbar ? 'Hide' : 'Show'} bookmarks toolbar`, run: () => (prefs.bookmarks = toolbar ? 'never' : 'always') },
     'sep',
     { head: 'Recent bookmarks' },
-    ...BOOKMARKS.map(site),
+    ...marks.slice(0, 42).map(site),
   ]);
   const tools: Item[] = [
     { label: 'Customize Toolbar…' },
@@ -153,7 +152,7 @@
   {@render sync('history', historyKit)}
 {/snippet}
 {#snippet closedView()}{@render rows(closed, onclose)}{/snippet}
-{#snippet bookmarksView()}{@render rows(marks, onclose)}{/snippet}
+{#snippet bookmarksView()}{@render rows(markRows, onclose)}{/snippet}
 {#snippet bookmarksFoot()}
   {@render rows(['sep', { label: 'Manage bookmarks', keys: 'Ctrl+Shift+O' }], onclose)}
   {@render sync('bookmarks', bookmarksKit)}

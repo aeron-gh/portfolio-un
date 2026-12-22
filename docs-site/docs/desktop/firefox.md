@@ -23,7 +23,12 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `AllTabs.svelte` | The tab list button's panel |
 | `Account.svelte`, `Extensions.svelte` | The panels of those two buttons, signed out and with nothing installed |
 | `Engines.svelte` | The search engine button's panel |
-| `engines.ts` | The engines and their search addresses, Firefox's own bookmarks, and what each search mode lists |
+| `engines.ts` | The engines and their search addresses, and what each search mode lists |
+| `places.ts` | Loads the bookmark parts as one file, separate from the window, and holds Firefox's own four bookmarks |
+| `Star.svelte` | The panel under the star: the name, the folder, Save and Remove bookmark |
+| `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
+| `Toolbar.svelte` | What the bookmarks toolbar holds, its right-click menus, and Other Bookmarks |
+| `MarkWindow.svelte` | The Edit bookmark and Add bookmark windows |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
 | `Sidebar.svelte` | The strip of tools the sidebar button shows |
@@ -64,7 +69,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | Search All Tabs, View All Tabs, and everything in More Tools |
-| The bookmarks toolbar setting, and Ctrl+Shift+B | Adding, searching and managing bookmarks |
+| Bookmarks: the star and Ctrl+D, the toolbar and its menus, three folders, Ctrl+Shift+B | New folders, separators, tags, keywords, cut and paste, and Manage Bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Searching, clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -72,7 +77,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The tab card, and the sidebar button with its strip of tools | The panels behind the sidebar's tools |
 | New Tab's shortcuts: add, edit, unpin, dismiss | Dragging a shortcut to another place |
 | New Tab's Customize panel: show or hide the shortcuts, and 1 to 4 rows of them | Its themes, wallpapers, widgets, stories and Manage more settings |
-| The search engine button: six engines, Bookmarks and History, and Ctrl+K | Its Tabs and Actions lists, its Settings, and the bookmark star |
+| The search engine button: six engines, Bookmarks and History, and Ctrl+K | Its Tabs and Actions lists, and its Settings |
 
 ## Behaviour worth knowing
 
@@ -89,6 +94,12 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   with the ×, or with Backspace at the start of the field. Each tab has its own. The codes that tell an engine the
   search came from Firefox are left out.
 - **Each tab remembers if the address bar had the keyboard.**
+- **A new bookmark saves itself.** The star's panel closes after 3.5 seconds and keeps the bookmark. It stays open while
+  the pointer is on it, or once anything in it is used. Only Cancel and Escape keep nothing.
+- **Saving to the Bookmarks Toolbar shows that toolbar.** It normally shows on New Tab only. It stays until the tab or
+  its page changes.
+- **The "Saved to bookmarks" bubble shows three times.** After that Firefox trusts you to know, and so does this one.
+- **Ctrl+D does nothing on New Tab.** There is no star there to hang the panel on.
 - **A press outside an open menu only closes the menu.** It does not reach the button under the pointer.
 - **A right click inside a framed page shows the visitor's own browser menu.** A page cannot see clicks inside another
   site's frame.
@@ -108,7 +119,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   This is `#shouldSaveTabState` in Firefox's `SessionStore.sys.mjs`.
 - **Only a page that loaded goes into History.** An error page does not, and neither does a site that refused the frame.
   The list keeps each address once, newest first, and shows 42 of them at most.
-- **History lasts until the desktop is reloaded.** Closing Firefox does not clear it.
+- **History and bookmarks last until the desktop is reloaded.** Closing Firefox does not clear them.
 - **Find in Page cannot read other sites.** A browser never lets one site read another's text. The bar works on New Tab,
   the error pages, local files and pages of mraeron.tech. On any other site it shows no count, and never "Phrase not
   found".

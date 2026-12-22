@@ -196,6 +196,9 @@
   .icon { width: 16px; height: 16px; background: currentColor; mask: var(--i) center / 16px no-repeat; }
   .mark { flex: none; width: 16px; height: 16px; margin-right: .5em; box-sizing: border-box; }
   .check, .radio { border: 1px solid var(--check-border); border-radius: 4px; background: var(--check-bg); }
+  .check.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .check.on::before { content: ''; display: block; width: 16px; height: 16px; margin: -1px; background: currentColor; clip-path: var(--tick); }
+  :disabled .check.on { border-color: transparent; background: light-dark(#e0e0e2, #3c3c3e) border-box; color: light-dark(#fafafa, #8a8a8b); }
   .radio { border-radius: 50%; }
   .radio.on { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 3.75px, transparent 4.25px) #fff; }
   .sep { padding: 3.672px 0; }

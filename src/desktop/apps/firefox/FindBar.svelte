@@ -133,10 +133,8 @@
     flex: none; box-sizing: border-box; width: 16px; height: 16px; margin: 0 7.3333px 0 0; appearance: none;
     border: 1px solid var(--check-border); border-radius: 4px; background: var(--check-bg);
   }
-  label input:checked {
-    border-color: var(--accent);
-    background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.3 6 9.8l4.6-5.3' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
-  }
+  label input:checked { border-color: var(--accent); background: var(--accent); }
+  label input:checked::before { content: ''; display: block; width: 16px; height: 16px; margin: -1px; background: #fff; clip-path: var(--tick); }
   label input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   u { text-underline-offset: 2px; }
   .count { flex: none; margin: 0 8px 0 12px; }

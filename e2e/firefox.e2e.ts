@@ -889,3 +889,159 @@ test('the engines can be picked with the keyboard alone', async ({ page }) => {
   await page.keyboard.press('Control+ArrowUp');
   await expect(picker(page)).toHaveText('Bing');
 });
+
+const star = (page: Page) => ff(page).locator('.box.star');
+const editor = (page: Page) => panel(page).locator('.star');
+const nameField = (page: Page) => editor(page).getByRole('textbox', { name: 'Name' });
+const marked = (page: Page) => ff(page).locator('.bookmarks .mark');
+const starButton = (page: Page, name: string) => editor(page).getByRole('button', { name, exact: true });
+
+test('the star saves a page to the bookmarks toolbar, which shows until the page changes', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page).locator('.bookmarks')).toHaveCount(0);
+  await expect(star(page)).toHaveAttribute('title', 'Bookmark this page (Ctrl+D)');
+  await star(page).click();
+  await expect(editor(page).getByRole('heading')).toHaveText('Add bookmark');
+  await expect(nameField(page)).toBeFocused();
+  await expect(nameField(page)).toHaveValue('Page One');
+  await expect(star(page)).toHaveAttribute('title', 'Edit this bookmark (Ctrl+D)'); // filled before it is saved
+  await expect(ff(page).locator('.bookmarks')).toBeVisible();
+  await page.keyboard.type('My page'); // the name is selected, so this takes its place
+  await page.keyboard.press('Enter');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(ff(page).getByRole('alert')).toHaveText('Saved to bookmarks');
+  await expect(marked(page)).toHaveText(['My page']);
+  await visit(page, 'two.test');
+  await expect(ff(page).locator('.bookmarks')).toHaveCount(0);
+  await expect(star(page)).toHaveAttribute('title', 'Bookmark this page (Ctrl+D)');
+  await press(page, 'Open application menu');
+  await row(page, 'Bookmarks').click();
+  await expect(recent(page)).toHaveText(['My page', 'Get Involved', 'Get Help', 'Customize Firefox', 'About Us']);
+  await row(page, 'My page').click();
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+});
+
+test('Escape in the star’s panel saves nothing, and Remove bookmark takes it away', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(star(page)).toBeVisible();
+  await page.keyboard.press('Control+d');
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(star(page)).toHaveAttribute('title', 'Bookmark this page (Ctrl+D)');
+  await page.keyboard.press('Control+d');
+  await starButton(page, 'Save').click();
+  await page.keyboard.press('Control+d');
+  await expect(editor(page).getByRole('heading')).toHaveText('Edit bookmark');
+  await expect(starButton(page, 'Cancel')).toHaveCount(0);
+  await nameField(page).fill('Other name');
+  await page.keyboard.press('Escape');
+  await expect(marked(page)).toHaveText(['Page One']);
+  await star(page).click();
+  await starButton(page, 'Remove bookmark').click();
+  await expect(marked(page)).toHaveCount(0);
+  await expect(star(page)).toHaveAttribute('title', 'Bookmark this page (Ctrl+D)');
+});
+
+test('a new bookmark saves itself after 3.5 seconds, but not under the pointer', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(star(page)).toBeVisible();
+  await page.clock.install();
+  await page.keyboard.press('Control+d');
+  await expect(nameField(page)).toBeFocused();
+  await editor(page).getByRole('heading').hover();
+  await page.clock.fastForward(5000);
+  await expect(editor(page)).toBeVisible();
+  await page.mouse.move(400, 900);
+  await page.clock.fastForward(3000);
+  await expect(editor(page)).toBeVisible();
+  await page.clock.fastForward(600);
+  await expect(editor(page)).toHaveCount(0);
+  await expect(marked(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Control+d'); // a saved one stays open
+  await page.clock.fastForward(5000);
+  await expect(editor(page)).toBeVisible();
+});
+
+test('a bookmark can go to Other Bookmarks, which gets a button on the toolbar', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await star(page).click();
+  await editor(page).getByRole('combobox', { name: 'Location' }).click();
+  await expect(ff(page).getByRole('menuitem')).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks', 'Choose…']);
+  await item(page, 'Choose…').click(); // the same folders as a tree, with the keyboard in it
+  const folder = (name: string) => editor(page).getByRole('option', { name });
+  await expect(folder('Bookmarks Toolbar')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(folder('Other Bookmarks')).toHaveAttribute('aria-selected', 'true');
+  await expect(editor(page).getByRole('combobox', { name: 'Location' })).toHaveText('Other Bookmarks');
+  await starButton(page, 'Save').click();
+  await page.keyboard.press('Control+t');
+  await expect(marked(page)).toHaveText(['Other Bookmarks']);
+  await marked(page).click();
+  await row(page, 'Page One').click();
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+});
+
+test('with Show editor when saving off, the star saves at once', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await star(page).click();
+  await editor(page).getByRole('checkbox', { name: 'Show editor when saving' }).click();
+  await starButton(page, 'Save').click();
+  await visit(page, 'two.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page Two/);
+  await star(page).click();
+  await expect(ff(page).getByRole('alert')).toHaveText('Saved to bookmarks', { timeout: 2500 }); // sooner than the panel saves itself
+  await expect(editor(page)).toHaveCount(0);
+  await expect(marked(page)).toHaveText(['Page One', 'Page Two']);
+  await star(page).click(); // a saved one still opens
+  await expect(editor(page).getByRole('heading')).toHaveText('Edit bookmark');
+});
+
+test('the menu of a bookmark on the toolbar opens, edits, adds and deletes', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await star(page).click();
+  await starButton(page, 'Save').click();
+  await page.keyboard.press('Control+t');
+  const choose = async (name: string) => {
+    await marked(page).first().click({ button: 'right' });
+    await item(page, name).click();
+  };
+  const dialog = ff(page).getByRole('dialog');
+  const field = (name: string) => dialog.getByRole('textbox', { name });
+  await choose('Edit Bookmark…');
+  await expect(dialog).toHaveAccessibleName('Edit bookmark');
+  await expect(field('Name')).toBeFocused();
+  await expect(field('URL')).toHaveValue('https://one.test/');
+  await field('Name').fill('Second');
+  await field('URL').fill('two.test');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(marked(page)).toHaveText(['Second']);
+  await choose('Add Bookmark…');
+  await expect(field('Name')).toHaveValue('New Bookmark');
+  const save = dialog.getByRole('button', { name: 'Save' });
+  await expect(save).toBeDisabled();
+  await field('URL').fill('not an address');
+  await expect(save).toBeDisabled();
+  await field('URL').fill('two.test'); // the same page twice is allowed
+  await save.click();
+  await expect(marked(page)).toHaveText(['Second', 'New Bookmark']);
+  await choose('Open in New Tab');
+  await expect(tabs(page)).toHaveText(['Page One', 'New Tab', 'Page Two']);
+  await tabs(page).nth(1).click();
+  await choose('Delete Bookmark');
+  await expect(marked(page)).toHaveText(['New Bookmark']);
+});

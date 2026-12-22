@@ -27,8 +27,12 @@ export type Handoff = '' | 'caret' | 'typing';
 export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: number })[] };
 
 export const browsers: Record<string, Browser> = $state({});
-/** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility */
-export const prefs: { bookmarks: 'always' | 'newtab' | 'never' } = $state({ bookmarks: 'newtab' });
+/** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
+export const prefs: { bookmarks: 'always' | 'newtab' | 'never'; other: boolean } = $state({ bookmarks: 'newtab', other: true });
+export type Folder = 'toolbar' | 'menu' | 'other';
+export type Mark = Visit & { folder: Folder };
+/** The bookmarks, newest first. places.ts puts Firefox's own four in. */
+export const marks: Mark[] = $state([]);
 /** New Tab's shortcuts, all pinned. on: they show, in this many rows of 8. */
 export const top: { links: Link[]; rows: number; on: boolean } = $state({ links: [...LINKS], rows: 1, on: true });
 /** What is open over New Tab. */
