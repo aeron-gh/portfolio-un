@@ -1,8 +1,12 @@
-// The toolbar's panels, one lazy file for all of them. Each opens from its own button.
+// What opens from the toolbar and the tabs, one lazy file for all of it
 import Account from './Account.svelte';
 import AllTabs from './AllTabs.svelte';
 import AppMenu from './AppMenu.svelte';
 import Extensions from './Extensions.svelte';
 import SiteProtection from './SiteProtection.svelte';
 
+export { default as Sidebar } from './Sidebar.svelte';
+export { default as TabCard } from './TabCard.svelte';
+
+/** Each opens from its own button. */
 export default { menu: AppMenu, tabs: AllTabs, account: Account, extensions: Extensions, site: SiteProtection };

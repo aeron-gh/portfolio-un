@@ -18,11 +18,13 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Menu.svelte` | Draws a right-click menu and its submenus, and places them |
 | `menus.ts` | What is in each right-click menu |
 | `Panel.svelte` | What every toolbar panel shares: the box, its rows, the pages that slide in, the keys |
-| `panels.ts` | Loads all the panels as one file, separate from the window |
+| `panels.ts` | Loads the panels, the tab card and the sidebar as one file, separate from the window |
 | `AppMenu.svelte` | The ☰ panel with its lists: History, Bookmarks, Tab groups, More Tools, Help and Report |
 | `AllTabs.svelte` | The tab list button's panel |
 | `Account.svelte`, `Extensions.svelte` | The panels of those two buttons, signed out and with nothing installed |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
+| `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
+| `Sidebar.svelte` | The strip of tools the sidebar button shows |
 | `FindBar.svelte` | The find bar at the bottom of a tab, loaded at the first Ctrl+F |
 | `find.ts` | The search itself: finds the text, marks it, and reaches into frames |
 | `NewTab.svelte` | The New Tab page and its shortcuts |
@@ -62,7 +64,8 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
 | The shield: Enhanced Tracking Protection on or off for a site, Connection secure | Clear cookies and site data, Privacy Settings, More site information |
-| | The sidebar and search engine buttons, the bookmark star, the tab preview card |
+| The tab card, and the sidebar button with its strip of tools | The panels behind the sidebar's tools |
+| | The search engine button and the bookmark star |
 
 ## Behaviour worth knowing
 
@@ -96,6 +99,11 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **A local file runs the search for us.** Its frame lets nobody look inside, so `session.svelte.ts` adds one small
   script to the page. The find bar sends it the code of `finder` in `find.ts`, so `finder` must not use anything from
   outside itself.
+- **The tab card shows the real page, made small.** A page may not take a picture of another site. So the hidden tab's
+  own page moves to the browser's top layer, above everything, and CSS shrinks it onto the card. It does not load
+  again.
+- **The tab card waits half a second.** After one closes, the next opens at once for 300 ms. The tab in front gets a
+  card without a picture.
 - **Tracking protection is a switch, not a blocker.** Turning it off changes the shield and loads the page again, as
   Firefox does. Which trackers load in a framed page is up to the visitor's own browser.
 - **Connection protections has no "Verified by" line.** A page cannot read another site's certificate.

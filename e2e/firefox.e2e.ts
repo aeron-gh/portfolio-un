@@ -564,3 +564,65 @@ test('the text of an error page can be selected, and Ctrl+F then looks for it', 
   await page.keyboard.press('Control+f'); // the page has the keyboard now, not the address bar
   await expect(field(page)).toHaveValue('Double');
 });
+
+const card = (page: Page) => ff(page).getByRole('tooltip');
+
+test('a tab under the pointer shows a card with its live page, which does not load again', async ({ page }) => {
+  await sites(page);
+  let loads = 0;
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.route('https://one.test/', (r) => (loads++, r.fulfill({ contentType: 'text/html', body: '<h1>A page</h1>' })));
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(ff(page).frameLocator('iframe').getByText('A page')).toBeVisible();
+  const frame = ff(page).locator('iframe');
+  const full = await frame.boundingBox();
+  await page.keyboard.press('Control+t');
+  await expect(frame).toBeHidden();
+  await tabs(page).first().hover();
+  await expect(card(page)).toHaveText(/Page One\s*one\.test/);
+  await expect(frame).toBeVisible();
+  expect((await frame.boundingBox())!.width).toBeCloseTo(246, 0);
+  await tabs(page).nth(1).hover(); // the card moves over at once, and the tab in front has no picture
+  await expect(card(page)).toHaveText(/New Tab\s*about:newtab/);
+  await expect(card(page).locator('.picture')).toHaveCount(0);
+  await expect(frame).toBeHidden();
+  await tabs(page).first().hover();
+  await tabs(page).first().click();
+  await expect(card(page)).toHaveCount(0);
+  await expect(frame).toBeVisible();
+  expect(await frame.boundingBox()).toEqual(full);
+  expect(loads).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('the tab card stays away while a menu is open, and leaves with the pointer', async ({ page }) => {
+  await open(page);
+  await tabs(page).first().hover();
+  await expect(card(page)).toBeVisible();
+  await tabs(page).first().click({ button: 'right' });
+  await expect(item(page, 'Pin Tab')).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await address(page).hover();
+  await tabs(page).first().hover();
+  await expect(card(page)).toBeVisible();
+  await address(page).hover();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test('the sidebar button shows the strip of tools, and its menu hides it', async ({ page }) => {
+  await open(page);
+  const strip = ff(page).getByRole('group', { name: 'Sidebar' });
+  const button = ff(page).locator('.navbar').getByRole('button', { name: 'Sidebar' });
+  await expect(strip).toHaveCount(0);
+  await button.click();
+  await expect(strip.getByRole('button')).toHaveCount(6);
+  await expect(button).toHaveAttribute('title', 'Hide sidebar (Alt+Ctrl+Z)');
+  await strip.getByRole('button', { name: 'History' }).click({ button: 'right' });
+  await item(page, 'Hide Sidebar').click();
+  await expect(strip).toHaveCount(0);
+  await page.keyboard.press('Control+Alt+z');
+  await expect(strip).toBeVisible();
+});

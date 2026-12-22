@@ -47,6 +47,8 @@
     panel = panel?.name === name ? null : { name, anchor: e.currentTarget as HTMLElement };
     if (name === 'account') account.seen = true;
   };
+  let strip = $state<HTMLElement>();
+  let sidebar = $state(false);
   // Each tab gets a find bar at its first search, and keeps it.
   let Find = $state<typeof FindBar>();
   const findBar = import('./FindBar.svelte'); // on its way early, or the first letters typed would be lost
@@ -140,6 +142,7 @@
       : ctrl && (e.key === '=' || e.key === '+') ? () => zoomBy(1)
       : ctrl && (e.key === '-' || e.key === '_') ? () => zoomBy(-1)
       : ctrl && e.key === '0' ? () => zoomBy(0)
+      : e.ctrlKey && e.altKey && k === 'z' ? () => (sidebar = !sidebar)
       : ctrl && !e.shiftKey && k === 'f' ? () => find()
       : (ctrl && k === 'g') || e.key === 'F3' ? () => find(e.shiftKey ? -1 : 1)
       : ctrl && e.shiftKey && k === 'b' ? () => (prefs.bookmarks = bookmarks ? 'never' : 'always')
@@ -172,6 +175,7 @@
       : kind === 'newtab' ? newTabMenu(b)
       : kind === 'history' ? historyMenu(tab)
       : kind === 'bookmarks' ? bookmarksMenu()
+      : kind === 'launcher' ? [{ label: 'Hide Sidebar', run: () => (sidebar = false) }, { label: 'Customize Sidebar' }, { label: 'Turn on Vertical Tabs' }]
       : kind === 'page' ? pageMenu(tab)
       : kind ? toolbarMenu(b, kind as Parameters<typeof toolbarMenu>[1]) : [],
     );
@@ -207,10 +211,10 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu}>
-  <div class="toolbox">
+  <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
-      <div class="tabs" role="tablist">
+      <div class="tabs" role="tablist" bind:this={strip}>
         {#each b.tabs as t (t.id)}
           {@const selected = t.id === b.active}
           <div
@@ -242,7 +246,7 @@
     </div>
 
     <div class="navbar" data-menu="empty">
-      <button class="tb first" data-menu="sidebar" title="Show sidebar (Alt+Ctrl+Z)" aria-label="Sidebar"><span class="box" style:--i={ic('sidebar-collapsed')}></span></button>
+      <button class="tb first" data-menu="sidebar" title="{sidebar ? 'Hide' : 'Show'} sidebar (Alt+Ctrl+Z)" aria-label="Sidebar" onclick={() => (sidebar = !sidebar)}><span class="box" style:--i={ic('sidebar-collapsed')}></span></button>
       <button class="tb" data-menu="history" title={'Go back one page (Alt+Left Arrow)\nRight-click or pull down to show history'} aria-label="Back" aria-disabled={!tab.back.length} onclick={() => step(tab, -1)}>
         <span class="box" style:--i={ic('back')}></span>
       </button>
@@ -274,7 +278,9 @@
     {/if}
   </div>
 
-  <div class="browser" onpointermove={onlink} onpointerleave={onlink}>
+  <div class="body">
+  {#if sidebar}{#await panels then { Sidebar }}<Sidebar />{/await}{/if}
+  <div class="browser" class:sidebar onpointermove={onlink} onpointerleave={onlink}>
     {#each b.tabs as t (t.id)}
       <div class="panel" class:shown={t.id === b.active} data-menu="page">
         <div class="page" bind:this={pages[t.id]}>
@@ -305,7 +311,9 @@
     {/each}
     <div class="link-box" class:shown={link.shown} class:aside={link.aside} bind:this={linkBox}><span>{display(link.url)}</span></div>
   </div>
+  </div>
 
+  {#if strip}{#await panels then { TabCard }}<TabCard {b} strip={strip!} {pages} blocked={!!(menu || panel)} />{/await}{/if}
   {#if panel}
     {@const { name, anchor } = panel}
     {#await panels then { default: all }}
@@ -404,7 +412,12 @@
   .empty { margin: 0 1.8333px; padding: 4px 3.6667px; line-height: 18px; white-space: nowrap; overflow: hidden; }
   .link { margin-left: .68px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
 
-  .browser { position: relative; flex: 1; min-height: 0; }
+  .toolbox.sidebar { border-bottom: 0; }
+  .body { flex: 1; display: flex; min-height: 0; background: var(--toolbar-bg); }
+  .browser { position: relative; flex: 1; min-width: 0; }
+  .browser.sidebar { border: solid var(--separator); border-width: 1px 0 0 1px; border-radius: 12px 0 0; overflow: hidden; animation: aside .2s cubic-bezier(.2, 0, 0, 1); }
+  @keyframes aside { from { transform: translateX(-41px); } }
+  @media (prefers-reduced-motion: reduce) { .browser.sidebar { animation: none; } }
   .panel { position: absolute; inset: 0; display: flex; flex-direction: column; visibility: hidden; overflow: hidden; }
   .page { position: relative; flex: 1; min-height: 0; overflow: hidden; user-select: text; }
   .page :global(::selection) { background: #e95420; color: #fff; }
