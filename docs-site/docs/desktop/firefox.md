@@ -29,6 +29,8 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `find.ts` | The search itself: finds the text, marks it, and reaches into frames |
 | `NewTab.svelte` | The New Tab page and its shortcuts |
 | `Shortcuts.svelte` | What a shortcut opens: its "…" menu, the Add and Edit window, the delete question |
+| `Customize.svelte` | New Tab's Customize panel, behind the pencil button |
+| `modal.ts` | The Escape and Tab keys of those two |
 | `NetError.svelte` | The error pages: site not found, unable to connect, timed out, can't open in a frame |
 | `AboutFirefox.svelte` | The About Mozilla Firefox window |
 | `url.ts` | Turns typed text into an address or a Google search, and an address into the text the bar shows |
@@ -58,7 +60,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
-| New Window, Quit, About, Get Help, Share Ideas and Feedback | New Tab's Customize button, and a custom image for a shortcut |
+| New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | Search All Tabs, View All Tabs, and everything in More Tools |
 | The bookmarks toolbar setting, and Ctrl+Shift+B | Adding, searching and managing bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Searching, clearing and managing history, and Recently Closed Windows |
@@ -67,6 +69,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | The shield: Enhanced Tracking Protection on or off for a site, Connection secure | Clear cookies and site data, Privacy Settings, More site information |
 | The tab card, and the sidebar button with its strip of tools | The panels behind the sidebar's tools |
 | New Tab's shortcuts: add, edit, unpin, dismiss | Dragging a shortcut to another place |
+| New Tab's Customize panel: show or hide the shortcuts, and 1 to 4 rows of them | Its themes, wallpapers, widgets, stories and Manage more settings |
 | | The search engine button and the bookmark star |
 
 ## Behaviour worth knowing
@@ -93,6 +96,8 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   after a reload.
 - **A new shortcut goes last from the + button, and first from a "…" menu.** With 8 in a row, the + shows beside the last
   one while the pointer is on it, and a ninth starts a second row. Firefox stops at 4 rows.
+- **The wallpaper boxes are empty.** Firefox downloads their pictures from Mozilla's server, and shows these plain boxes
+  until they arrive.
 - **Enter does not save the shortcut window.** Its buttons are Firefox's own elements, not a form's submit button.
 - **Ctrl+Shift+T skips empty tabs.** A tab that only ever showed New Tab or a blank page is not kept when it closes.
   This is `#shouldSaveTabState` in Firefox's `SessionStore.sys.mjs`.
