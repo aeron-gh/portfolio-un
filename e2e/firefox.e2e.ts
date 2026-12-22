@@ -962,6 +962,76 @@ test('a sign and a space start a search mode, and the menus lead to their lists'
   }
 });
 
+test('typing fills in a known site, and Backspace takes the added part away', async ({ page }) => {
+  await answer(page, { 'www.mozilla.org': { url: 'https://www.mozilla.org/', frame: true, title: 'Mozilla' } });
+  await page.route('https://www.mozilla.org/**', (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+  // the bookmarks come late, and the first letter is typed before them
+  await page.route(/_astro\/places\.[\w-]+\.js/, (r) => setTimeout(() => void r.continue(), 500));
+  await open(page);
+  await page.keyboard.type('w');
+  await expect(addressField(page)).toHaveValue('www.mozilla.org/');
+  expect(await selectedText(page)).toBe('ww.mozilla.org/');
+  await expect(results(page).first()).toHaveText(/www\.mozilla\.org\s*•\s*Visit/);
+  await expect(titles(page)).toHaveText(['www.mozilla.org', 'About Us', 'Get Involved', 'Customize Firefox']);
+  await page.keyboard.press('Backspace');
+  await expect(addressField(page)).toHaveValue('w');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('p'); // the start of "products", then inside "support", and never in https
+  await expect(titles(page)).toHaveText(['p', 'Get Help', 'Customize Firefox']);
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('MOZ');
+  await expect(addressField(page)).toHaveValue('MOZilla.org/'); // what was typed stays as it is
+  await page.keyboard.type('illa.org/ab');
+  await expect(addressField(page)).toHaveValue('MOZilla.org/about/');
+  await expect(results(page).first()).toHaveText(/About Us\s*•\s*mozilla\.org\/about\//);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('https://moz');
+  await expect(addressField(page)).toHaveValue('https://mozilla.org/');
+  await expect(titles(page)).toHaveText(['www.mozilla.org', 'About Us', 'Get Involved', 'Customize Firefox', 'Get Help']);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('mozilla x');
+  await expect(addressField(page)).toHaveValue('mozilla x'); // two words are a search
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('moz');
+  await page.keyboard.press('Enter');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Mozilla/);
+  await page.keyboard.press('Control+l');
+  await expect(addressField(page)).toHaveValue('https://www.mozilla.org/'); // with the www. the site has
+});
+
+test('suggestions come from bookmarks, history and open tabs, and the arrow keys write their address', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await page.keyboard.press('Control+l');
+  await page.keyboard.type('page two');
+  await expect(titles(page)).toHaveText(['page two', 'Page Two']); // the tab in front is not one to switch to
+  await expect(results(page).last()).not.toContainText('Switch to Tab');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('page:');
+  await expect(titles(page)).toHaveText(['page:']);
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('page');
+  await expect(titles(page)).toHaveText(['page', 'Page Two', 'Page One']);
+  await expect(results(page).last()).toContainText('Switch to Tab');
+  await page.keyboard.press('ArrowDown');
+  await expect(addressField(page)).toHaveValue('https://two.test/');
+  await page.keyboard.press('ArrowUp');
+  await expect(addressField(page)).toHaveValue('page');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  await expect(results(page)).toHaveCount(0);
+  await expect(addressField(page)).toHaveValue('https://two.test/'); // Escape keeps the row's address
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('page');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(tabs(page).first()).toHaveAttribute('aria-selected', 'true');
+});
+
 const star = (page: Page) => ff(page).locator('.box.star');
 const editor = (page: Page) => panel(page).locator('.star');
 const nameField = (page: Page) => editor(page).getByRole('textbox', { name: 'Name' });

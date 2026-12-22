@@ -18,6 +18,7 @@
   import warning from './icons/trust-icon-warning.svg?url';
   import type { MenuItem } from './Menu.svelte';
   import { fieldMenu } from './menus';
+  import type { Fill } from './engines';
   import type * as Lists from './search';
   import { marks, top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
   import { display, fixup, isSearch, isSecure, siteName } from './url';
@@ -39,7 +40,15 @@
   const blank = $derived(tab.kind === 'newtab' || tab.kind === 'blank');
   const mode = $derived(tab.mode);
   const web = $derived(/^https?:/.test(tab.url));
-  const value = $derived(typed ?? (blank || mode ? '' : full ? tab.url : display(tab.url)));
+  let kit = $state.raw<typeof Lists>(); // not here until its file has loaded
+  $effect(() => void lists.then((l) => (kit = l)));
+  let fill = $state.raw<Fill | null>(null);
+  const filled = $derived(!mode && fill && fill.text === typed ? fill : null);
+  /** 1 if the first row is what was typed, not a suggestion. */
+  const own = $derived((mode ? mode.to : typed?.trim()) ? 1 : 0);
+  /** The arrow keys write a row's address in the field. */
+  const picked = $derived(open && selected >= own ? rows[selected]?.to : undefined);
+  const value = $derived(picked ?? filled?.value ?? typed ?? (blank || mode ? '' : full ? tab.url : display(tab.url)));
   const lit = $derived(focused && handoff !== 'caret' && !picker.open);
   const trust = $derived(
     !web || blank ? null
@@ -55,13 +64,14 @@
   });
 
   const rows = $derived.by((): Result[] => {
-    if (mode) return mode.list(value.trim(), tab);
-    // the shortcuts until something is typed, then one row: Google suggestions are not fetched
+    if (mode) return mode.list((typed ?? '').trim(), tab);
+    // the shortcuts until something is typed, then what was typed: Google suggestions are not fetched
     if (typed === null || !typed.trim()) return top.links.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url, badge: [pinMark, pinMask] })); // never visited, so the globe
-    const to = fixup(typed)!;
-    return isSearch(to)
-      ? [{ icon: glass, title: typed.trim(), action: 'Search with Google', to }]
-      : [{ icon: defaultFavicon, title: /^[a-z]+:/i.test(typed.trim()) ? to : display(to), action: 'Visit', to }];
+    const to = filled?.row.to ?? fixup(typed)!;
+    const mine: Result = filled?.row ?? (isSearch(to)
+      ? { icon: glass, title: typed.trim(), action: 'Search with Google', to }
+      : { icon: defaultFavicon, title: /^[a-z]+:/i.test(typed.trim()) ? to : display(to), action: 'Visit', to });
+    return [mine, ...(kit?.suggest(typed.trim(), tab, to) ?? [])];
   });
 
   /** Ctrl+L, Alt+D, F6: the field, all selected. list: with the shortcuts under it. */
@@ -99,7 +109,7 @@
     await tick();
     input?.setSelectionRange(all ? 0 : value.length, value.length);
   }
-  const first = () => ((mode ? mode.to : value.trim()) ? 0 : -1); // only a search or an address has a row for Enter
+  const first = () => own - 1; // only a search or an address has a row for Enter
   /** An engine's results for what is typed, or its start page. */
   export const results = (m: Mode) => (typed?.trim() ? m.to!(typed.trim()) : new URL(m.to!('')).origin);
   let picking = false;
@@ -144,7 +154,7 @@
   }
 
   /** Where Enter goes with no row picked. */
-  const target = () => (mode ? (mode.to && value.trim() ? mode.to(value.trim()) : null) : fixup(typed ?? value));
+  const target = () => (mode ? (mode.to && typed?.trim() ? mode.to(typed.trim()) : null) : filled?.row.to ?? fixup(typed ?? value));
   function commit(to: string | null, newTab = false): void {
     if (!to) return;
     typed = null;
@@ -153,19 +163,30 @@
     onnavigate(to, newTab); // the page then takes the keyboard
   }
 
-  // UrlbarShared.RESTRICT_TOKENS: one of these signs and a space starts a search mode
   let signed = $state(false); // the → button stays after a sign, though the field is empty again
-  async function oninput(): Promise<void> {
-    typed = input!.value;
-    signed = false;
+  async function oninput(e: Event): Promise<void> {
+    const text = (typed = input!.value);
     open = true;
     selected = first();
-    const token = typed[1] === ' ' && !mode ? '*%^>?'.indexOf(typed[0]) : -1;
-    if (token < 0) return;
-    typed = typed.slice(2);
-    signed = true;
-    const { ENGINES, LOCAL } = await lists;
-    void search([...LOCAL, ENGINES[0]][token]);
+    signed = false;
+    fill = null;
+    // UrlbarShared.RESTRICT_TOKENS: one of these signs and a space starts a search mode
+    const token = text[1] === ' ' && !mode ? '*%^>?'.indexOf(text[0]) : -1;
+    // only at the end, and not after a paste, an undo or a deletion
+    const { inputType = '', isComposing } = e as InputEvent;
+    const fills = !mode && !isComposing && /^insert(?!From)/.test(inputType) && input!.selectionEnd === text.length;
+    if (token < 0 && !fills) return;
+    const { autofill, ENGINES, LOCAL } = kit ?? (await lists);
+    if (typed !== text) return; // more was typed while the file loaded
+    if (token >= 0) {
+      typed = text.slice(2);
+      signed = true;
+      return void search([...LOCAL, ENGINES[0]][token]);
+    }
+    fill = autofill(text);
+    if (!fill) return;
+    input!.value = fill.value;
+    input!.setSelectionRange(text.length, fill.value.length);
   }
   function take(row?: Result, newTab = false): void {
     if (!row?.run) return commit(row?.to ?? null, newTab);
@@ -194,7 +215,10 @@
       void search();
     } else if (e.key === 'Escape') {
       // UrlbarController: first the list closes, then a changed address goes back to the page's, then focus leaves.
-      if (open && rows.length) open = false;
+      if (open && rows.length) {
+        typed = picked ?? typed;
+        open = false;
+      }
       else if (typed !== null || mode) {
         revert();
         void tick().then(() => input?.select());
@@ -232,7 +256,7 @@
     <div class="background"></div>
   {/if}
   <div class="row-input">
-    {#if trust && !mode && !((focused || picker.open) && typed !== null)}
+    {#if trust && !mode && !((focused || picker.open) && (typed !== null || picked))}
       <button class="box" class:open={shield.open} class:label={trust === 'insecure'} onmousedown={shield.press} onclick={shield.press} title={trust === 'insecure' ? 'Connection is not secure' : undefined} aria-label="Site protection" tabindex="-1">
         {#if trust === 'insecure'}
           <!-- trust-icon-insecure.svg (Nova): the shield in the text colour, the slash in its own red -->

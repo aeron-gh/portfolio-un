@@ -6,7 +6,8 @@
   import type { Result } from './session.svelte';
 
   let { rows, selected, words, onpick }: { rows: Result[]; selected: number; words: string; onpick: (row: Result) => void } = $props();
-  const found = $derived(words.trim() && new RegExp(`(${words.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '|')})`, 'gi'));
+  const typed = $derived(words.trim().replace(/^\w+:\/\//, ''));
+  const found = $derived(typed && new RegExp(`(${typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '|')})`, 'gi'));
 </script>
 
 {#snippet text(row: Result, t: string)}
@@ -15,8 +16,8 @@
 
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div class="view" role="listbox" class:actions={rows[0]?.kind === 'action'} onmousedown={(e) => e.preventDefault()}>
-  {#if rows[0]?.found && found}<div class="head">Firefox Suggest</div>{/if}
   {#each rows as row, i ((row.to ?? row.title) + i)}
+    {#if found && row.found && row.badge && !rows[i - 1]?.badge}<div class="head">Firefox Suggest</div>{/if}
     <button class="result" class:selected={i === selected} role="option" aria-selected={i === selected} disabled={row.off} onclick={() => onpick(row)}>
       <span class="inner">
         <span class="favicon" class:pinned={row.badge} style:--i="url({row.icon})" style:--pin="url({row.badge?.[0]})" style:--cut="url({row.badge?.[1]})">
@@ -62,7 +63,8 @@
   }
   .switch::before { content: ''; position: absolute; left: 11px; top: 4px; width: 16px; height: 16px; background: currentColor; mask: var(--i) center / 16px no-repeat; }
   /* .urlbarView-action-btn */
-  .actions .result { display: inline-block; width: auto; padding: 0; }
+  .actions { display: flex; flex-wrap: wrap; }
+  .actions .result { width: auto; padding: 0; }
   .actions .inner { width: max-content; min-height: 0; margin: 11px 24px 11px 2px; padding: 5.1333px 7.7px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: 12.8333px; font-weight: 600; }
   .actions .favicon { top: .05px; margin: 0 11px 0 0; }
   .actions .favicon::before { opacity: .9; }
