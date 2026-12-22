@@ -5,6 +5,7 @@ import AppMenu from './AppMenu.svelte';
 import Extensions from './Extensions.svelte';
 import SiteProtection from './SiteProtection.svelte';
 
+export { default as Customize } from './Customize.svelte';
 export { default as Shortcuts } from './Shortcuts.svelte';
 export { default as Sidebar } from './Sidebar.svelte';
 export { default as TabCard } from './TabCard.svelte';

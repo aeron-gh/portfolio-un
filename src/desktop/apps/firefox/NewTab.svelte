@@ -20,6 +20,7 @@
   const shown = $derived(top.links.slice(0, top.rows * 8));
   let open = $state<Open | null>(null);
   let page = $state<HTMLElement>();
+  const modal = $derived(!!open && open.what !== 'menu');
   // The menu opens on the press, or on a click from the keyboard.
   const menu = (at: number) => (e: MouseEvent) => {
     if (e.type === 'click' ? e.detail : e.button) return;
@@ -32,7 +33,7 @@
 {/snippet}
 
 <div class="newtab" bind:this={page}>
-  <div class="scroll" inert={!!open && open.what !== 'menu'} onscroll={() => open?.what === 'menu' && (open = null)}>
+  <div class="scroll" inert={modal} onscroll={() => open?.what === 'menu' && (open = null)}>
   <div class="page">
     <h1 class="brand" aria-label="Firefox">
       <span class="logo" style:--logo="image-set(url({logo}) 1x, url({logo2x}) 2x)"></span>
@@ -42,6 +43,7 @@
       <!-- the search-handoff button: what is typed goes to the address bar -->
       <button class="handoff {handoff}" style:--g="url({google})" onclick={onsearch}><span>Search with Google or enter address</span></button>
     </div>
+    {#if top.on}
     <ul class="sites">
       {#each shown as site, i (site.url)}
         <li class="site" class:wide={i >= top.rows * 6} class:active={open?.what === 'menu' && open.at === i}>
@@ -60,10 +62,14 @@
       {/each}
       {#if !shown.length || shown.length % 8}<li class="add" class:wide={shown.length >= top.rows * 6}>{@render add()}</li>{/if}
     </ul>
+    {/if}
   </div>
-  <button class="customize" aria-label="Customize New Tab" style:--i="url({edit})"><span>Customize</span></button>
   </div>
-  {#if open}{#await panels then { Shortcuts }}{#key open}<Shortcuts bind:open page={page!} />{/key}{/await}{/if}
+  <button
+    class="customize" aria-label="Customize New Tab" aria-haspopup="dialog" inert={modal} style:--i="url({edit})"
+    onclick={() => (open = { what: 'customize', at: 0 })}
+  ><span>Customize</span></button>
+  {#if open}{#await panels then { Customize, Shortcuts }}{#key open}{@const Part = open.what === 'customize' ? Customize : Shortcuts}<Part bind:open page={page!} />{/key}{/await}{/if}
 </div>
 
 <style>
