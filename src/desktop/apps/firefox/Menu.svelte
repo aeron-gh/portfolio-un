@@ -7,6 +7,7 @@
     key?: string; keys?: string; sub?: MenuItem[]; icon?: string; color?: string; img?: string;
     check?: boolean; radio?: boolean; badge?: string; bold?: boolean;
     menu?: (e: MouseEvent) => void; // its right-click
+    line?: boolean; // drawn as a line, but with a right-click of its own
   };
   /** A row, a line, or a row of icon buttons (#context-navigation). */
   export type MenuItem = Row | 'sep' | (Act & { icon: string })[];
@@ -54,7 +55,7 @@
   let layer: Layer | null = null;
   const top = () => (live ?? layer!.top)(); // false under a row's own right-click menu
 
-  const isRow = (i: number) => items[i] !== 'sep' && !Array.isArray(items[i]);
+  const isRow = (i: number) => items[i] !== 'sep' && !Array.isArray(items[i]) && !(items[i] as Row).line;
   const usable = (i: number) => isRow(i) && !(items[i] as Row).disabled;
   const gutter = $derived(items.some((it) => it !== 'sep' && !Array.isArray(it) && (it.check !== undefined || it.radio !== undefined)));
 
@@ -132,11 +133,11 @@
     class="menupopup" class:gone class:soft role="menu" tabindex="-1" bind:this={el}
     style:left="{at.x}px" style:top="{at.y}px" style:min-width="{width}px" style:max-height={soft ? `calc(100vh - ${at.y}px)` : undefined}
     onpointerenter={onenter} onpointerleave={() => open < 0 && top() && ((active = -1), clearTimeout(timer))}
-    oncontextmenu={(e) => e.target === el && !usable(0) && (items[0] as Row).menu?.(e)}
+    oncontextmenu={(e) => e.target === el && (items[0] as Row).disabled && (items[0] as Row).menu?.(e)}
   >
     {#each items as item, i (i)}
-      {#if item === 'sep'}
-        <div class="sep" role="separator"></div>
+      {#if item === 'sep' || 'line' in item}
+        <div class="sep" role="separator" oncontextmenu={item === 'sep' ? undefined : item.menu}></div>
       {:else if Array.isArray(item)}
         <div class="icons">
           {#each item as b (b.label)}

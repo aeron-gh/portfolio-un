@@ -3,7 +3,7 @@
 <script lang="ts">
   // What the bookmarks toolbar holds (browserPlacesViews.js PlacesToolbar, #placesContext)
   import { launch } from '../../wm/wm.svelte';
-  import { before, dirOf, end, inside, isDir, name, remove, sort, type Edit, type Item } from './folders.svelte';
+  import { addLine, before, dirOf, end, inside, isDir, isLine, name, remove, sort, type Edit, type Item } from './folders.svelte';
   import globe from './icons/defaultFavicon.svg?url';
   import folder from './icons/folder.svg?url';
   import Menu, { type MenuItem, type Row } from './Menu.svelte';
@@ -20,7 +20,7 @@
   let broken: Record<string, boolean> = $state({});
   let open = $state<{ id: string; under: DOMRect; keyed: boolean } | null>(null); // the folder whose list shows
 
-  const pages = (id: string) => inside(id).filter((i): i is Mark => !isDir(i));
+  const pages = (id: string) => inside(id).filter((i): i is Mark => !isDir(i) && !isLine(i));
   const all = (id: string) => onall(pages(id).map((m) => m.url));
   const show = (id: string, button: Element, keyed = false) => void (open = { id, under: button.getBoundingClientRect(), keyed });
   /** With one list open, the pointer opens the next one. */
@@ -33,14 +33,14 @@
     // A row that is no bookmark has its folder's menu.
     const menu = (e: MouseEvent) => context(e, dirOf(id) ?? 'other', end(id), true);
     const rows: MenuItem[] = inside(id).map((i): Row => ({
-      label: name(i), menu: (e) => context(e, i, before(i), true),
-      ...(isDir(i) ? { icon: folder, sub: list(i.id), run: () => all(i.id) } : { img: i.icon, icon: globe, run: (e) => onopen(i.url, !!(e?.ctrlKey || e?.button)) }),
+      label: isLine(i) ? '' : name(i), menu: (e) => context(e, i, before(i), true),
+      ...(isLine(i) ? { line: true } : isDir(i) ? { icon: folder, sub: list(i.id), run: () => all(i.id) } : { img: i.icon, icon: globe, run: (e) => onopen(i.url, !!(e?.ctrlKey || e?.button)) }),
     }));
     if (!rows.length) return [{ label: '(Empty)', disabled: true, menu }];
     return pages(id).length > 1 ? [...rows, 'sep', { label: 'Open All in Tabs', run: () => all(id), menu }] : rows;
   }
 
-  /** spot: where a new one goes. listed: in an open list, which stays only for a delete or a sort. */
+  /** spot: where a new one goes. listed: in an open list, which stays for a delete, a sort and a new line. */
   function context(e: MouseEvent, of: Item | 'toolbar' | 'other', spot: Spot, listed = false): void {
     e.preventDefault();
     e.stopPropagation();
@@ -48,8 +48,8 @@
     const id = typeof of === 'string' ? of : isDir(of) ? of.id : '';
     const row = (label: string, key: string, run?: () => void, disabled = false): Row => ({ label, key, disabled, run: () => ((open = null), run?.()) });
     const paste: MenuItem = { label: 'Paste', key: 'P', disabled: true };
-    // ponytail: no separators, and nothing is cut or pasted
-    const add = [row('Add Bookmark…', 'k', () => onedit({ dir: false, spot })), row('Add Folder…', 'F', () => onedit({ dir: true, spot })), row('Add Separator', 'S')];
+    // ponytail: nothing is cut or pasted
+    const add = [row('Add Bookmark…', 'k', () => onedit({ dir: false, spot })), row('Add Folder…', 'F', () => onedit({ dir: true, spot })), { label: 'Add Separator', key: 'S', run: () => addLine(spot) }];
     const last: MenuItem[] = [
       bookmarksToolbar(),
       ...(listed ? [] : [{ label: 'Show Other Bookmarks', key: 'h', disabled: !other.length, check: prefs.other, run: () => (prefs.other = !prefs.other) }]),
@@ -58,7 +58,9 @@
     const every = row('Open All Bookmarks', 'O', () => all(id), !!id && !pages(id).length);
     if (of === 'toolbar') return onmenu(e, [every, 'sep', ...add, 'sep', paste, 'sep', ...last]);
     onmenu(e, [
-      ...(item && !isDir(item) ? [
+      ...(item && isLine(item) ? [
+        { label: 'Delete', key: 'D', run: () => remove(item) },
+      ] : item && !isDir(item) ? [
         row('Open in New Tab', 'w', () => onopen(item.url, true)),
         { label: 'Open in New Container Tab', key: 'i', sub: containers },
         row('Open in New Window', 'N', () => void launch('firefox', { url: item.url })),
@@ -75,12 +77,12 @@
       ]),
       'sep',
       { label: 'Cut', key: 't', disabled: !item },
-      { label: 'Copy', key: 'C', run: () => item && !isDir(item) && copy(item.url) },
+      { label: 'Copy', key: 'C', run: () => item && 'url' in item && copy(item.url) },
       paste, 'sep', ...add, 'sep', ...last,
     ]);
   }
   function oncontextmenu(e: MouseEvent): void {
-    const { at, dir } = (e.target as Element).closest<HTMLElement>('.mark')?.dataset ?? {};
+    const { at, dir } = (e.target as Element).closest<HTMLElement>('.mark, .line')?.dataset ?? {};
     const item = bar[Number(at ?? -1)];
     if (item) context(e, item, before(item));
     else if (dir) context(e, 'other', end('other'));
@@ -100,6 +102,7 @@
 <div class="items" {oncontextmenu}>
   {#each bar as m, i (m)}
     {#if isDir(m)}{@render button(m.id, m.title, i)}
+    {:else if isLine(m)}<div class="line" role="separator" aria-orientation="vertical" data-at={i}></div>
     {:else}
       <button
         class="mark" data-at={i} title={[m.title, m.url].filter(Boolean).join('\n')} aria-label={name(m)}
@@ -128,6 +131,7 @@
   }
   .mark:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
   .mark:active, .mark.open { background: color-mix(in srgb, currentColor 30%, transparent); }
+  .line { flex: none; box-sizing: content-box; width: 1px; height: 18.6667px; padding: 3.6667px; background: color-mix(in srgb, currentColor 69%, transparent) content-box; }
   .other { margin-left: auto; }
   .other .i { margin: 0 .2px 0 -.2px; } /* rounds to the pixel Firefox draws it on */
   .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
