@@ -7,9 +7,11 @@ import { bestTitle } from './url';
 
 /** A folder that can be renamed and deleted. What is in it has its id as `folder`. */
 export type Dir = Spot & { id: string; title: string };
-export type Item = Mark | Dir;
+/** A separator: a line between two items. */
+export type Line = Spot & { line: true; title: '' };
+export type Item = Mark | Dir | Line;
 /** What the bookmark window is open for: an item to change, or a new one and its place. */
-export type Edit = { dir: boolean; item?: Item; spot?: Spot };
+export type Edit = { dir: boolean; item?: Mark | Dir; spot?: Spot };
 
 /** Firefox's own three, which always exist. */
 export const ROOTS: Record<string, { label: string; icon: string }> = {
@@ -18,14 +20,16 @@ export const ROOTS: Record<string, { label: string; icon: string }> = {
   other: { label: 'Other Bookmarks', icon: folderIcon },
 };
 export const dirs: Dir[] = $state([]);
+const lines: Line[] = $state([]);
 
 export const isDir = (i: Item): i is Dir => 'id' in i;
+export const isLine = (i: Item): i is Line => 'line' in i;
 export const dirOf = (id: string) => dirs.find((d) => d.id === id);
-export const name = (i: Item) => i.title || (isDir(i) ? '(no title)' : bestTitle(i.url));
+export const name = (i: Mark | Dir) => i.title || (isDir(i) ? '(no title)' : bestTitle(i.url));
 export const look = (id: string) => ROOTS[id] ?? { label: name(dirOf(id)!), icon: folderIcon };
 
 /** What a folder holds, in order. */
-export const inside = (folder: string): Item[] => [...dirs, ...marks].filter((i) => i.folder === folder).sort((a, b) => a.at - b.at);
+export const inside = (folder: string): Item[] => [...dirs, ...lines, ...marks].filter((i) => i.folder === folder).sort((a, b) => a.at - b.at);
 export const end = (folder: string): Spot => ({ folder, at: (inside(folder).at(-1)?.at ?? 0) + 1 });
 /** The place right before an item. */
 export function before({ folder, at }: Item): Spot {
@@ -39,13 +43,19 @@ export function addDir(title: string, spot: Spot): string {
   dirs.push({ id, title, ...spot });
   return id;
 }
+export const addLine = (spot: Spot) => void lines.push({ line: true, title: '', ...spot });
 /** A folder takes all that is in it along. */
 export function remove(item: Item): void {
+  if (isLine(item)) return void lines.splice(lines.indexOf(item), 1);
   if (!isDir(item)) return void marks.splice(marks.indexOf(item), 1);
   inside(item.id).forEach(remove);
   dirs.splice(dirs.indexOf(item), 1);
 }
-/** Sort By Name: folders first. */
+/** Sort By Name: folders first, and nothing passes a line. */
 export function sort(folder: string): void {
-  inside(folder).sort((a, b) => +isDir(b) - +isDir(a) || a.title.localeCompare(b.title)).forEach((i, n) => (i.at = n));
+  const items = inside(folder);
+  const group = (i: Item) => items.slice(0, items.indexOf(i)).filter(isLine).length;
+  [...items]
+    .sort((a, b) => group(a) - group(b) || +isLine(a) - +isLine(b) || +isDir(b) - +isDir(a) || a.title.localeCompare(b.title))
+    .forEach((i, n) => (i.at = n));
 }

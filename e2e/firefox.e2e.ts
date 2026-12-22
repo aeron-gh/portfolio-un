@@ -1291,6 +1291,57 @@ test('a folder’s menu renames, sorts and deletes it with all that is in it', a
   await expect(marked(page)).toHaveCount(0);
 });
 
+test('Add Separator draws a line on the toolbar and in a list, and sorting stays between the lines', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  const blank = ff(page).locator('.bookmarks .items');
+  const lines = blank.getByRole('separator');
+  const order = (on: Locator) => on.evaluate((el) => [...el.children].map((c) => (c.getAttribute('role') === 'separator' ? '|' : c.textContent!.trim())));
+  await pick(page, marked(page), 'Add Separator');
+  await expect.poll(() => order(blank)).toEqual(['|', 'Page One']);
+  await blank.click({ button: 'right', position: { x: 900, y: 12 } });
+  await item(page, 'Add Separator').click();
+  await expect.poll(() => order(blank)).toEqual(['|', 'Page One', '|']);
+  await lines.first().click({ button: 'right' });
+  await expect(listed(page)).toHaveText(['Delete', 'Cut', 'Copy', 'Paste', 'Add Bookmark…', 'Add Folder…', 'Add Separator', 'Bookmarks Toolbar', 'Manage Bookmarks']);
+  await item(page, 'Delete').click();
+  await expect.poll(() => order(blank)).toEqual(['Page One', '|']);
+
+  await pick(page, marked(page), 'Add Folder…');
+  await page.keyboard.type('Work');
+  await page.keyboard.press('Enter');
+  const work = marked(page).first();
+  const list = ff(page).getByRole('menu');
+  /** Adds a folder before what is right-clicked in the list. */
+  const add = async (on: Locator, name: string) => {
+    await on.click({ button: 'right' });
+    await item(page, 'Add Folder…').click();
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+    await work.click();
+  };
+  await work.click();
+  await add(list, 'Dog');
+  await pick(page, item(page, 'Dog'), 'Add Separator');
+  await expect(list).toHaveCount(1); // the list stays open
+  await expect.poll(() => order(list)).toEqual(['|', 'Dog']);
+  await add(list.getByRole('separator'), 'Zed');
+  await add(list.getByRole('separator'), 'Ant');
+  await add(item(page, 'Dog'), 'Eel');
+  await expect.poll(() => order(list)).toEqual(['Zed', 'Ant', '|', 'Eel', 'Dog']);
+  await page.keyboard.press('Escape');
+  await work.click({ button: 'right' });
+  await expect(item(page, 'Open All Bookmarks')).toBeDisabled(); // a line is no page
+  await item(page, 'Sort By Name').click();
+  await work.click();
+  await expect.poll(() => order(list)).toEqual(['Ant', 'Zed', '|', 'Dog', 'Eel']);
+  await list.getByRole('separator').click({ button: 'right' });
+  await item(page, 'Delete').click();
+  await expect.poll(() => order(list)).toEqual(['Ant', 'Zed', 'Dog', 'Eel']);
+});
+
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {
   await sites(page);
   await open(page);

@@ -27,7 +27,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Engines.svelte` | The search engine button's panel |
 | `engines.ts` | The engines and their search addresses, what each search mode lists, the suggestions, and the site filled in while you type |
 | `places.ts` | Loads the bookmark parts as one file, separate from the window, and holds Firefox's own four bookmarks |
-| `folders.svelte.ts` | The bookmark folders, and the order of what each one holds |
+| `folders.svelte.ts` | The bookmark folders and separators, and the order of what each folder holds |
 | `Star.svelte` | The panel under the star: the name, the folder tree, New Folder, Save and Remove bookmark |
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
 | `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
@@ -72,7 +72,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
-| Bookmarks: the star and Ctrl+D, the toolbar and its menus, three folders, Ctrl+Shift+B | New folders, separators, tags, keywords, cut and paste, and Manage Bookmarks |
+| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, Ctrl+Shift+B | Dragging a bookmark, tags, keywords, cut and paste, and Manage Bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -109,9 +109,11 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **Saving to the Bookmarks Toolbar shows that toolbar.** It normally shows on New Tab only. It stays until the tab or
   its page changes.
 - **The "Saved to bookmarks" bubble shows three times.** After that Firefox trusts you to know, and so does this one.
-- **Pages and folders are two lists.** `marks` holds the pages, newest first, and `dirs` holds the folders. So the ☰ list
-  and the address bar never have to skip a folder. Each item keeps its folder and its place there as a number.
+- **Pages, folders and separators are three lists.** `marks` holds the pages, newest first, `dirs` holds the folders and
+  `lines` holds the separators. So the ☰ list and the address bar never have to skip a folder or a line. Each item
+  keeps its folder and its place there as a number.
 - **A new bookmark or folder goes before the one you right-clicked.** On an empty part of the toolbar it goes last.
+- **Sort By Name stops at a separator.** Each group between two lines is sorted on its own, folders first.
 - **Deleting a folder deletes all that is in it**, and Firefox does not ask first.
 - **New Folder keeps the folder even if you cancel the bookmark.** Firefox makes it at once. Escape in its name field only
   drops the name.
