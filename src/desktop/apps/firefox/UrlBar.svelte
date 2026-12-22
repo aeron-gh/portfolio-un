@@ -14,10 +14,9 @@
   import secure from './icons/trust-icon-active.svg?url';
   import unguarded from './icons/trust-icon-disabled.svg?url';
   import warning from './icons/trust-icon-warning.svg?url';
-  import { LINKS } from './links';
   import type { MenuItem } from './Menu.svelte';
   import { fieldMenu } from './menus';
-  import { unprotected, type Handoff, type Tab } from './session.svelte';
+  import { top, unprotected, type Handoff, type Tab } from './session.svelte';
   import { display, fixup, isSearch, isSecure, siteName } from './url';
 
   let { tab, handoff = $bindable(''), shield, onnavigate, onmenu }: {
@@ -52,7 +51,7 @@
   type Row = { icon: string; title: string; action?: string; url?: string; to: string };
   const rows = $derived.by((): Row[] => {
     // the shortcuts until something is typed, then one row: Google suggestions are not fetched
-    if (typed === null || !typed.trim()) return LINKS.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url })); // never visited, so the globe
+    if (typed === null || !typed.trim()) return top.links.map((l) => ({ icon: defaultFavicon, title: l.title, url: display(l.url), to: l.url })); // never visited, so the globe
     const to = fixup(typed)!;
     return isSearch(to)
       ? [{ icon: glass, title: typed.trim(), action: 'Search with Google', to }]

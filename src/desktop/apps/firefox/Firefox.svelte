@@ -285,7 +285,7 @@
       <div class="panel" class:shown={t.id === b.active} data-menu="page">
         <div class="page" bind:this={pages[t.id]}>
         {#if t.kind === 'newtab'}
-          <NewTab {handoff} onopen={(url) => go(t, url, true)} onsearch={() => urlbar?.takeKeys()} />
+          <NewTab {handoff} {panels} onopen={(url) => go(t, url, true)} onsearch={() => urlbar?.takeKeys()} />
         {:else if t.kind === 'site'}
           {#key t.shown}
             <iframe

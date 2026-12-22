@@ -28,24 +28,35 @@
   import { openLayer, type Layer } from '../../system/layers.svelte';
   import back from './icons/arrow-left.svg?url';
 
-  let { anchor, onclose, views, path = $bindable(['main']), width = 22.35, lock = false, start = false }: {
+  let { anchor, onclose, views, path = $bindable(['main']), width = 22.35, lock = false, start = false, page }: {
     anchor: HTMLElement; onclose: () => void; views: Record<string, View>; path?: string[];
     width?: number; // in em
     lock?: boolean; // every page keeps the main page's height (lockpanelvertical)
     start?: boolean; // the left edges line up, not the right ones
+    page?: HTMLElement; // a page's own menu: it stays inside the page, as wide as its rows
   } = $props();
   const here = $derived(path.at(-1)!);
   let el = $state<HTMLElement>();
-  let at = $state({ left: 0, top: 0 });
+  let at = $state({ left: 0, top: 0, room: 0 });
   const wide = $derived((width * 44) / 3 + 2); // the text is 14⅔px, and the border is 1px
   let layer: Layer;
   onMount(() => {
     layer = openLayer();
     el!.showPopover(); // the top layer: a real panel is not cut off at its window's edge
     const r = (anchor.querySelector('.box') ?? anchor).getBoundingClientRect();
+    if (page) {
+      // panel-list.mjs setAlign: above the button when there is more room there
+      const p = page.getBoundingClientRect();
+      const { offsetWidth: w, offsetHeight: h } = el!;
+      const up = r.bottom - p.top > p.bottom - r.bottom && r.bottom + h + 10 > p.bottom;
+      const top = Math.round(up ? Math.max(r.top - h, p.top + 10) : r.bottom);
+      at = { left: Math.max(p.left, r.left + w > p.right ? r.right - w : r.left), top, room: (up ? r.top : p.bottom) - top - (up ? 0 : 10) };
+      return layer.close;
+    }
     // A popup's place and size are whole pixels, and it stays on the screen.
     const left = Math.round(start ? r.left : r.right - 1 / 3 - wide);
-    at = { left: Math.max(0, Math.min(left, innerWidth - Math.round(wide))), top: Math.round(r.bottom) };
+    const top = Math.round(r.bottom);
+    at = { left: Math.max(0, Math.min(left, innerWidth - Math.round(wide))), top, room: innerHeight - top };
     return layer.close;
   });
 
@@ -102,8 +113,8 @@
 {/snippet}
 
 <div
-  class="panel fx-panel" class:lock popover="manual" role="menu" tabindex="-1" bind:this={el}
-  style:width="{Math.round(wide)}px" style:left="{at.left}px" style:top="{at.top}px" style:--top="{at.top}px"
+  class="panel fx-panel" class:lock class:own={page} popover="manual" role="menu" tabindex="-1" bind:this={el}
+  style:width={page ? 'max-content' : `${Math.round(wide)}px`} style:left="{at.left}px" style:top="{at.top}px" style:max-height={at.room ? `${at.room}px` : 'none'}
 >
   {#each Object.entries(views) as [name, view] (name)}
     <div
@@ -125,7 +136,7 @@
 
 <style>
   .panel {
-    position: fixed; inset: auto; max-width: 100vw; max-height: calc(100vh - var(--top)); margin: 0; padding: 0; box-sizing: border-box;
+    position: fixed; inset: auto; max-width: 100vw; margin: 0; padding: 0; box-sizing: border-box;
     display: flex; flex-direction: column; overflow: hidden;
     background: var(--field-focus-bg); color: var(--field-focus-text); border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
     border-radius: 24px; box-shadow: 0 0 4px hsl(0 0% 0% / .2); font: 14.6667px var(--font); outline: none;
@@ -142,6 +153,11 @@
   .view.bare { padding: 0; }
   .view.off { visibility: hidden; transform: translateX(100%); transition: transform 150ms cubic-bezier(.07, .95, 0, 1), visibility 0s 150ms; }
   .view.off.before { transform: translateX(-100%); }
+  .own { min-width: 12em; animation: none; user-select: none; }
+  .own .view { padding: 8px 0 6.6667px; }
+  .own :global(.item) { padding: 8px 8.7px 8px 10.8px; }
+  .own :global(button.item:hover:not(:disabled)) { background: var(--hover); }
+  .own :global(button.item:active:not(:disabled)) { background: var(--press); }
   @media (prefers-reduced-motion: reduce) { .panel { animation: none; } .view, .view.off { transition: none; } }
   .body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
 
