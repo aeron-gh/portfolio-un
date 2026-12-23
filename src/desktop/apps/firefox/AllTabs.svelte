@@ -18,7 +18,11 @@
   // ponytail: the open tab is kept, then the first one, where Firefox keeps the last one looked at
   const dupes = $derived.by((): Tab[] => {
     const seen = new Set<string>();
-    return b.tabs.toSorted((x, y) => +(y.id === b.active) - +(x.id === b.active)).filter((t) => seen.has(t.url) || !seen.add(t.url));
+    return b.tabs.toSorted((x, y) => +(y.id === b.active) - +(x.id === b.active)).filter((t) => {
+      const twin = seen.has(t.url);
+      seen.add(t.url);
+      return twin && !t.pinned;
+    });
   });
   const groups = $derived(groupRows(b));
   const top = $derived<Item[]>([
@@ -49,7 +53,7 @@
         {:else}<span class="i" style:--i="url({t.icon || globe})"></span>{/if}
         <span class="label">{t.title || labelFor(t.url)}</span>
       </button>
-      <button class="shut" title="Close tab" aria-label="Close {t.title || labelFor(t.url)}" onclick={() => act.closeTab(t)}><span class="i" style:--i="url({close})"></span></button>
+      {#if !t.pinned}<button class="shut" title="Close tab" aria-label="Close {t.title || labelFor(t.url)}" onclick={() => act.closeTab(t)}><span class="i" style:--i="url({close})"></span></button>{/if}
     </div>
     {/if}
   {/each}

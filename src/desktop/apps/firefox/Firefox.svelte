@@ -162,7 +162,7 @@
     const t = tab;
     const action =
       ctrl && !e.shiftKey && k === 't' ? () => addTab(b)
-      : ctrl && !e.shiftKey && (k === 'w' || e.key === 'F4') ? () => closeIt(t)
+      : ctrl && !e.shiftKey && (k === 'w' || e.key === 'F4') ? () => (t.pinned ? (b.active = (inSight(b).find((o) => !o.pinned) ?? t).id) : closeIt(t))
       : ctrl && e.shiftKey && k === 't' ? () => reopenTab(b)
       : ctrl && !e.shiftKey && k === 'n' ? () => void launch('firefox')
       : ctrl && e.shiftKey && k === 'w' ? () => close(winId)
@@ -274,43 +274,52 @@
   const onStrip = (e: Event) => !(e.target as Element).closest('.tab, button');
 </script>
 
+{#snippet tabBox(t: Tab)}
+  {@const selected = t.id === b.active}
+  {@const g = t.group}
+  <div
+    class="tab" class:selected class:pinned={t.pinned} class:line={g} class:folded={g?.folded && !selected} style={g && tint(g.color)} aria-hidden={g?.folded && !selected} role="tab" tabindex={selected ? 0 : -1} aria-selected={selected}
+    onmousedown={(e) => e.button === 0 && (b.active = t.id)}
+    onauxclick={(e) => e.button === 1 && closeIt(t)}
+    data-menu="tab" data-tab={t.id}
+  >
+    <span class="tab-bg"></span>
+    <span class="tab-content">
+      {#if t.loading}<span class="throbber" style:--i={ic('loading')}></span>
+      {:else if t.icon === icons['./icons/info.svg']}<span class="favicon info" style:--i={ic('info')}></span>
+      {:else if t.icon}<img class="favicon" src={t.icon} alt="" onerror={() => (t.icon = '')} />
+      {:else if t.pinned}<span class="favicon info" style:--i={ic('defaultFavicon')}></span>{/if}
+      <span class="label">{t.title || labelFor(t.url)}</span>
+      <button class="close" title="Close tab" aria-label="Close tab" style:--i={ic('close-12')} onmousedown={(e) => e.stopPropagation()} onclick={() => closeIt(t)}></button>
+    </span>
+  </div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, b, (g) => groupPanel(g, 'newgroup')))}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
       <div class="tabs" role="tablist" bind:this={strip}>
-        {#each b.tabs as t, i (t.id)}
-          {@const selected = t.id === b.active}
-          {@const g = t.group}
-          {@const mates = g ? tabsOf(b, g) : []}
-          {@const here = !g?.folded || mates.some((m) => m.id === b.active)}
-          {#if g && t === mates[0]}
-            <div class="group" class:line={here} style={tint(g.color)} data-menu="group" data-group={g.id}>
-              <button class="name" title={g.folded ? undefined : `${g.name || 'Unnamed Group'} — Expanded`} aria-label={g.name || 'Unnamed Group'} aria-expanded={!g.folded} onclick={() => fold(g)}>{g.name || '\u200b'}</button>
-            </div>
-          {/if}
-          <div
-            class="tab" class:selected class:line={g} class:folded={g?.folded && !selected} style={g && tint(g.color)} aria-hidden={g?.folded && !selected} role="tab" tabindex={selected ? 0 : -1} aria-selected={selected}
-            onmousedown={(e) => e.button === 0 && (b.active = t.id)}
-            onauxclick={(e) => e.button === 1 && closeIt(t)}
-            data-menu="tab" data-tab={t.id}
-          >
-            <span class="tab-bg"></span>
-            <span class="tab-content">
-              {#if t.loading}<span class="throbber" style:--i={ic('loading')}></span>
-              {:else if t.icon === icons['./icons/info.svg']}<span class="favicon info" style:--i={ic('info')}></span>
-              {:else if t.icon}<img class="favicon" src={t.icon} alt="" onerror={() => (t.icon = '')} />{/if}
-              <span class="label">{t.title || labelFor(t.url)}</span>
-              <button class="close" title="Close tab" aria-label="Close tab" style:--i={ic('close-12')} onmousedown={(e) => e.stopPropagation()} onclick={() => closeIt(t)}></button>
-            </span>
-          </div>
-          {#if g?.folded && here && mates.length > 1 && t === mates.at(-1)}
-            {@const more = `${mates.length - 1} more tab${mates.length > 2 ? 's' : ''}`}
-            <div class="group count line" style={tint(g.color)}><button title={more} aria-label={more} onclick={() => fold(g)}>+{mates.length - 1}</button></div>
-          {/if}
-        {/each}
-        <button class="tb" data-menu="newtab" title="Open a new tab (Ctrl+T)" aria-label="New Tab" onclick={() => addTab(b)}><span class="box" style:--i={ic('plus')}></span></button>
+        {#if b.tabs[0].pinned}<div class="pins">{#each b.tabs.filter((t) => t.pinned) as t (t.id)}{@render tabBox(t)}{/each}</div>{/if}
+        <div class="others">
+          {#each b.tabs.filter((t) => !t.pinned) as t (t.id)}
+            {@const g = t.group}
+            {@const mates = g ? tabsOf(b, g) : []}
+            {@const here = !g?.folded || mates.some((m) => m.id === b.active)}
+            {#if g && t === mates[0]}
+              <div class="group" class:line={here} style={tint(g.color)} data-menu="group" data-group={g.id}>
+                <button class="name" title={g.folded ? undefined : `${g.name || 'Unnamed Group'} — Expanded`} aria-label={g.name || 'Unnamed Group'} aria-expanded={!g.folded} onclick={() => fold(g)}>{g.name || '\u200b'}</button>
+              </div>
+            {/if}
+            {@render tabBox(t)}
+            {#if g?.folded && here && mates.length > 1 && t === mates.at(-1)}
+              {@const more = `${mates.length - 1} more tab${mates.length > 2 ? 's' : ''}`}
+              <div class="group count line" style={tint(g.color)}><button title={more} aria-label={more} onclick={() => fold(g)}>+{mates.length - 1}</button></div>
+            {/if}
+          {/each}
+          <button class="tb" data-menu="newtab" title="Open a new tab (Ctrl+T)" aria-label="New Tab" onclick={() => addTab(b)}><span class="box" style:--i={ic('plus')}></span></button>
+        </div>
       </div>
       <button class="tb" class:open={panel?.name === 'tabs'} onmousedown={opens('tabs')} onclick={opens('tabs')} data-menu="button" title="Search and manage tabs" aria-label="Search and manage tabs"><span class="box" style:--i={ic('search-tabs')}></span></button>
       <div class="wbuttons" data-menu="fixed">
@@ -443,8 +452,11 @@
   /* #TabsToolbar: 44px, a 40px spacer, then the tabs (tabs.css, tab.tokens.css). */
   .strip { position: relative; display: flex; height: 44px; transition: opacity .2s ease; }
   .spacer { flex: none; width: 40px; }
-  .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the spring after the + is this space */
+  .tabs, .others { display: flex; flex: 1; min-width: 0; }
+  .pins { display: flex; } /* ponytail: they never scroll, where Firefox's do once they fill the strip */
+  .others { overflow-x: auto; scrollbar-width: none; } /* the spring after the + is this space */
   .tab { position: relative; flex: 0 1 225px; min-width: 76px; max-width: 225px; padding: 0 2px; container-type: inline-size; transition: min-width .1s ease-out, max-width .1s ease-out; }
+  .pinned { flex: none; width: 36px; min-width: 0; }
   .folded { min-width: 0; max-width: 0; padding: 0; overflow: clip; }
   @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
   /* .tab-group-line: one line under the name, the tabs and the counter */
@@ -471,6 +483,8 @@
   .selected { color: var(--toolbar-text); }
   .tab-content { position: relative; display: flex; align-items: center; height: 100%; padding: 0 8px; }
   .favicon, .throbber { flex: none; width: 16px; height: 16px; margin-right: 5.5px; }
+  .pinned :is(.favicon, .throbber) { margin: 0; }
+  .pinned .label { flex: none; width: 0; }
   .throbber { background: currentColor; opacity: .7; mask: var(--i) 0 0 / 480px 16px no-repeat; animation: throb 1.05s steps(30) infinite; }
   .info { background: currentColor; mask: var(--i) center / 16px no-repeat; }
   @keyframes throb { to { mask-position: -480px 0; } }
@@ -485,7 +499,7 @@
   .close::after { content: ''; position: absolute; inset: 4px; background: currentColor; mask: var(--i) center / 12px no-repeat; }
   .close:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
   .close:active { background: color-mix(in srgb, currentColor 30%, transparent); }
-  @container (width <= 140px) { .tab:not(.selected) .close { display: none; } }
+  @container (width <= 140px) { .tab:not(.selected) .close, .pinned .close { display: none; } }
 
   /* .titlebar-button: libadwaita's 24px round buttons, 6.5px apart, 10px more after the last (browser.css). */
   .wbuttons { display: flex; }

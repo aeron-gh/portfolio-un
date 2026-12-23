@@ -20,6 +20,7 @@ export type Tab = Visit & {
   bar?: boolean; // the address bar had the keyboard when this tab was left
   mode?: Mode; // the address bar searches with this until a page loads
   group?: Group;
+  pinned?: boolean; // the pinned tabs are the first ones of a window, and in no group
 };
 /** A row under the address bar. */
 export type Result = {
@@ -43,7 +44,7 @@ export type Mode = {
 export type Handoff = '' | 'caret' | 'typing';
 export type Browser = { tabs: Tab[]; active: number; closed: Closed[] };
 /** shut: it was a whole group, not a tab. */
-export type Closed = Visit & { at: number; group?: Group; shut?: Shelved };
+export type Closed = Visit & { at: number; group?: Group; pinned?: boolean; shut?: Shelved };
 
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
@@ -90,9 +91,13 @@ export function attach(winId: string, url?: string, tabs: Tab[] = [], active = t
   return browsers[winId];
 }
 
+/** How many tabs are pinned. */
+export const pins = (b: Browser) => b.tabs.filter((t) => t.pinned).length;
+
 /** group: the one it joins. A place between two tabs of a group is in it too. */
-export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, select = true, group = between(b, at)): Tab {
-  b.tabs.splice(at, 0, { id: ++seq, url: '', title: '', icon: '', kind: 'blank', src: '', loading: false, back: [], forward: [], zoom: 1, nav: 0, shown: 0, group });
+export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, select = true, group = between(b, at), pinned = false): Tab {
+  at = pinned ? Math.min(at, pins(b)) : Math.max(at, pins(b));
+  b.tabs.splice(at, 0, { id: ++seq, url: '', title: '', icon: '', kind: 'blank', src: '', loading: false, back: [], forward: [], zoom: 1, nav: 0, shown: 0, group, pinned });
   const tab = b.tabs[at];
   if (group) group.folded = false;
   if (select) b.active = tab.id;
@@ -106,11 +111,18 @@ export const blank = (t: Tab) => (t.kind === 'newtab' || t.url === 'about:blank'
 /** removeTab: the next one is to its right or else to its left, first of those in sight. keep: it can be reopened. */
 export function closeTab(b: Browser, tab: Tab, closeWindow: () => void, keep = true): void {
   const at = b.tabs.indexOf(tab);
-  if (keep && !blank(tab)) b.closed.push({ ...visit(tab), at, group: tab.group });
+  if (keep && !blank(tab)) b.closed.push({ ...visit(tab), at, group: tab.group, pinned: tab.pinned });
   if (b.tabs.length === 1) return closeWindow(); // the last tab takes its window with it
   b.tabs.splice(at, 1);
   const near = [...b.tabs.slice(at), ...b.tabs.slice(0, at).reverse()];
   if (b.active === tab.id) b.active = (near.find((t) => !t.group?.folded) ?? near[0]).id;
+}
+
+/** pinTab, unpinTab: it goes between the pinned tabs and the others. */
+export function pin(b: Browser, tab: Tab, on = !tab.pinned): void {
+  b.tabs.splice(b.tabs.indexOf(tab), 1);
+  b.tabs.splice(pins(b), 0, tab);
+  Object.assign(tab, { pinned: on, group: undefined });
 }
 
 /** Move to Start and Move to End take a tab out of its group. */
@@ -137,6 +149,7 @@ export function nextColor(): Color {
 
 /** addTabGroup, in the place of the tab, or before the group it leaves. */
 export function newGroup(b: Browser, tab: Tab, select = true): Group {
+  if (tab.pinned) pin(b, tab);
   const group: Group = $state({ id: ++seq, name: '', color: nextColor(), folded: false });
   moveTab(b, tab, tab.group ? b.tabs.findIndex((t) => t.group === tab.group) : b.tabs.indexOf(tab), group);
   if (select) b.active = tab.id;
@@ -145,6 +158,7 @@ export function newGroup(b: Browser, tab: Tab, select = true): Group {
 
 /** Puts a tab behind the last one of a group: in it, or just out of it. */
 export function toEnd(b: Browser, tab: Tab, group: Group, out = false): void {
+  if (tab.pinned) return; // moveTabToExistingGroup
   const at = b.tabs.indexOf(tab);
   b.tabs.splice(at, 1);
   const last = b.tabs.findLastIndex((t) => t.group === group);
@@ -184,7 +198,7 @@ export function detach(b: Browser, tab: Tab, group?: Group): void {
   const tabs = group ? tabsOf(b, group) : [tab];
   void launch('firefox', { tabs, active: tabs.find((t) => t.id === b.active)?.id });
   tabs.forEach((t) => closeTab(b, t, () => {}, false));
-  tab.group = group;
+  Object.assign(tab, { group, pinned: false });
 }
 
 /** moveTabsBefore, moveTabsAfter: next to a tab, in its group, or next to a whole group. */
@@ -199,6 +213,7 @@ export function place(b: Browser, what: Tab | Group, by: Tab | Group, before: bo
 
 /** adoptTabGroup: the whole group goes to another window. */
 export function adoptGroup(b: Browser, group: Group, to: Browser, at: number, closeWindow: () => void): void {
+  at = Math.max(at, pins(to));
   while (at > 0 && to.tabs[at]?.group && to.tabs[at].group === to.tabs[at - 1].group) at--; // never inside another group
   tabsOf(b, group).forEach((t, i) => {
     adopt(b, t, to, at + i, closeWindow);
@@ -209,6 +224,7 @@ export function adoptGroup(b: Browser, group: Group, to: Browser, at: number, cl
 /** adoptTab: a tab goes to another window, which stays where it is in the stack. */
 export function adopt(b: Browser, tab: Tab, to: Browser, at: number, closeWindow: () => void): void {
   closeTab(b, tab, closeWindow, false);
+  tab.pinned = at < pins(to) || (tab.pinned && at === pins(to));
   tab.group = between(to, at);
   to.tabs.splice(at, 0, tab);
   to.active = tab.id;
@@ -223,7 +239,7 @@ export function reopenTab(b: Browser, i = b.closed.length - 1, room = true): voi
   const mates = b.tabs.flatMap((t, i) => (last.group && t.group === last.group ? i : []));
   if (last.shut) openGroup(b, last.shut);
   else if (mates.length) addTab(b, last.url, Math.min(Math.max(last.at, mates[0]), mates.at(-1)! + 1), true, last.group);
-  else addTab(b, last.url, Math.min(last.at, b.tabs.length));
+  else addTab(b, last.url, Math.min(last.at, b.tabs.length), true, undefined, last.pinned);
   if (spare) closeTab(b, lone, () => {}, false);
 }
 

@@ -3,12 +3,16 @@ import { flushSync } from 'svelte';
 import { grab, type Point } from '../../system/drag-grab';
 import { close } from '../../wm/wm.svelte';
 import { aim, liftLink, pulled, raised } from './dragging';
+import pinTab from './icons/pin-tab.svg?url';
 import tabPin from './icons/tab-pin.svg?url';
 import { paint, tint, type Color } from './group-colors';
-import { adopt, adoptGroup, browsers, detach, newGroup, nextColor, place, tabsOf, toEnd, type Browser, type Group, type Tab } from './session.svelte';
+import { adopt, adoptGroup, browsers, detach, newGroup, nextColor, pin, pins, place, tabsOf, toEnd, type Browser, type Group, type Tab } from './session.svelte';
 import { labelFor } from './url';
 
 const OVER = 0.8; // browser.tabs.dragDrop.moveOverThresholdPercent
+const GAP = 22 / 3; // --space-small
+const DOCK = 64; // two --size-item-large
+const ROOM = DOCK + 2 * GAP;
 const HOLD = 240; // browser.tabs.dragDrop.createGroup.delayMS
 const BELOW = 15; // #tabbrowser-tabs[movingtab]: the strip reaches lower during a drag
 const SLIDE = { duration: 200, easing: 'cubic-bezier(.07, .95, 0, 1)' }; // --tab-dragover-transition
@@ -55,13 +59,14 @@ export function lift(e: PointerEvent, b: Browser, ask: (g: Group) => void): void
 }
 
 function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask: (g: Group) => void): void {
-  const strip = el.parentElement!;
+  const lane = el.parentElement!; // the pinned tabs, or the others
+  const strip = lane.parentElement!;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tab = b.tabs.find((t) => t.id === +el.dataset.tab!);
   const group = tab ? undefined : b.tabs.find((t) => t.group?.id === +el.dataset.group!)!.group!;
   const mine = group ? tabsOf(b, group) : [];
   const unfold = !!group && !group.folded; // a group folds while its name is dragged
-  const cells = () => [...strip.querySelectorAll<HTMLElement>('.tab, [data-group]')];
+  const cells = () => [...lane.querySelectorAll<HTMLElement>('.tab, [data-group]')];
   if (group) {
     const seen = new Map(cells().map((c) => [c, c.getBoundingClientRect().left]));
     seen.forEach((_, c) => (c.style.transition = 'none'));
@@ -83,13 +88,35 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
   const boxes = all.map((c) => c.getBoundingClientRect());
   const { left, right, width } = el.getBoundingClientRect();
   const box = strip.getBoundingClientRect();
-  const edge = Math.min(strip.lastElementChild!.getBoundingClientRect().left, box.right); // of the + button
+  const edge = Math.min(strip.querySelector('.others')!.lastElementChild!.getBoundingClientRect().left, box.right); // of the + button
   const me = all.indexOf(el);
   let to = me; // before which cell it goes, as they were at the start
   let last = from.x;
   let goal: { by: Tab | Group; before: boolean; make?: boolean; into?: Group } | null = null; // what a drop does
   let timer: ReturnType<typeof setTimeout> | undefined;
   const color = nextColor();
+  let dock: HTMLElement | undefined; // #pinned-drop-indicator, while no tab is pinned
+  let docked = false; // a drop pins the tab
+  let ride: Animation | undefined;
+  let wait: ReturnType<typeof setTimeout> | undefined;
+
+  /** The box that pins opens before the tabs. They make room, and the dragged one stays where it is. */
+  function open(): void {
+    dock = document.createElement('span');
+    dock.className = 'pin-dock';
+    dock.style.cssText = `flex: none; align-self: center; box-sizing: border-box; width: ${DOCK}px; height: 32px; margin: 0 ${GAP}px; padding: 8px ${GAP}px; border-radius: 8px; `
+      + 'color: var(--accent); background: color-mix(in srgb, currentColor 12%, transparent); outline: 1px solid; overflow: hidden';
+    const mark = document.createElement('span');
+    mark.style.cssText = `display: block; width: 16px; height: 16px; background: currentColor; mask: url("${pinTab}")`;
+    dock.append(mark);
+    strip.prepend(dock);
+    docked = true;
+    el.style.left = `${-ROOM}px`;
+    if (still) return;
+    const grow = { duration: 250, easing: 'ease-in-out' };
+    dock.animate([{ width: 0, padding: `8px 0 8px ${GAP}px` }, {}], grow);
+    ride = el.animate([{ left: `${-2 * GAP}px` }, {}], grow);
+  }
 
   /** How far a cell moves aside when the dragged one goes to a place. */
   const shift = (i: number, to: number) => (i < me && i >= to ? width : i > me && i < to ? -width : 0);
@@ -109,9 +136,14 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
     const forward = x > last;
     last = x;
     clearTimeout(timer);
-    const by = Math.min(Math.max(x - from.x, box.left - left), edge - 1 - right);
+    clearTimeout(wait);
+    const moved = dock ? ROOM : 0;
+    const by = Math.min(Math.max(x - from.x, box.left - left), edge + moved - 1 - right);
     el.style.transform = `translateX(${by}px)`;
-    const at = (i: number, to: number) => boxes[i].left + shift(i, to);
+    // _checkWithinPinnedContainerBounds
+    if (dock) dock.style.outlineStyle = (docked = left + by <= box.left + ROOM - GAP) ? 'solid' : 'dashed';
+    else if (tab && !pins(b) && left + by <= box.left + 20) wait = setTimeout(open, 500); // pinInteractionCue.delayMS
+    const at = (i: number, to: number) => boxes[i].left + moved + shift(i, to);
     /** How much of the smaller one of the two is covered (greatestOverlap). */
     const cover = (i: number, to: number) => {
       const [a, z] = [left + by, at(i, to)];
@@ -141,7 +173,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
         goal = { by: its, before: name };
         next = name ? i : all.findLastIndex((c) => c !== el && [of(c), (of(c) as Tab).group].includes(its)) + 1;
       }
-    } else if (covered > 1 - OVER && (name ? thing.folded : !its)) {
+    } else if (!tab!.pinned && covered > 1 - OVER && (name ? thing.folded : !its)) {
       if (all[i].dataset.aim === undefined) unlit();
       else goal = { ...held!, before }; // it stays lit while the tab moves on it
       timer = setTimeout(() => {
@@ -162,6 +194,10 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
   const looks = all.map((c) => c.style.cssText);
   function reset(): void {
     unlit();
+    clearTimeout(wait);
+    ride?.cancel();
+    dock?.remove();
+    lane.style.overflow = '';
     delete el.dataset.join;
     all.forEach((c, i) => (c.style.cssText = looks[i]));
     el.style.margin = '';
@@ -173,19 +209,19 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
   let inStrip = false;
   let away = false; // far enough from the strip for a window of its own
   let other: { to: Browser; at: number } | null = null; // a place in another window's strip
-  const pin = document.createElement('span'); // .tab-drop-indicator
-  pin.className = 'tab-pin';
+  const spike = document.createElement('span'); // .tab-drop-indicator
+  spike.className = 'tab-pin';
 
-  /** _getDropIndex and the pin of a strip the tab is not from. Its tabs make no room. */
+  /** _getDropIndex and the mark in a strip the tab is not from. Its tabs make no room. */
   function visiting(tabs: HTMLElement | null | undefined, x: number): typeof other {
     const to = browsers[tabs?.closest<HTMLElement>('.window')!.dataset.win ?? ''];
-    if (!tabs || !to) return pin.remove(), null;
+    if (!tabs || !to) return spike.remove(), null;
     const boxes = [...tabs.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect());
     const n = boxes.findIndex((r) => x < r.left + r.width / 2);
     const at = n < 0 ? boxes.length : n;
     const edge = (n < 0 ? boxes.at(-1)!.right : boxes[n].left) - tabs.parentElement!.getBoundingClientRect().left;
-    pin.style.cssText = `position: absolute; z-index: 2; left: ${Math.round(edge) - 6}px; top: 0; width: 12px; height: 44px; pointer-events: none; background: url("${tabPin}") center no-repeat`;
-    tabs.parentElement!.append(pin);
+    spike.style.cssText = `position: absolute; z-index: 2; left: ${Math.round(edge) - 6}px; top: 0; width: 12px; height: 44px; pointer-events: none; background: url("${tabPin}") center no-repeat`;
+    tabs.parentElement!.append(spike);
     return { to, at };
   }
   const bar = aim({ url, title: title || labelFor(url), icon, folder: '', at: 0 }, () => raised(image, held));
@@ -197,6 +233,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
       image.showPopover();
       all.forEach((t) => (t.style.transition = still || t === el ? 'none' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
       el.style.zIndex = '3';
+      if (lane.scrollWidth <= lane.clientWidth) lane.style.overflow = 'visible'; // it may go over the other kind of tabs
       return { image, hotspot: group ? { x: -13, y: -16 } : { x: -20, y: -20 } }; // dragImageOffset, and the margins
     },
     over: (at) => {
@@ -212,7 +249,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
       return inStrip || other ? 'move' : action;
     },
     end: (dropped, released) => {
-      pin.remove();
+      spike.remove();
       bar.end(dropped);
       if (!inStrip || !dropped) reset();
       strip.querySelectorAll<HTMLElement>('.tab, .count').forEach((c) => (c.style.display = ''));
@@ -224,7 +261,9 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
       if (!inStrip) return bar.drop();
       const seen = new Map(all.map((t) => [t, t.getBoundingClientRect().left]));
       const { by, before, make, into } = goal ?? {};
+      const onPins = last < (strip.querySelector('.pins')?.getBoundingClientRect().right ?? 0);
       reset();
+      if (tab && (docked || !!tab.pinned !== onPins)) return pin(b, tab);
       if (make) {
         const g = newGroup(b, by as Tab, false);
         place(b, tab!, by!, before!);
