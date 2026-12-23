@@ -18,10 +18,10 @@ type SearchItem = {
   pull_request?: { merged_at?: string | null };
 };
 
-/** All merged PRs the user wrote in repos they don't own (GitHub search, 100 per page). */
+/** All merged public PRs the user wrote in repos they don't own (GitHub search, 100 per page). */
 export async function fetchMergedPrs(opts: FetchOptions): Promise<RawPr[]> {
   const doFetch = opts.fetchImpl ?? fetch;
-  const q = `is:pr is:merged author:${opts.user} -user:${opts.user}`;
+  const q = `is:pr is:merged is:public author:${opts.user} -user:${opts.user}`;
   const headers: Record<string, string> = {
     accept: 'application/vnd.github+json',
     'user-agent': 'mraeron-portfolio-build',

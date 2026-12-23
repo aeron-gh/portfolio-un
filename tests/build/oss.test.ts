@@ -14,7 +14,9 @@ describe('open source section', () => {
     expect(cells.length).toBeGreaterThan(0);
     expect(cells.length % 7).toBe(0);
     const filled = cells.filter((c) => /\bl[123]\b/.test(c.getAttribute('class') ?? ''));
-    expect(filled.length).toBe(Object.keys(snapshot.perDay).length);
+    const start = new Date(Date.parse(snapshot.fetchedAt) - 25 * 7 * 864e5); // 26 weeks at most, from a Monday
+    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+    expect(filled.length).toBe(Object.keys(snapshot.perDay).filter((d) => d >= start.toISOString().slice(0, 10)).length);
   });
 
   test('future days have no tooltip', () => {

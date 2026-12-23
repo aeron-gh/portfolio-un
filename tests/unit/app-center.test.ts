@@ -14,13 +14,15 @@ describe('the App Center catalog', () => {
   });
 
   test('merged PRs count one repo, or every repo of an account', () => {
-    expect(app('p4c').prs!.total).toBe(33); // p4lang/p4c only, not open-p4studio
-    expect(app('volcano').prs!.total).toBe(35); // volcano + kthena
+    const { perRepo } = snapshot;
+    expect(app('p4c').prs!.total).toBe(perRepo['p4lang/p4c']); // not open-p4studio
+    expect(app('volcano').prs!.total).toBe(perRepo['volcano-sh/volcano'] + perRepo['volcano-sh/kthena']);
   });
 
   test('Last updated is the newest merged PR, and every app has a category', () => {
-    expect(app('p4c').prs!.last).toBe('2026-09-29T18:15:00Z');
-    expect(app('volcano').prs!.last).toBe('2026-09-22T09:22:29Z'); // newest of volcano and kthena
+    const newest = (...repos: string[]) => snapshot.prs.filter((p) => repos.includes(p.repo)).map((p) => p.mergedAt).sort().at(-1)!;
+    expect(app('p4c').prs!.last).toBe(newest('p4lang/p4c'));
+    expect(app('volcano').prs!.last).toBe(newest('volcano-sh/volcano', 'volcano-sh/kthena'));
     expect(catalog.every((a) => a.categories.length > 0 && a.categories.every((c) => CATEGORIES.includes(c)))).toBe(true);
   });
 
