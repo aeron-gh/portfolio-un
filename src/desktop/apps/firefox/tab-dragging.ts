@@ -1,7 +1,9 @@
-// A tab dragged along the strip (tabbrowser/drag-and-drop.mjs, _animateTabMove and #animateDrop)
+// A tab dragged along the strip, or onto the bookmarks toolbar (tabbrowser/drag-and-drop.mjs, _animateTabMove and #animateDrop)
 import { flushSync } from 'svelte';
 import { grab, type Point } from '../../system/drag-grab';
+import { aim, liftLink, pulled, raised } from './dragging';
 import { moveTab, type Browser } from './session.svelte';
+import { labelFor } from './url';
 
 const OVER = 0.8; // browser.tabs.dragDrop.moveOverThresholdPercent
 const BELOW = 15; // #tabbrowser-tabs[movingtab]: the strip reaches lower during a drag
@@ -25,7 +27,16 @@ function thumbnail(page: HTMLElement): HTMLElement {
   return image;
 }
 
-export function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): void {
+/** Every press in the window: a tab, a link or the page's icon may be dragged. */
+export function lift(e: PointerEvent, b: Browser): void {
+  const target = e.target as Element;
+  const el = target.closest<HTMLElement>('.tab');
+  if (e.button || target.closest('.tab .close')) return;
+  if (el) pulled(e, (now, from) => dragTab(now, from, el, b));
+  else liftLink(e, b.tabs.find((t) => t.id === b.active)!);
+}
+
+function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): void {
   const strip = el.parentElement!;
   const all = [...strip.querySelectorAll<HTMLElement>('.tab')];
   const lefts = all.map((t) => t.getBoundingClientRect().left);
@@ -55,23 +66,33 @@ export function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browse
   }
   const reset = () => all.forEach((t) => (t.style.cssText = ''));
 
-  grab(e, {
+  const { url, title, icon } = b.tabs[me];
+  let image: HTMLElement;
+  let inStrip = false;
+  const bar = aim({ url, title: title || labelFor(url), icon, folder: '', at: 0 }, () => raised(image, held));
+  const held = grab(e, {
     from,
     picture: () => {
-      const image = thumbnail(el.closest('.ff')!.querySelector<HTMLElement>('.panel.shown .page')!);
+      image = thumbnail(el.closest('.ff')!.querySelector<HTMLElement>('.panel.shown .page')!);
       el.closest('.ff')!.append(image);
       image.showPopover();
       all.forEach((t) => (t.style.transition = still || t === el ? '' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
       el.style.zIndex = '3';
       return { image, hotspot: { x: -16, y: -16 } }; // below the pointer, to its right
     },
-    over: ({ x, y }) => {
-      const inside = x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
-      if (inside) slide(x);
-      return inside ? 'move' : null;
+    over: (at) => {
+      const { x, y } = at;
+      const action = bar.over(at);
+      inStrip = x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
+      if (inStrip) slide(x);
+      return inStrip ? 'move' : action;
     },
-    end: (dropped) => void (dropped || reset()),
+    end: (dropped) => {
+      bar.end(dropped);
+      if (!inStrip || !dropped) reset();
+    },
     drop: () => {
+      if (!inStrip) return bar.drop();
       const seen = all.map((t) => t.getBoundingClientRect().left);
       reset();
       flushSync(() => moveTab(b, b.tabs[me], place > me ? place - 1 : place));

@@ -6,8 +6,8 @@ import Saved from './Saved.svelte';
 import { marks, type Mark } from './session.svelte';
 import Star from './Star.svelte';
 
-export { lift } from './dragging';
 export { default as MarkWindow } from './MarkWindow.svelte';
+export { lift } from './tab-dragging';
 export { default as Toolbar } from './Toolbar.svelte';
 
 // default-bookmarks.html, the newest first

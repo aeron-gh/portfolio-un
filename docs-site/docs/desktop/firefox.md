@@ -32,7 +32,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
 | `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
 | `dragging.ts` | Dragging on the bookmarks toolbar and in its lists: where a drop goes, and what opens on the way |
-| `tab-dragging.ts` | Dragging a tab along the strip: how the others make room, and the small picture of its page |
+| `tab-dragging.ts` | Dragging a tab along the strip or onto the bookmarks toolbar: how the others make room, and the small picture of its page |
 | `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
@@ -74,7 +74,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
-| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, cut and paste, Ctrl+Shift+B | Dragging a tab onto the toolbar, tags, keywords, and Manage Bookmarks |
+| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, cut and paste, Ctrl+Shift+B | Tags, keywords, and Manage Bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -106,7 +106,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   Google.
 - **Going to a tab from the Tabs list closes the tab you came from**, if that one is an empty New Tab.
 - **A dragged tab moves the others once it covers more than 80% of one.** The strip counts as 15 px taller during a drag.
-  Let go anywhere else, and the tab goes back.
+  Let go anywhere but there or on the bookmarks toolbar, and the tab goes back.
 - **The pages keep their order when the tabs move.** A frame that is moved in the document loads its site again.
 - **The small picture on a dragged tab is a second copy of the page**, without its scripts. No page may take a picture of
   another site.
@@ -125,7 +125,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   after it. In a list it is the top and bottom fifth. A blue pin or a short line shows the place.
 - **A folder opens after 350 ms under a drag**, and closes when the pointer goes elsewhere. The list a drag began in stays.
 - **Ctrl makes a drag a copy.** A folder never goes into itself.
-- **The page's icon in the address bar and a New Tab shortcut can be dragged onto the toolbar.** Each drop makes a new
+- **A tab, the page's icon in the address bar and a New Tab shortcut can be dragged onto the toolbar.** Each drop makes a new
   bookmark. The icon's panel opens on the click, not on the press, so a drag does not open it. Links inside a site's
   own page are not covered, as the desktop cannot see into its frame.
 - **A bookmark gets the site's icon once its page has been opened.** Until then it is a globe.

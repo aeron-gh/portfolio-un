@@ -1726,6 +1726,40 @@ test('a tab is dragged along the strip, the others make room, and no page loads 
   await expect(tabs(page)).toHaveCount(3);
 });
 
+test('a tab dropped on the bookmarks toolbar becomes a bookmark, and stays in the strip', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(tabs(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Control+Shift+b');
+  await page.keyboard.press('Control+t');
+  const [bar, items, one] = [marked(page), ff(page).locator('.bookmarks .items'), tabs(page).first()];
+  await addFolder(page, items, 'Work');
+  const home = (await one.boundingBox())!;
+
+  await dragTo(page, one, items, 0.5, 0.5, false);
+  await expect(dropMark(page)).toHaveCount(1);
+  expect(await dropCursor(page)).toBe('move');
+  await page.mouse.move(home.x + 60, home.y + 20); // back in the strip
+  await expect(dropMark(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Work']);
+
+  await dragTo(page, one, items, 0.5);
+  await expect(bar).toHaveText(['Work', 'Page One']);
+  await expect(bar.last()).toHaveAttribute('title', 'Page One\nhttps://one.test/');
+  await expect(tabs(page)).toHaveText(['Page One', 'New Tab']);
+  expect((await one.boundingBox())!.x).toBeCloseTo(home.x, 0);
+
+  await dragTo(page, one, bar.first(), 0.5, 0.5, false); // held over a folder, it opens
+  await expect(item(page, '(Empty)')).toBeVisible();
+  const row = (await item(page, '(Empty)').boundingBox())!;
+  await page.mouse.move(row.x + 20, row.y + 10, { steps: 3 });
+  await page.mouse.up();
+  await expect(listed(page)).toHaveText(['Page One']);
+  await expect(bar).toHaveText(['Work', 'Page One']);
+});
+
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {
   await sites(page);
   await open(page);
