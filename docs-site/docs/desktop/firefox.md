@@ -32,6 +32,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
 | `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
 | `dragging.ts` | Dragging on the bookmarks toolbar and in its lists: where a drop goes, and what opens on the way |
+| `tab-dragging.ts` | Dragging a tab along the strip: how the others make room, and the small picture of its page |
 | `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
@@ -67,7 +68,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 | Works | Does nothing yet |
 | --- | --- |
-| Tabs: open, close, reopen, switch, move, Close Duplicate Tabs | Pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
+| Tabs: open, close, reopen, switch, move, drag along the strip, Close Duplicate Tabs | Dragging a tab out of the window or into another one, copying one with Ctrl, pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, sites filled in while you type, suggestions, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
@@ -104,6 +105,11 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 - **A sign and a space also start search mode**: `*` for bookmarks, `%` for tabs, `^` for history, `>` for actions, `?` for
   Google.
 - **Going to a tab from the Tabs list closes the tab you came from**, if that one is an empty New Tab.
+- **A dragged tab moves the others once it covers more than 80% of one.** The strip counts as 15 px taller during a drag.
+  Let go anywhere else, and the tab goes back.
+- **The pages keep their order when the tabs move.** A frame that is moved in the document loads its site again.
+- **The small picture on a dragged tab is a second copy of the page**, without its scripts. No page may take a picture of
+  another site.
 - **Each tab remembers if the address bar had the keyboard.**
 - **A new bookmark saves itself.** The star's panel closes after 3.5 seconds and keeps the bookmark. It stays open while
   the pointer is on it, or once anything in it is used. Only Cancel and Escape keep nothing.

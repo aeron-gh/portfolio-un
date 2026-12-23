@@ -1,0 +1,82 @@
+// A tab dragged along the strip (tabbrowser/drag-and-drop.mjs, _animateTabMove and #animateDrop)
+import { flushSync } from 'svelte';
+import { grab, type Point } from '../../system/drag-grab';
+import { moveTab, type Browser } from './session.svelte';
+
+const OVER = 0.8; // browser.tabs.dragDrop.moveOverThresholdPercent
+const BELOW = 15; // #tabbrowser-tabs[movingtab]: the strip reaches lower during a drag
+const SLIDE = { duration: 200, easing: 'cubic-bezier(.07, .95, 0, 1)' }; // --tab-dragover-transition
+const [WIDTH, HEIGHT] = [160, 90];
+
+/** The page, small, on white. */
+function thumbnail(page: HTMLElement): HTMLElement {
+  const { width, height } = page.getBoundingClientRect();
+  const image = document.createElement('div');
+  image.className = 'dnd-picture';
+  image.popover = 'manual';
+  image.ariaHidden = 'true';
+  image.inert = true;
+  image.style.cssText = `position: fixed; inset: auto; width: ${WIDTH}px; height: ${HEIGHT}px; margin: 0; padding: 0; border: 0; overflow: hidden; background: #fff; color: inherit; opacity: .65`;
+  const copy = page.cloneNode(true) as HTMLElement;
+  // ponytail: no page may take a picture of another site, so the site is loaded once more, without its scripts
+  copy.querySelectorAll('iframe').forEach((f) => f.setAttribute('sandbox', ''));
+  copy.style.cssText = `width: ${width}px; height: ${height}px; transform: scale(${WIDTH / width}); transform-origin: 0 0`;
+  image.append(copy);
+  return image;
+}
+
+export function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): void {
+  const strip = el.parentElement!;
+  const all = [...strip.querySelectorAll<HTMLElement>('.tab')];
+  const lefts = all.map((t) => t.getBoundingClientRect().left);
+  const { left, right, width } = el.getBoundingClientRect();
+  const box = strip.getBoundingClientRect();
+  const edge = Math.min(strip.lastElementChild!.getBoundingClientRect().left, box.right); // of the + button
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const me = all.indexOf(el);
+  let place = me; // before which tab it goes, as they were at the start
+  let last = from.x;
+
+  /** How far a tab moves aside when the dragged one goes to a place. */
+  const shift = (i: number, to: number) => (i < me && i >= to ? width : i > me && i < to ? -width : 0);
+  function slide(x: number): void {
+    if (x === last) return;
+    const forward = x > last;
+    last = x;
+    const by = Math.min(Math.max(x - from.x, box.left - left), edge - 1 - right);
+    el.style.transform = `translateX(${by}px)`;
+    const at = (i: number) => lefts[i] + shift(i, place);
+    const front = (forward ? right : left) + by;
+    const under = all.findIndex((_, i) => i !== me && front >= at(i) && front <= at(i) + width);
+    if (under < 0) return;
+    const over = 1 - Math.abs(left + by - at(under)) / width > OVER;
+    place = forward ? under + +over : over ? under : Math.min(under + 1, place);
+    all.forEach((t, i) => i !== me && (t.style.transform = `translateX(${shift(i, place)}px)`));
+  }
+  const reset = () => all.forEach((t) => (t.style.cssText = ''));
+
+  grab(e, {
+    from,
+    picture: () => {
+      const image = thumbnail(el.closest('.ff')!.querySelector<HTMLElement>('.panel.shown .page')!);
+      el.closest('.ff')!.append(image);
+      image.showPopover();
+      all.forEach((t) => (t.style.transition = still || t === el ? '' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
+      el.style.zIndex = '3';
+      return { image, hotspot: { x: -16, y: -16 } }; // below the pointer, to its right
+    },
+    over: ({ x, y }) => {
+      const inside = x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
+      if (inside) slide(x);
+      return inside ? 'move' : null;
+    },
+    end: (dropped) => void (dropped || reset()),
+    drop: () => {
+      const seen = all.map((t) => t.getBoundingClientRect().left);
+      reset();
+      flushSync(() => moveTab(b, b.tabs[me], place > me ? place - 1 : place));
+      // Each one glides from where it was seen to its new place.
+      if (!still) all.forEach((t, i) => t.animate([{ transform: `translateX(${seen[i] - t.getBoundingClientRect().left}px)` }, { transform: 'none' }], SLIDE));
+    },
+  });
+}
