@@ -19,8 +19,8 @@ export type Drag = {
   /** What a drop here would do, which the cursor shows. null: nothing. */
   over: (at: Held) => 'move' | 'copy' | null;
   drop: () => void;
-  /** Before the drop, or without one. */
-  end?: (dropped: boolean) => void;
+  /** Before the drop, or without one. released: the button was let go, and the drag not cancelled. */
+  end?: (dropped: boolean, released: boolean) => void;
 };
 
 let active = false;
@@ -105,7 +105,7 @@ export function grab(e: PointerEvent, drag: Drag): { refresh: () => void } | nul
     addEventListener('click', swallow, { capture: true, once: true });
     if (released) unswallow();
     else addEventListener('pointerup', unswallow, { capture: true, once: true });
-    drag.end?.(dropped);
+    drag.end?.(dropped, released);
     if (dropped || matchMedia('(prefers-reduced-motion: reduce)').matches) return image.remove();
     const back = { left: `${drag.from.x - hotspot.x}px`, top: `${drag.from.y - hotspot.y}px`, opacity: 0 };
     image.animate([{ left: image.style.left, top: image.style.top, opacity: getComputedStyle(image).opacity }, back], { duration: FAILED, easing: EASE_OUT_CUBIC, fill: 'forwards' }).finished.finally(() => image.remove());

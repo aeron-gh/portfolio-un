@@ -23,7 +23,7 @@
   import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
   import UrlBar from './UrlBar.svelte';
-  import { addTab, attach, browsers, closeTab, go, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
+  import { addTab, attach, browsers, closeTab, go, lastUsed, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -32,7 +32,9 @@
 
   let { winId, args }: AppProps = $props();
   const w = useWindow();
-  const b = attach(winId, (args as { url?: string } | undefined)?.url);
+  // svelte-ignore state_referenced_locally
+  const from = args as { url?: string; tab?: Tab } | undefined;
+  const b = attach(winId, from?.url, from?.tab);
   const tab = $derived(b.tabs.find((t) => t.id === b.active) ?? b.tabs[0]);
   const dark = $derived(currentStyle() === 'dark');
   const maximized = $derived(w.win.state === 'maximized');
@@ -86,6 +88,13 @@
   });
 
   onMount(() => {
+    const like = lastUsed(winId); // each new window is as big as the last one used
+    if (like) {
+      const full = like.state === 'maximized';
+      const { w: wide, h: high } = (full && like.restore) || like.rect;
+      fitToContent(winId, high, wide);
+      return void (full && toggleMaximize(winId));
+    }
     // browser-init.js: 90% of the screen, at most 1280 × 1040, maximised when both are less.
     const width = Math.min(innerWidth * 0.9, 1280); // on Wayland GTK calls the whole monitor free, top bar and dock too
     const height = Math.min(innerHeight * 0.9, 1040);
@@ -394,7 +403,7 @@
   }
 
   /* #TabsToolbar: 44px, a 40px spacer, then the tabs (tabs.css, tab.tokens.css). */
-  .strip { display: flex; height: 44px; transition: opacity .2s ease; }
+  .strip { position: relative; display: flex; height: 44px; transition: opacity .2s ease; }
   .spacer { flex: none; width: 40px; }
   .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the spring after the + is this space */
   .tab { position: relative; flex: 0 1 225px; min-width: 76px; padding: 0 2px; container-type: inline-size; }

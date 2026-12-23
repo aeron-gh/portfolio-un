@@ -1772,6 +1772,76 @@ test('a tab dropped on the bookmarks toolbar becomes a bookmark, and stays in th
   await expect(bar).toHaveText(['Work', 'Page One']);
 });
 
+test('a tab pulled out of the strip gets a window like its old one, with its history, and goes back into a strip', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  const wins = page.locator('.window[data-app="firefox"]');
+  const names = (n: number) => wins.nth(n).getByRole('tab');
+  const place = async (n: number) => (await wins.nth(n).boundingBox())!;
+  const pull = async (from: Locator, x: number, y: number, release = true) => {
+    const at = (await from.boundingBox())!;
+    await page.mouse.move(at.x + 60, at.y + 22);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 75, at.y + 22);
+    await page.mouse.move(x, y, { steps: 4 });
+    if (release) await page.mouse.up();
+  };
+  await visit(page, 'one.test');
+  await expect(names(0)).toHaveText(['Page One']);
+  await visit(page, 'two.test');
+  await expect(names(0)).toHaveText(['Page Two']);
+  const old = await place(0);
+  await pull(names(0).first(), old.x + 500, old.y + 400);
+  await page.waitForTimeout(400);
+  await expect(wins).toHaveCount(1); // an only tab stays
+  expect(await place(0)).toEqual(old);
+
+  await page.keyboard.press('Control+t');
+  await pull(names(0).first(), old.x + 500, old.y + 64); // within one and a half strips
+  await page.waitForTimeout(400);
+  await pull(names(0).first(), old.x + 500, old.y + 400, false);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  await expect(wins).toHaveCount(1);
+  await expect(names(0)).toHaveText(['Page Two', 'New Tab']);
+
+  await pull(names(0).first(), old.x + 500, old.y + 68);
+  await expect(names(0)).toHaveText(['New Tab']);
+  await expect(names(1)).toHaveText(['Page Two']);
+  await expect.poll(() => place(1)).toEqual({ ...old, x: old.x + 50 }); // the desktop places it, not the pointer
+  await wins.nth(1).getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(names(1)).toHaveText(['Page One']);
+
+  await page.mouse.move(old.x + 750, old.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(old.x + 750, old.y + 322, { steps: 4 }); // the new window makes the old strip free
+  await page.mouse.up();
+  await pull(names(1).first(), old.x + 700, old.y + 22, false);
+  const pin = async () => (await wins.nth(0).locator('.tab-pin').boundingBox())!.x + 6;
+  const left = (await names(0).first().boundingBox())!;
+  expect(await pin()).toBeCloseTo(left.x + left.width, 0); // after the last one
+  await page.mouse.move(left.x + 100, old.y + 22);
+  expect(await pin()).toBeCloseTo(left.x, 0);
+  expect((await names(0).first().boundingBox())!.x).toBe(left.x); // no tab makes room
+  expect(await dropCursor(page)).toBe('move');
+  await page.mouse.up();
+  await expect(wins).toHaveCount(1); // the last tab closes its window
+  await expect(names(0)).toHaveText(['Page One', 'New Tab']);
+  await expect(names(0).first()).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.tab-pin')).toHaveCount(0);
+
+  await names(0).first().click({ button: 'right' });
+  await item(page, 'Move Tab').click();
+  await item(page, 'Move to New Window').click();
+  await expect(names(1)).toHaveText(['Page One']);
+  await wins.nth(1).getByRole('button', { name: 'Forward', exact: true }).click();
+  await expect(names(1)).toHaveText(['Page Two']);
+  await wins.nth(1).getByRole('button', { name: 'Maximize' }).click();
+  await page.keyboard.press('Control+n');
+  await expect(wins.nth(2)).toHaveClass(/maximized/); // every new window is like the last one
+});
+
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {
   await sites(page);
   await open(page);

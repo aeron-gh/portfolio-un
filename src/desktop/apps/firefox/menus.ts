@@ -12,7 +12,7 @@ import starred from './icons/bookmark.svg?url';
 import star from './icons/bookmark-hollow.svg?url';
 import stopIcon from './icons/close.svg?url';
 import type { MenuItem, Row } from './Menu.svelte';
-import { addTab, clip, closeTab, copy, go, marks, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Tab } from './session.svelte';
+import { addTab, clip, closeTab, copy, detach, go, marks, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Tab } from './session.svelte';
 import { fixup, isSearch, searchUrl } from './url';
 
 const web = (url: string) => /^https?:/.test(url);
@@ -57,7 +57,7 @@ export function tabMenu(winId: string, b: Browser, t: Tab): MenuItem[] {
     { label: 'Bookmark Tab…', key: 'B' },
     {
       label: 'Move Tab', key: 'v', sub: [
-        { label: 'Move to New Window', key: 'W', disabled: only, run: () => (void launch('firefox', { url: t.url }), closeTab(b, t, () => {}, false)) },
+        { label: 'Move to New Window', key: 'W', disabled: only, run: () => detach(b, t) },
         { label: 'Move to Mini Window', key: 'M', badge: 'Beta' },
         { label: 'Move to Start', key: 'S', disabled: i === 0, run: () => moveTab(b, t, 0) },
         { label: 'Move to End', key: 'E', disabled: i === last, run: () => moveTab(b, t, last) },
