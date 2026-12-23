@@ -8,7 +8,7 @@
   /** Paste waits for a copy here: a page cannot see the clipboard (ptyxis-terminal.c:196 checks it). */
   const clip = $state({ copied: false });
   // The size overlay's "Sans" is Noto Sans on Ubuntu (fontconfig's 60-latin.conf): its digits and × only.
-  if (typeof FontFace !== 'undefined') void document.fonts.add(new FontFace('Noto Sans', `url(${sizeFont})`)).load('1em "Noto Sans"');
+  if (typeof FontFace !== 'undefined') void document.fonts.add(new FontFace('Noto Sans Size', `url(${sizeFont})`)).load('1em "Noto Sans Size"');
 </script>
 
 <script lang="ts">
@@ -640,7 +640,7 @@
   /* The size overlay: bottom right, padding 3px 12px, radius 8px, margin 4px (style.css:25-30). */
   .size {
     position: absolute; right: 4px; bottom: 4px; padding: 3px 12px; border-radius: 8px; pointer-events: none;
-    color: var(--top-fg); font-family: 'Noto Sans'; font-variant-numeric: tabular-nums;
+    color: var(--top-fg); font-family: 'Noto Sans Size'; font-variant-numeric: tabular-nums;
     text-rendering: geometricPrecision; /* GTK 4.22 keeps fractional glyph widths: Chromium rounds them otherwise */
   }
   /* The style selector: each button centred in a third of the row, 12px apart (ptyxis-theme-selector.ui). */
