@@ -71,13 +71,14 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 | Works | Does nothing yet |
 | --- | --- |
-| Tabs: open, close, reopen, switch, move, drag along the strip or to another window, Close Duplicate Tabs | Copying a tab with Ctrl while dragging, pinned and muted tabs, containers, Split View, Send to Mobile |
+| Tabs: open, close, reopen, switch, move, drag along the strip or to another window, Close Duplicate Tabs | Copying a tab with Ctrl while dragging, muted tabs, containers, Split View, Send to Mobile |
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, sites filled in while you type, suggestions, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
 | Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, cut and paste, Ctrl+Shift+B | Tags, keywords, and Manage Bookmarks |
+| Pinned tabs: pin and unpin from the menu, or by dragging | Scrolling the pinned tabs when they fill the strip |
 | Tab groups: make, name, colour, fold, save, reopen, move to a window, and drag tabs in and out | Suggest more of my tabs |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
@@ -115,6 +116,10 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   in that. An only tab stays where it is. Over another window's strip a tall pin shows the place, and no tab makes room.
 - **A tab takes its history with it to another window, but its site loads again**, as its frame has to move in the document.
 - **A new window is as big as the last one used**, and fills the screen if that one does.
+- **Pinned tabs are the first ones in the list of tabs.** `addTab` moves a place that would break this rule.
+- **Ctrl+W does not close a pinned tab.** It goes to the first other tab. A middle click and Close Tab do close it.
+- **A tab held for half a second at the start of the strip opens the box that pins it**, if no tab is pinned yet.
+- **A pinned tab is not pinned any more in a new group or a new window.**
 - **A tab group is only what its tabs point to.** There is no list of groups, so a group is gone when its last tab leaves.
 - **A tab held for 240 ms over another one makes a group of the two.** Without the wait it only goes past.
 - **A folded group still shows the tab in front.** Ctrl+Tab and Alt+1 to Alt+9 skip the tabs that are out of sight.
