@@ -35,7 +35,10 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `tab-dragging.ts` | Dragging a tab along the strip, onto the bookmarks toolbar, to another window or out of its own: how the others make room, and the small picture of its page |
 | `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
-| `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
+| `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page, and the list of tabs under a folded group's name |
+| `GroupPanel.svelte` | The panel under a tab group's name: its colour, its name, and what to do with the group |
+| `groups.ts` | The lists of tab groups in the tab menu, the tab list and the ☰ panel |
+| `group-colors.ts` | The nine colours of a group, for both themes |
 | `Sidebar.svelte` | The strip of tools the sidebar button shows |
 | `FindBar.svelte` | The find bar at the bottom of a tab, loaded at the first Ctrl+F |
 | `find.ts` | The search itself: finds the text, marks it, and reaches into frames |
@@ -68,13 +71,14 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 | Works | Does nothing yet |
 | --- | --- |
-| Tabs: open, close, reopen, switch, move, drag along the strip or to another window, Close Duplicate Tabs | Copying a tab with Ctrl while dragging, pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
+| Tabs: open, close, reopen, switch, move, drag along the strip or to another window, Close Duplicate Tabs | Copying a tab with Ctrl while dragging, pinned and muted tabs, containers, Split View, Send to Mobile |
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, sites filled in while you type, suggestions, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
 | Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, cut and paste, Ctrl+Shift+B | Tags, keywords, and Manage Bookmarks |
+| Tab groups: make, name, colour, fold, save, reopen, move to a window, and drag tabs in and out | Suggest more of my tabs |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -111,6 +115,10 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   in that. An only tab stays where it is. Over another window's strip a tall pin shows the place, and no tab makes room.
 - **A tab takes its history with it to another window, but its site loads again**, as its frame has to move in the document.
 - **A new window is as big as the last one used**, and fills the screen if that one does.
+- **A tab group is only what its tabs point to.** There is no list of groups, so a group is gone when its last tab leaves.
+- **A tab held for 240 ms over another one makes a group of the two.** Without the wait it only goes past.
+- **A folded group still shows the tab in front.** Ctrl+Tab and Alt+1 to Alt+9 skip the tabs that are out of sight.
+- **A closed group comes back whole with Ctrl+Shift+T**, at the end of the strip. A saved one also waits in the lists of groups.
 - **The pages keep their order when the tabs move.** A frame that is moved in the document loads its site again.
 - **The small picture on a dragged tab is a second copy of the page**, without its scripts. No page may take a picture of
   another site.
