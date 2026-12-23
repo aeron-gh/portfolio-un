@@ -2216,6 +2216,14 @@ test('Pin Tab makes a tab an icon before the others, and Unpin Tab the first of 
   await expect(panel(page).getByRole('button', { name: /^Close / })).toHaveCount(1); // only the tab that is not pinned
   await page.keyboard.press('Escape');
 
+  await tabMenu(page, tabs(page).first(), 'New Tab to Right'); // never between two pinned tabs
+  await expect(tabs(page)).toHaveText([/Page Two/, /New Tab/, /New Tab/, /Page One/]);
+  await page.keyboard.press('Alt+2');
+  await expect(pinned(page).last()).toHaveClass(/selected/); // the keys count the pinned tabs first
+  await tabs(page).nth(2).click();
+  await page.keyboard.press('Control+w');
+  await expect(tabs(page)).toHaveCount(3);
+
   await tabMenu(page, tabs(page).first(), 'Unpin Tab');
   await expect(tabs(page)).toHaveText([/New Tab/, /Page Two/, /Page One/]);
   await expect(pinned(page)).toHaveText([/New Tab/]);
