@@ -108,8 +108,8 @@ test('Ctrl+T opens a tab and Ctrl+W closes it; Ctrl+Shift+T brings back only a t
   await page.keyboard.press('Control+w');
   await expect(tabs).toHaveCount(1);
   await page.keyboard.press('Control+Shift+t');
-  await expect(tabs).toHaveCount(2);
   await expect(ff(page).locator('.tab.selected .label')).toHaveText('Problem loading page');
+  await expect(tabs).toHaveCount(1); // the lone New Tab made room for it
 });
 
 test('About Firefox opens from Help and Report, and Escape closes it', async ({ page }) => {
@@ -358,8 +358,34 @@ test('☰ History opens a closed tab again, and Back returns to the list before'
   await row(page, 'Back').click();
   await expect(row(page, 'Search History')).toBeVisible();
   await row(page, 'Recently Closed Tabs').click();
-  await row(page, 'Page Two').click();
+  await row(page, 'Page Two Ctrl+Shift+T').click();
   await expect(tabs(page)).toHaveText(['Page One', 'Page Two']);
+});
+
+test('Reopen all tabs keeps a lone New Tab, and a closed tab’s own row does not', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await page.keyboard.press('Control+t');
+  await visit(page, 'one.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  await page.keyboard.press('Control+w');
+  await expect(tabs(page)).toHaveText(['New Tab']);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Reopen all tabs').click();
+  await expect(tabs(page)).toHaveText(['New Tab', 'Page One']);
+  await page.keyboard.press('Control+w');
+  await page.keyboard.press('Control+Shift+t');
+  await expect(tabs(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Control+t');
+  await tabs(page).first().click({ button: 'middle' });
+  await expect(tabs(page)).toHaveText(['New Tab']);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Page One Ctrl+Shift+T').click();
+  await expect(tabs(page)).toHaveText(['Page One']);
 });
 
 test('☰ Bookmarks has Firefox’s own four, and shows the bookmarks toolbar', async ({ page }) => {

@@ -215,11 +215,11 @@ export function adopt(b: Browser, tab: Tab, to: Browser, at: number, closeWindow
 }
 
 /** Ctrl+Shift+T: the last closed tab, or the one picked, back where it was. */
-export function reopenTab(b: Browser, i = b.closed.length - 1): void {
+export function reopenTab(b: Browser, i = b.closed.length - 1, room = true): void {
   const [last] = b.closed.splice(i, 1);
   if (!last) return;
   const [lone] = b.tabs;
-  const spare = b.tabs.length === 1 && blank(lone); // a lone empty tab makes room (SessionWindowUI undoCloseTab)
+  const spare = room && b.tabs.length === 1 && blank(lone); // a lone empty tab makes room (SessionWindowUI undoCloseTab)
   const mates = b.tabs.flatMap((t, i) => (last.group && t.group === last.group ? i : []));
   if (last.shut) openGroup(b, last.shut);
   else if (mates.length) addTab(b, last.url, Math.min(Math.max(last.at, mates[0]), mates.at(-1)! + 1), true, last.group);

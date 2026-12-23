@@ -68,12 +68,13 @@
   ]);
   /** What was closed, the newest first. A saved group is in the lists of groups instead. */
   const gone = $derived(b.closed.filter((v) => !v.shut || !shelf.includes(v.shut)).reverse());
-  const undo = (v: Closed) => reopenTab(b, b.closed.indexOf(v));
+  /** room: a lone empty tab goes away. The two buttons at the bottom leave it (onRestoreAllTabsCommand). */
+  const undo = (v: Closed, room: boolean) => reopenTab(b, b.closed.indexOf(v), room);
   let opened = $state<Shelved>(); // the closed group whose tabs are listed
   const hint = (first: boolean) => (first ? { keys: 'Ctrl+Shift+T' } : {});
   const closed = $derived<Item[]>(gone.map((v, i): Row => (v.shut
     ? { ...groupRow(v.shut, false, 'Unnamed group'), nav: true, run: () => ((opened = v.shut), to('shut')()) }
-    : { ...site(v), ...hint(!i), run: () => undo(v) })));
+    : { ...site(v), ...hint(!i), run: () => undo(v, true) })));
   /** One tab of a closed group comes back alone. */
   function pick(i: number): void {
     const [v] = opened!.pages.splice(i, 1);
@@ -171,9 +172,9 @@
   {@render sync('history', historyKit)}
 {/snippet}
 {#snippet closedView()}{@render rows(closed, onclose)}{/snippet}
-{#snippet closedFoot()}{@render rows(['sep', { label: 'Reopen all tabs', run: () => gone.forEach(undo) }], onclose)}{/snippet}
+{#snippet closedFoot()}{@render rows(['sep', { label: 'Reopen all tabs', run: () => gone.forEach((v) => undo(v, false)) }], onclose)}{/snippet}
 {#snippet shutView()}{@render rows((opened?.pages ?? []).map((v, i) => ({ ...site(v), ...hint(!i && gone[0]?.shut === opened), run: () => pick(i) })), onclose)}{/snippet}
-{#snippet shutFoot()}{@render rows(['sep', { label: 'Reopen tab group', run: () => undo(gone.find((v) => v.shut === opened)!) }], onclose)}{/snippet}
+{#snippet shutFoot()}{@render rows(['sep', { label: 'Reopen tab group', run: () => undo(gone.find((v) => v.shut === opened)!, false) }], onclose)}{/snippet}
 {#snippet bookmarksView()}{@render rows(markRows, onclose)}{/snippet}
 {#snippet bookmarksFoot()}
   {@render rows(['sep', { label: 'Manage bookmarks', keys: 'Ctrl+Shift+O' }], onclose)}
