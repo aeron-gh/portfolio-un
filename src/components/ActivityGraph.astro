@@ -3,25 +3,32 @@ import type { GraphWeek } from '../lib/github';
 
 interface Props {
   weeks: GraphWeek[];
+  /** What a day counts, as in "2 merged". */
+  noun: string;
+  caption: string;
+  /** Narrow graphs (under 360px) show only this many of the newest weeks. */
+  recent?: number;
+  green?: boolean;
 }
-const { weeks } = Astro.props;
-// Narrow graphs (under 360px) show only the newest RECENT weeks; older ones get the `old` class.
-const RECENT = 17;
-const recent = Math.min(weeks.length, RECENT);
-const old = (wi: number) => weeks.length - 1 - wi >= RECENT;
+const { weeks, noun, caption, recent: most = 17, green } = Astro.props;
+const recent = Math.min(weeks.length, most);
+const old = (wi: number) => weeks.length - 1 - wi >= most;
+// The first month's name is left out when the next one starts too close to it.
+const crowded = weeks.slice(1, 4).some((w) => w.month);
+const step = Math.min(35, Math.round(910 / weeks.length));
 const label = (date: string, n: number) =>
-  `${n ? `${n} merged` : 'No merges'} · ${new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+  `${n || 'None'} ${noun} · ${new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
 ---
 {weeks.length > 0 && (
-  <figure class="graph" style={`--weeks:${weeks.length};--recent:${recent}`} data-graph>
+  <figure class:list={['graph', { green }]} style={`--weeks:${weeks.length};--recent:${recent}`} data-graph>
     <span class="g-tip" data-tip-el aria-hidden="true"></span>
-    <div class="g-months" aria-hidden="true">{weeks.map((w, wi) => <span class={old(wi) ? 'old' : undefined}>{w.month ?? ''}</span>)}</div>
-    <div class="g-grid" role="img" aria-label={`Merged pull requests per day over the last ${weeks.length} weeks`}>
+    <div class="g-months" aria-hidden="true">{weeks.map((w, wi) => <span class={old(wi) ? 'old' : undefined}>{wi === 0 && crowded ? '' : w.month}</span>)}</div>
+    <div class="g-grid" role="img" aria-label={`${caption} per day over the last ${weeks.length} weeks`}>
       {weeks.map((w, wi) => w.days.map((d, di) => (
-        <i class={`l${d.level}${d.future ? ' fut' : ''}${old(wi) ? ' old' : ''}`} style={`--dl:${wi * 35 + di * 12}ms`} data-tip={d.future ? undefined : label(d.date, d.count)}></i>
+        <i class={`l${d.level}${d.future ? ' fut' : ''}${old(wi) ? ' old' : ''}`} style={`--dl:${wi * step + di * 12}ms`} data-tip={d.future ? undefined : label(d.date, d.count)}></i>
       )))}
     </div>
-    <figcaption class="g-foot"><span>Merged pull requests, by day</span><span class="g-leg" aria-hidden="true">less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> more</span></figcaption>
+    <figcaption class="g-foot"><span>{caption}, by day</span><span class="g-leg" aria-hidden="true">less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> more</span></figcaption>
   </figure>
 )}
 
@@ -32,13 +39,18 @@ const label = (date: string, n: number) =>
 <style is:global>
   .graph { container-type: inline-size; position: relative; margin: 0 0 18px; padding: 14px 16px 12px; border: 1px solid var(--line); border-radius: 12px; }
   .g-months, .g-grid { display: grid; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); gap: 4px; }
-  .g-months { height: 14px; margin-bottom: 6px; overflow: hidden; color: var(--mut); font-size: 11px; white-space: nowrap; }
+  .g-months { height: 14px; margin-bottom: 6px; overflow: hidden; color: var(--mut); font-size: 11px; line-height: 14px; white-space: nowrap; }
   .g-grid { grid-template-rows: repeat(7, auto); grid-auto-flow: column; }
   .g-grid i { display: block; aspect-ratio: 1; border-radius: 3px; }
   .graph .l0 { background: var(--line); }
   .graph .l1 { background: color-mix(in srgb, var(--fg) 28%, var(--bg)); }
   .graph .l2 { background: color-mix(in srgb, var(--fg) 55%, var(--bg)); }
   .graph .l3 { background: var(--fg); }
+  .graph.green .l1 { background: color-mix(in srgb, var(--ok) 40%, var(--bg)); }
+  .graph.green .l2 { background: color-mix(in srgb, var(--ok) 70%, var(--bg)); }
+  .graph.green .l3 { background: var(--ok); }
+  .green .g-months, .green .g-grid { gap: 2px; }
+  .green .g-grid i { border-radius: 2px; }
   .g-grid .fut { visibility: hidden; }
   .js .g-grid i { opacity: 0; scale: .4; transition: opacity .4s, scale .5s var(--ease-out); transition-delay: var(--dl); }
   .js .rv.in .g-grid i { opacity: 1; scale: 1; }
@@ -51,5 +63,8 @@ const label = (date: string, n: number) =>
   @container (max-width: 360px) {
     .g-months, .g-grid { grid-template-columns: repeat(var(--recent), minmax(0, 1fr)); }
     .graph .old { display: none; }
+    .green .g-months, .green .g-grid { gap: 1px; }
+    .green .g-months { overflow: visible; font-size: 9px; }
+    .green .g-grid i { border-radius: 1px; }
   }
 </style>

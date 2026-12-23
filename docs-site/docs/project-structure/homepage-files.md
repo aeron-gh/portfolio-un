@@ -26,7 +26,8 @@ The homepage renders these in order: `Header`, `Hero`, `Machine`, `Now`, `OpenSo
 | `Machine.astro` | The miniature Ubuntu machine and the **boot pill**: the entry point to the desktop. |
 | `Now.astro` | What is happening this month. |
 | `OpenSource.astro` | Merged pull requests grouped by project, with the activity graph. |
-| `ActivityGraph.astro` | The contribution graph (weeks × days), with a tooltip. |
+| `Competitive.astro` | Codeforces: problems solved, a full year as a green graph, the profile link and awards. |
+| `ActivityGraph.astro` | A graph of weeks × days with a tooltip, used for pull requests and for Codeforces. |
 | `Experience.astro` | Work experience (only rendered when the profile has entries). |
 | `Building.astro` | Current projects (Partlore, Opentrail), each as a `ProjectBlock`. |
 | `ProjectBlock.astro` | One project: title, text, links, optional demo. |
@@ -66,7 +67,8 @@ The homepage renders these in order: `Header`, `Hero`, `Machine`, `Now`, `OpenSo
 | --- | --- |
 | `github.ts` | Shapes merged pull requests into the data the page shows: totals, groups, the activity graph. |
 | `github-fetch.ts` | Fetches merged pull requests from the GitHub search API, with a timeout and a snapshot fallback. |
-| `site-data.ts` | `loadGithub()` (live or snapshot) and `hasResume()`. |
+| `codeforces.ts` | Fetches solved problems from the Codeforces API and counts them per day, with a snapshot fallback. |
+| `site-data.ts` | `loadGithub()` and `loadCodeforces()` (live or snapshot), and `hasResume()`. |
 | `rich.ts` | Parses `**bold**`, `[text](url)` and `{variables}` in profile text into tokens. |
 | `fuzzy.ts` | Fuzzy matching and ranking for the command menu. |
 | `split.ts` | Splits text into words and visible characters (so emoji are never cut in half). |
@@ -79,6 +81,7 @@ The homepage renders these in order: `Header`, `Hero`, `Machine`, `Now`, `OpenSo
 | --- | --- |
 | `src/content/profile.ts` | **All homepage text** in one typed object: name, lede, links, projects, experience, education. Text may use `**bold**`, links, `{since}` and `{total}`. |
 | `src/data/github.snapshot.json` | Saved GitHub data, used by dev, tests and as a fallback. Refresh with `bun run github:snapshot`. |
+| `src/data/codeforces.snapshot.json` | The same for Codeforces. Refresh with `bun run codeforces:snapshot`. |
 | `src/layouts/Base.astro` | The HTML shell: `<head>`, fonts, theme bootstrap, skip link. |
 | `src/styles/` | `tokens.css` (colours, spacing), `base.css` (reset and type), `blocks.css` (shared section blocks). |
 | `public/` | Copied as is: `favicon.svg`. |

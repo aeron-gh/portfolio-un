@@ -29,12 +29,15 @@ export type BuildBlock = {
 export type Row = { title: string; description: string; href?: string; preview?: PreviewKind };
 export type Experience = { role: string; company: string; dates: string; impact: string };
 export type Education = { degree: string; school: string; years: string; note?: string };
+export type Award = { title: string; detail: string };
 export type StackGroup = { label: string; items: string[] };
 
 export type Profile = {
   name: string;
   tagline: string;
   github: string;
+  /** Codeforces handle. */
+  codeforces: string;
   email: string;
   /** Empty string hides the availability chip. */
   availability: string;
@@ -55,6 +58,7 @@ export type Profile = {
   experience: Experience[];
   /** Empty list hides the section. */
   education: Education[];
+  awards: Award[];
   stack: StackGroup[];
   links: Link[];
   contactHeading: string;
@@ -65,6 +69,7 @@ export const profile: Profile = {
   name: 'Abhishek Agarwal',
   tagline: 'Compilers · Cloud-native · Open source',
   github: 'aeron-gh',
+  codeforces: 'abhishek_agarwal',
   email: 'agab0323@gmail.com',
   availability: 'Open to new roles',
   resume: '/resume.pdf',
@@ -176,6 +181,7 @@ export const profile: Profile = {
 
   experience: [],
   education: [],
+  awards: [{ title: '🏅 ICPC', detail: 'Asia West Regionalist ’26' }],
 
   stack: [
     { label: 'Languages', items: ['Go', 'C++', 'TypeScript', 'Kotlin', 'Python'] },

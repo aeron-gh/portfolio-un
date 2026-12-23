@@ -1,0 +1,24 @@
+---
+import ActivityGraph from './ActivityGraph.astro';
+import { profile } from '../content/profile';
+import type { CodeforcesData } from '../lib/codeforces';
+import { buildWeeks, roundedTotal } from '../lib/github';
+
+interface Props {
+  data: CodeforcesData;
+}
+const { data } = Astro.props;
+const now = new Date(data.fetchedAt);
+const yearAgo = new Date(now);
+yearAgo.setUTCFullYear(now.getUTCFullYear() - 1);
+// 53 weeks: a full year rarely starts on a Monday.
+const weeks = buildWeeks(data.perDay, yearAgo.toISOString(), now, 53);
+---
+<section id="competitive" class="sec rv" aria-labelledby="competitive-h">
+  <h2 class="label" id="competitive-h"><span>Competitive programming</span><span>{roundedTotal(data.solved)} problems solved</span></h2>
+  <ActivityGraph weeks={weeks} noun="solved" caption="Problems solved on Codeforces" recent={weeks.length} green />
+  <ul class="list">
+    <li><a class="row" href={`https://codeforces.com/profile/${profile.codeforces}`}><span class="t">Codeforces</span><span class="r">{profile.codeforces}</span></a></li>
+    {profile.awards.map((a) => <li class="row"><span class="t">{a.title}</span><span class="r">{a.detail}</span></li>)}
+  </ul>
+</section>

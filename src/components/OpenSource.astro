@@ -15,7 +15,7 @@ const weeks = buildWeeks(data.perDay, data.firstMergedAt, new Date(data.fetchedA
 ---
 <section id="oss" class="sec rv" aria-labelledby="oss-h">
   <h2 class="label" id="oss-h"><span>Open source</span><span>{vars.total} merged since {vars.since}</span></h2>
-  <ActivityGraph weeks={weeks} />
+  <ActivityGraph weeks={weeks} noun="merged" caption="Merged pull requests" />
   <div class="acc">
     {profile.oss.map((b) => (
       <ProjectBlock id={b.id} title={b.title} tag={b.tag} meta={b.meta} open={b.open}>

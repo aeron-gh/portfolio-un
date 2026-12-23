@@ -37,6 +37,7 @@ bun run dev        # http://localhost:4321  (the desktop is at /desktop/)
 | `bun run test:build` | Builds, then runs `tests/build/` (HTML checks and size budgets). |
 | `bun run test:e2e` | Builds, then runs every Playwright test in `e2e/` on port 4399. |
 | `bun run github:snapshot` | Refreshes `src/data/github.snapshot.json` from the GitHub API. |
+| `bun run codeforces:snapshot` | Refreshes `src/data/codeforces.snapshot.json` from the Codeforces API. |
 
 Browser tests use port **4399** on purpose: the dev server uses 4321, and the tests must never run against dev code.
 
@@ -44,7 +45,7 @@ Browser tests use port **4399** on purpose: the dev server uses 4321, and the te
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `GITHUB_DATA` | live | `snapshot` uses `src/data/github.snapshot.json` instead of the GitHub API. |
+| `GITHUB_DATA` | live | `snapshot` uses the saved copies in `src/data/` instead of the GitHub and Codeforces APIs. |
 | `GITHUB_TOKEN` | none | Optional token for the live GitHub search (higher rate limit). Without it the build still works and falls back to the snapshot if GitHub refuses. |
 | `PW_BUNDLED` | unset | `1` makes Playwright use its bundled Chromium instead of `/usr/bin/chromium`. |
 | `CI` | unset | Set by GitHub Actions; skips the screenshot tests (see [Testing](./testing.md)). |
