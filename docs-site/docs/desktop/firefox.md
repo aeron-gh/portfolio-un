@@ -32,7 +32,7 @@ uses Yaru's GTK3 colours and the pages inside use Firefox's own. Sizes, colours 
 | `Saved.svelte` | The "Saved to bookmarks" bubble under the ☰ button |
 | `Toolbar.svelte` | What the bookmarks toolbar holds, the lists of its folders, and their right-click menus |
 | `dragging.ts` | Dragging on the bookmarks toolbar and in its lists: where a drop goes, and what opens on the way |
-| `tab-dragging.ts` | Dragging a tab along the strip or onto the bookmarks toolbar: how the others make room, and the small picture of its page |
+| `tab-dragging.ts` | Dragging a tab along the strip, onto the bookmarks toolbar, to another window or out of its own: how the others make room, and the small picture of its page |
 | `MarkWindow.svelte` | The windows that add or edit a bookmark or a bookmark folder |
 | `SiteProtection.svelte` | The shield's panel in the address bar |
 | `TabCard.svelte` | The card under a tab the pointer rests on, with a small live picture of its page |
@@ -68,7 +68,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 
 | Works | Does nothing yet |
 | --- | --- |
-| Tabs: open, close, reopen, switch, move, drag along the strip, Close Duplicate Tabs | Dragging a tab out of the window or into another one, copying one with Ctrl, pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
+| Tabs: open, close, reopen, switch, move, drag along the strip or to another window, Close Duplicate Tabs | Copying a tab with Ctrl while dragging, pinned and muted tabs, tab groups, containers, Split View, Send to Mobile |
 | Back, forward, reload, stop | Print…, Save Page As…, Settings, Downloads, Passwords |
 | The address bar: search with Google, visit, sites filled in while you type, suggestions, Alt+Enter for a new tab, Ctrl+Enter for `www.….com` | New Private Window, and the dock's New Private Window and Open Profile Manager |
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
@@ -106,7 +106,11 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   Google.
 - **Going to a tab from the Tabs list closes the tab you came from**, if that one is an empty New Tab.
 - **A dragged tab moves the others once it covers more than 80% of one.** The strip counts as 15 px taller during a drag.
-  Let go anywhere but there or on the bookmarks toolbar, and the tab goes back.
+  Let go close to the strip, and the tab goes back.
+- **A tab pulled out of its window gets a new one.** The desktop places it, not the pointer: on Wayland an app has no say
+  in that. An only tab stays where it is. Over another window's strip a tall pin shows the place, and no tab makes room.
+- **A tab takes its history with it to another window, but its site loads again**, as its frame has to move in the document.
+- **A new window is as big as the last one used**, and fills the screen if that one does.
 - **The pages keep their order when the tabs move.** A frame that is moved in the document loads its site again.
 - **The small picture on a dragged tab is a second copy of the page**, without its scripts. No page may take a picture of
   another site.

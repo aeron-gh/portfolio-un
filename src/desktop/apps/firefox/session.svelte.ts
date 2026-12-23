@@ -75,10 +75,11 @@ export function copy(text: string, item?: Item, cut = false): void {
 }
 let seq = 0;
 
-export function attach(winId: string, url?: string): Browser {
+/** tab: one that comes from another window, with its history. */
+export function attach(winId: string, url?: string, tab?: Tab): Browser {
   if (!browsers[winId]) {
-    browsers[winId] = { tabs: [], active: 0, closed: [] };
-    addTab(browsers[winId], url);
+    browsers[winId] = { tabs: tab ? [tab] : [], active: tab?.id ?? 0, closed: [] };
+    if (!tab) addTab(browsers[winId], url);
   }
   return browsers[winId];
 }
@@ -106,6 +107,19 @@ export function closeTab(b: Browser, tab: Tab, closeWindow: () => void, keep = t
 export function moveTab(b: Browser, tab: Tab, to: number): void {
   b.tabs.splice(b.tabs.indexOf(tab), 1);
   b.tabs.splice(to, 0, tab);
+}
+
+/** replaceTabsWithWindow */
+export function detach(b: Browser, tab: Tab): void {
+  void launch('firefox', { tab });
+  closeTab(b, tab, () => {}, false);
+}
+
+/** adoptTab: a tab goes to another window, which stays where it is in the stack. */
+export function adopt(b: Browser, tab: Tab, to: Browser, at: number, closeWindow: () => void): void {
+  to.tabs.splice(at, 0, tab);
+  to.active = tab.id;
+  closeTab(b, tab, closeWindow, false);
 }
 
 /** Ctrl+Shift+T: the last closed tab, or the one picked, back where it was. */
@@ -187,10 +201,13 @@ export function step(tab: Tab, by: number): void {
   void go(tab, from.pop()!.url, false, false);
 }
 
+/** The Firefox window used last. not: a new one, which asks for the one before it. */
+export const lastUsed = (not?: string) => wm.wins.filter((w) => browsers[w.id] && w.id !== not).sort((a, b) => b.z - a.z)[0];
+
 /** `firefox <url>` (and `firefox <file>`): a new tab in the last Firefox window used, or a first window. */
 export async function open(target: string): Promise<void> {
   const url = target.startsWith('/') ? `file://${encodeURI(target)}` : target;
-  const win = wm.wins.filter((w) => browsers[w.id]).sort((a, b) => b.z - a.z)[0];
+  const win = lastUsed();
   if (!win) {
     await launch('firefox', { url });
     return;

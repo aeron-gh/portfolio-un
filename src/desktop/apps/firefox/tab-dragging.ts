@@ -1,8 +1,10 @@
-// A tab dragged along the strip, or onto the bookmarks toolbar (tabbrowser/drag-and-drop.mjs, _animateTabMove and #animateDrop)
+// A tab dragged along the strip, onto the bookmarks toolbar, to another window or out of its own (tabbrowser/drag-and-drop.mjs)
 import { flushSync } from 'svelte';
 import { grab, type Point } from '../../system/drag-grab';
+import { close } from '../../wm/wm.svelte';
 import { aim, liftLink, pulled, raised } from './dragging';
-import { moveTab, type Browser } from './session.svelte';
+import tabPin from './icons/tab-pin.svg?url';
+import { adopt, browsers, detach, moveTab, type Browser } from './session.svelte';
 import { labelFor } from './url';
 
 const OVER = 0.8; // browser.tabs.dragDrop.moveOverThresholdPercent
@@ -69,9 +71,28 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): voi
   }
   const reset = () => all.forEach((t) => (t.style.cssText = ''));
 
-  const { url, title, icon } = b.tabs[me];
+  const tab = b.tabs[me];
+  const { url, title, icon } = tab;
+  const win = el.closest<HTMLElement>('.window')!;
   let image: HTMLElement;
   let inStrip = false;
+  let away = false; // far enough from the strip for a window of its own
+  let other: { to: Browser; at: number } | null = null; // a place in another window's strip
+  const pin = document.createElement('span'); // .tab-drop-indicator
+  pin.className = 'tab-pin';
+
+  /** _getDropIndex and the pin of a strip the tab is not from. Its tabs make no room. */
+  function visiting(tabs: HTMLElement | null | undefined, x: number): typeof other {
+    const to = browsers[tabs?.closest<HTMLElement>('.window')!.dataset.win ?? ''];
+    if (!tabs || !to) return pin.remove(), null;
+    const boxes = [...tabs.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect());
+    const n = boxes.findIndex((r) => x < r.left + r.width / 2);
+    const at = n < 0 ? boxes.length : n;
+    const edge = (n < 0 ? boxes.at(-1)!.right : boxes[n].left) - tabs.parentElement!.getBoundingClientRect().left;
+    pin.style.cssText = `position: absolute; z-index: 2; left: ${Math.round(edge) - 6}px; top: 0; width: 12px; height: 44px; pointer-events: none; background: url("${tabPin}") center no-repeat`;
+    tabs.parentElement!.append(pin);
+    return { to, at };
+  }
   const bar = aim({ url, title: title || labelFor(url), icon, folder: '', at: 0 }, () => raised(image, held));
   const held = grab(e, {
     from,
@@ -86,19 +107,26 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): voi
     over: (at) => {
       const { x, y } = at;
       const action = bar.over(at);
-      inStrip = x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
+      const under = document.elementFromPoint(x, y);
+      inStrip = !!under && win.contains(under) && x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
       if (inStrip) slide(x);
-      return inStrip ? 'move' : action;
+      other = visiting(under && !win.contains(under) ? under.closest<HTMLElement>('.tabs') : null, x);
+      const own = win.getBoundingClientRect();
+      away = x <= own.left || x >= own.right || y <= own.top || y >= box.top + 1.5 * box.height;
+      return inStrip || other ? 'move' : action;
     },
-    end: (dropped) => {
+    end: (dropped, released) => {
+      pin.remove();
       bar.end(dropped);
       if (!inStrip || !dropped) reset();
+      if (released && !dropped && away && all.length > 1) detach(b, tab);
     },
     drop: () => {
+      if (other) return adopt(b, tab, other.to, other.at, () => close(win.dataset.win!));
       if (!inStrip) return bar.drop();
       const seen = all.map((t) => t.getBoundingClientRect().left);
       reset();
-      flushSync(() => moveTab(b, b.tabs[me], place > me ? place - 1 : place));
+      flushSync(() => moveTab(b, tab, place > me ? place - 1 : place));
       // Each one glides from where it was seen to its new place.
       if (!still) all.forEach((t, i) => t.animate([{ transform: `translateX(${seen[i] - t.getBoundingClientRect().left}px)` }, { transform: 'none' }], SLIDE));
     },
