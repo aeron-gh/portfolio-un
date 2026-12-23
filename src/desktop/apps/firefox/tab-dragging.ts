@@ -10,7 +10,7 @@ const BELOW = 15; // #tabbrowser-tabs[movingtab]: the strip reaches lower during
 const SLIDE = { duration: 200, easing: 'cubic-bezier(.07, .95, 0, 1)' }; // --tab-dragover-transition
 const [WIDTH, HEIGHT] = [160, 90];
 
-/** The page, small, on white. */
+/** The page, small, on white, in the box of a panel (.dragfeedback-tab). */
 function thumbnail(page: HTMLElement): HTMLElement {
   const { width, height } = page.getBoundingClientRect();
   const image = document.createElement('div');
@@ -18,12 +18,15 @@ function thumbnail(page: HTMLElement): HTMLElement {
   image.popover = 'manual';
   image.ariaHidden = 'true';
   image.inert = true;
-  image.style.cssText = `position: fixed; inset: auto; width: ${WIDTH}px; height: ${HEIGHT}px; margin: 0; padding: 0; border: 0; overflow: hidden; background: #fff; color: inherit; opacity: .65`;
+  image.style.cssText = 'position: fixed; inset: auto; margin: 0; padding: 4px 0; border: 1px solid color-mix(in srgb, var(--menu-text) 24%, transparent); border-radius: 6px; box-shadow: 0 0 4px rgb(0 0 0 / .2); background: var(--menu); color: inherit; opacity: .65';
+  const canvas = document.createElement('div');
+  canvas.style.cssText = `width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: #fff`;
   const copy = page.cloneNode(true) as HTMLElement;
   // ponytail: no page may take a picture of another site, so the site is loaded once more, without its scripts
   copy.querySelectorAll('iframe').forEach((f) => f.setAttribute('sandbox', ''));
   copy.style.cssText = `width: ${width}px; height: ${height}px; transform: scale(${WIDTH / width}); transform-origin: 0 0`;
-  image.append(copy);
+  canvas.append(copy);
+  image.append(canvas);
   return image;
 }
 
@@ -78,7 +81,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): voi
       image.showPopover();
       all.forEach((t) => (t.style.transition = still || t === el ? '' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
       el.style.zIndex = '3';
-      return { image, hotspot: { x: -16, y: -16 } }; // below the pointer, to its right
+      return { image, hotspot: { x: -20, y: -20 } }; // dragImageOffset, and the panel's margin
     },
     over: (at) => {
       const { x, y } = at;

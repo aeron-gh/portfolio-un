@@ -1390,8 +1390,12 @@ test('a bookmark is dragged along the toolbar, and a pin shows where it goes', a
   const [pin, edge] = [(await dropMark(page).boundingBox())!, (await one.boundingBox())!];
   expect(Math.abs(pin.x + 4 - edge.x)).toBeLessThanOrEqual(0.5); // its middle is on the edge
   expect(await dropCursor(page)).toBe('move');
+  const ring = ff(page).locator('.urlbar.focused .row-input');
+  await expect(ring).toHaveCSS('outline-style', 'none'); // the drag has the keys
+  await expect(two).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.keyboard.press('Escape');
   await page.mouse.up();
+  await expect(ring).toHaveCSS('outline-style', 'solid');
   await expect(dropMark(page)).toHaveCount(0);
   await expect(bar).toHaveText(['Page One', 'Page Two']);
 
@@ -1412,6 +1416,9 @@ test('a bookmark is dragged along the toolbar, and a pin shows where it goes', a
 
   await pick(page, two, 'Add Separator');
   const line = ff(page).locator('.bookmarks').getByRole('separator');
+  await line.click({ button: 'right' });
+  await expect(ff(page).getByRole('menu').locator(':scope > *').first()).toHaveRole('separator');
+  await page.keyboard.press('Escape');
   await dragTo(page, line, bar.first(), 0.3);
   expect((await line.boundingBox())!.x).toBeLessThan((await bar.first().boundingBox())!.x);
 });
@@ -1448,6 +1455,9 @@ test('a bookmark goes into a folder dropped on its middle, and a folder held und
   await page.mouse.up();
   await expect(bar).toHaveText(['Work']);
   await expect(listed(page)).toHaveText(['Page Two', 'Page One', 'Open All in Tabs']); // and the list stays
+  await expect(listed(page).first()).not.toHaveClass(/active/); // it came under a pointer that did not move
+  await page.mouse.move(row.x + 22, row.y + 6);
+  await expect(listed(page).first()).toHaveClass(/active/);
   await dragTo(page, listed(page).first(), listed(page).nth(1), 0.3, 0.8);
   await expect(listed(page)).toHaveText(['Page One', 'Page Two', 'Open All in Tabs']);
   await dragTo(page, listed(page).first(), ff(page).locator('.bookmarks .items'), 0.8); // out of the list
@@ -1646,6 +1656,8 @@ test('a New Tab shortcut dragged to the toolbar becomes a bookmark, and gets the
   const [bar, items, github] = [marked(page), ff(page).locator('.bookmarks .items'), site(page, 'GitHub').locator('a')];
   await dragTo(page, github, items, 0.4, 0.5, false);
   await expect(page.locator('.dnd-picture .title')).toHaveText('GitHub');
+  const words = (await items.locator('.empty').boundingBox())!;
+  expect(Math.abs((await dropMark(page).boundingBox())!.x + 4 - words.x - words.width)).toBeLessThanOrEqual(2); // after "For quick access…"
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect(bar).toHaveCount(0);
@@ -1691,8 +1703,8 @@ test('a tab is dragged along the strip, the others make room, and no page loads 
   expect(await left('Page One')).toBeCloseTo(0.7, 1); // it follows the pointer
   expect(await left('Page Two')).toBeCloseTo(1, 1); // 80% of it must be covered
   const picture = (await page.locator('.dnd-picture').boundingBox())!;
-  expect([picture.width, picture.height]).toEqual([160, 90]);
-  expect(picture.x).toBeCloseTo(x + 0.7 * box.width + 16, 0);
+  expect([picture.width, picture.height]).toEqual([162, 100]); // 160 × 90 in a panel's box
+  expect(picture.x).toBeCloseTo(x + 0.7 * box.width + 20, 0);
   await page.mouse.move(x + 0.9 * box.width, y);
   await expect.poll(() => left('Page Two')).toBeCloseTo(0, 1);
   expect(await dropCursor(page)).toBe('move');

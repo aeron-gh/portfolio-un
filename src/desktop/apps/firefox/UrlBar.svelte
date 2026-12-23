@@ -341,7 +341,8 @@
   .background {
     position: absolute; inset: 0; border-radius: 24px; background: var(--field-bg); pointer-events: none;
   }
-  .focused .background { background: var(--field-focus-bg); }
+  /* A drag takes the keys, and the look of having them. */
+  :global(:root:not([data-dnd])) .focused .background { background: var(--field-focus-bg); }
   .popup {
     position: absolute; z-index: 5; top: -8px; left: -8px; right: -8px; padding: 40px 8px 0; border-radius: 24px;
     background: var(--field-focus-bg); color: var(--field-focus-text); box-shadow: 0 0 14px rgb(0 0 0 / .13);
@@ -350,7 +351,7 @@
     position: relative; z-index: 6; display: flex; align-items: center; height: 32px; padding: 0 4px; box-sizing: border-box;
     border-radius: 24px; color: var(--toolbar-text);
   }
-  .focused .row-input { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: -2px; color: var(--field-focus-text); }
+  :global(:root:not([data-dnd])) .focused .row-input { outline: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: -2px; color: var(--field-focus-text); }
   /* #trust-icon-container, #star-button-box: 24px boxes, 4px of padding, 13px corners. */
   .box {
     display: flex; align-items: center; justify-content: center; height: 24px; min-width: 24px; padding: 0 4px; box-sizing: border-box;
