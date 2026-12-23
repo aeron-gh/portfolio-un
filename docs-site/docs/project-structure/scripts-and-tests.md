@@ -11,6 +11,7 @@ title: Scripts and tests
 | --- | --- | --- |
 | `fetch-ubuntu-assets.ts` | Rarely, when assets change | Downloads the real Ubuntu 26.04 assets from pinned sources (Yaru icons, GNOME Shell icons, wallpapers, system files) into `src/desktop/`, and makes the login avatar from `scripts/sources/abhishek.jpeg`. Needs ImageMagick and libavif. |
 | `github-snapshot.ts` | When the open-source numbers should be refreshed | Writes `src/data/github.snapshot.json` from the GitHub API. |
+| `codeforces-snapshot.ts` | When the saved Codeforces numbers should be refreshed | Writes `src/data/codeforces.snapshot.json` from the Codeforces API. |
 | `serve-dist.ts` | Started by Playwright | Serves `dist/` on port 4399 for the browser tests. |
 
 ## `tests/unit/` (Bun, no browser)

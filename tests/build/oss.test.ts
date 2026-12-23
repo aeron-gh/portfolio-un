@@ -10,7 +10,7 @@ describe('open source section', () => {
   });
 
   test('the graph has one cell per day, and filled cells match merge days', () => {
-    const cells = [...document.querySelectorAll('.g-grid i')];
+    const cells = [...document.querySelectorAll('#oss .g-grid i')];
     expect(cells.length).toBeGreaterThan(0);
     expect(cells.length % 7).toBe(0);
     const filled = cells.filter((c) => /\bl[123]\b/.test(c.getAttribute('class') ?? ''));
@@ -44,7 +44,7 @@ describe('open source section', () => {
 
 describe('activity graph size limits', () => {
   const fig = document.querySelector('[data-graph]');
-  const weeks = document.querySelectorAll('.g-grid i').length / 7;
+  const weeks = document.querySelectorAll('#oss .g-grid i').length / 7;
 
   test('shows at most 26 weeks', () => {
     expect(weeks).toBeLessThanOrEqual(26);

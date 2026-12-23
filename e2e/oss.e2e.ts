@@ -20,8 +20,8 @@ test('a closed block cannot be tabbed into', async ({ page }) => {
 test('the graph tooltip names the day', async ({ page }) => {
   await page.goto('/');
   await page.locator('#oss').scrollIntoViewIfNeeded();
-  await page.locator('.g-grid i.l1, .g-grid i.l2, .g-grid i.l3').first().hover();
-  const tip = page.locator('[data-tip-el]');
+  await page.locator('#oss .g-grid').locator('.l1, .l2, .l3').first().hover();
+  const tip = page.locator('#oss [data-tip-el]');
   await expect(tip).toHaveClass(/show/);
   await expect(tip).toHaveText(/merged · [A-Z][a-z]{2} \d{1,2}$/);
 });
@@ -49,7 +49,21 @@ test('a long history keeps graph dots readable on phones and laptops', async ({ 
       fig.style.setProperty('--recent', '17');
       fig.closest('.rv')?.classList.add('in');
     });
-    const dot = await page.locator('.g-grid i:not(.old)').first().boundingBox();
+    const dot = await page.locator('#oss .g-grid i:not(.old)').first().boundingBox();
     expect(dot!.width, `dot width at ${width}px`).toBeGreaterThanOrEqual(minDot);
   }
+});
+
+test('the Codeforces graph shows the whole year on phones and laptops', async ({ page }) => {
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const graph = page.locator('#competitive [data-graph]');
+    await graph.scrollIntoViewIfNeeded();
+    expect(await graph.locator('.g-grid i').evaluateAll((dots) => dots.filter((d) => !(d as HTMLElement).offsetWidth).length)).toBe(0);
+    const [box, last] = [await graph.boundingBox(), await graph.locator('.g-grid i').last().boundingBox()];
+    expect(last!.x + last!.width, `right edge at ${width}px`).toBeLessThanOrEqual(box!.x + box!.width);
+  }
+  await page.locator('#competitive .g-grid').locator('.l1, .l2, .l3').first().hover();
+  await expect(page.locator('#competitive [data-tip-el]')).toHaveText(/^\d+ solved · [A-Z][a-z]{2} \d{1,2}$/);
 });

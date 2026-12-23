@@ -12,7 +12,8 @@
     "test": "bun test tests/unit",
     "test:build": "GITHUB_DATA=snapshot bun run build:site && bun test tests/build",
     "test:e2e": "GITHUB_DATA=snapshot bun run build:site && playwright test",
-    "github:snapshot": "bun scripts/github-snapshot.ts"
+    "github:snapshot": "bun scripts/github-snapshot.ts",
+    "codeforces:snapshot": "bun scripts/codeforces-snapshot.ts"
   },
   "dependencies": {
     "@astrojs/svelte": "^9.0.1",

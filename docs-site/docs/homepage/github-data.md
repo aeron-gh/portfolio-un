@@ -33,3 +33,9 @@ The data is fetched **at build time only**: the visitor's browser never calls Gi
 
 Some owners and repositories are left out (for example personal forks). The list is `exclude` in
 `src/content/profile.ts`, and `shapeGithubData()` applies it.
+
+## Codeforces
+
+The green graph works the same way: `loadCodeforces()` asks the Codeforces API at build time (no token needed) and
+falls back to `src/data/codeforces.snapshot.json`. `shapeCodeforces()` (`src/lib/codeforces.ts`) counts each problem
+once, on the day of its first accepted answer. The handle and the awards below the graph are in `src/content/profile.ts`.
