@@ -361,7 +361,7 @@
   .box.label { background: color-mix(in srgb, currentColor 16%, transparent); }
   .box.label:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
   .box.open { background: color-mix(in srgb, currentColor 30%, transparent); }
-  .trust-label { margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
+  .trust-label { position: relative; top: 1px; margin: 0 3.6667px; line-height: 18px; white-space: nowrap; }
   .switcher { padding: 0; background: color-mix(in srgb, currentColor 16%, transparent); }
   .pick { display: flex; align-items: center; gap: 7.3333px; height: 24px; padding: 0 8.3333px; border: 0; background: none; color: inherit; font: inherit; line-height: 18px; white-space: nowrap; }
   .switcher img { display: block; width: 16px; height: 16px; }
