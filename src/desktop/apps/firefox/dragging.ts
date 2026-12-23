@@ -66,8 +66,8 @@ type Target = { spot: Spot; into?: Element; mark?: { x: number; y: number } };
 function onToolbar(box: Element, el: Element | null, x: number): Target {
   const all = [...box.querySelectorAll('[data-at]')];
   const at = (n: number): Target => {
-    const r = (all[n] ?? all.at(-1))?.getBoundingClientRect();
-    const edge = r ? (all[n] ? r.left : r.right) : box.getBoundingClientRect().left;
+    const r = (all[n] ?? all.at(-1) ?? box.querySelector('.empty')!).getBoundingClientRect(); // the first one goes after the sentence
+    const edge = all[n] ? r.left : r.right;
     return { spot: all[n] ? before(grips.get(all[n])!.item!) : end('toolbar'), mark: { x: edge, y: box.getBoundingClientRect().top } };
   };
   if (!el) return at(all.findIndex((i) => x <= Math.round(i.getBoundingClientRect().left)));

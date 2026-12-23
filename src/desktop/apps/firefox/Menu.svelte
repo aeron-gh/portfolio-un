@@ -54,6 +54,7 @@
   let byKey = $state(false);
   let gone = $state(false); // pressed outside: nothing shows, and the sheet keeps that click from what is under it
   let timer = 0;
+  let hovered = -1; // a row lights up when the pointer moves on it, not when it opens or shifts under a still one
   let broken: Record<string, boolean> = $state({}); // site icons that did not load
   let layer: Layer | null = null;
   const top = () => (live ?? layer!.top)(); // false under a row's own right-click menu
@@ -158,7 +159,7 @@
           role={item.radio !== undefined ? 'menuitemradio' : item.check !== undefined ? 'menuitemcheckbox' : 'menuitem'}
           aria-checked={item.radio ?? item.check} aria-haspopup={item.sub ? 'menu' : undefined}
           class:active={i === active || i === open} class:bold={item.bold} disabled={item.disabled}
-          onpointerenter={() => enter(i)} onclick={(e) => pick(i, false, e)} onauxclick={(e) => e.button === 1 && pick(i, false, e)} oncontextmenu={item.menu}
+          onpointermove={() => hovered !== i && enter((hovered = i))} onpointerleave={() => (hovered = -1)} onclick={(e) => pick(i, false, e)} onauxclick={(e) => e.button === 1 && pick(i, false, e)} oncontextmenu={item.menu}
           {@attach item.grip?.((of) => show(rowOf(of)))}
         >
           {#if item.check !== undefined}<span class="mark check" class:on={item.check}></span>

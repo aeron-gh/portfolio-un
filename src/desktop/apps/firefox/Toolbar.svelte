@@ -62,6 +62,7 @@
     if (of === 'toolbar') return onmenu(e, [every, 'sep', ...add, 'sep', put, 'sep', ...last]);
     onmenu(e, [
       ...(item && isLine(item) ? [
+        'sep' as const, // the real menu starts with it
         { label: 'Delete', key: 'D', run: () => remove(item) },
       ] : item && !isDir(item) ? [
         row('Open in New Tab', 'w', () => onopen(item.url, true)),
@@ -135,8 +136,8 @@
     border-radius: 24px; background: none; line-height: 18px;
   }
   .mark:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
-  .mark:active, .mark.open { background: color-mix(in srgb, currentColor 30%, transparent); }
-  .line { flex: none; box-sizing: content-box; width: 1px; height: 18.6667px; padding: 3.6667px; background: color-mix(in srgb, currentColor 69%, transparent) content-box; }
+  :global(:root:not([data-dnd])) .mark:active, .mark.open { background: color-mix(in srgb, currentColor 30%, transparent); }
+  .line { flex: none; box-sizing: content-box; width: 1px; height: 22.3333px; padding: 3.6667px; background: color-mix(in srgb, currentColor 69%, transparent) content-box; }
   .other { margin-left: auto; }
   .other .i { margin: 0 .2px 0 -.2px; } /* rounds to the pixel Firefox draws it on */
   .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
