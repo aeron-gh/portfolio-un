@@ -1664,6 +1664,68 @@ test('a New Tab shortcut dragged to the toolbar becomes a bookmark, and gets the
   await expect(bar.locator('img')).toHaveCount(2);
 });
 
+test('a tab is dragged along the strip, the others make room, and no page loads again', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(tabs(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two']);
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two', 'New Tab']);
+  const site = (host: string) => page.frames().find((f) => f.url().includes(host))!;
+  for (const host of ['one', 'two']) await site(host).evaluate(() => void ((window as { kept?: boolean }).kept = true));
+  const box = (await tabs(page).first().boundingBox())!;
+  const [x, y] = [box.x + 40, box.y + 22];
+  const pull = async (at: number, by: number) => {
+    await page.mouse.move(x + at * box.width, y);
+    await page.mouse.down();
+    await page.mouse.move(x + at * box.width + Math.sign(by) * 9, y);
+    await page.mouse.move(x + (at + by) * box.width, y, { steps: 4 });
+  };
+  const left = async (name: string) => ((await tabs(page).filter({ hasText: name }).boundingBox())!.x - box.x) / box.width;
+
+  await pull(0, 0.7);
+  await page.waitForTimeout(250);
+  expect(await left('Page One')).toBeCloseTo(0.7, 1); // it follows the pointer
+  expect(await left('Page Two')).toBeCloseTo(1, 1); // 80% of it must be covered
+  const picture = (await page.locator('.dnd-picture').boundingBox())!;
+  expect([picture.width, picture.height]).toEqual([160, 90]);
+  expect(picture.x).toBeCloseTo(x + 0.7 * box.width + 16, 0);
+  await page.mouse.move(x + 0.9 * box.width, y);
+  await expect.poll(() => left('Page Two')).toBeCloseTo(0, 1);
+  expect(await dropCursor(page)).toBe('move');
+  await page.mouse.move(x + 0.9 * box.width, y + 200);
+  expect(await dropCursor(page)).toBe('no-drop');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText(['Page One', 'Page Two', 'New Tab']);
+  expect(await left('Page Two')).toBeCloseTo(1, 1);
+
+  await pull(0, 0.9);
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText(['Page Two', 'Page One', 'New Tab']);
+  await expect(tabs(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => left('Page One')).toBeCloseTo(1, 2);
+  await pull(2, -2.1); // past the first one: it stops at the edge
+  expect(await left('New Tab')).toBeCloseTo(0, 1);
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText(['New Tab', 'Page Two', 'Page One']);
+  await pull(0, 2.5);
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText(['Page Two', 'Page One', 'New Tab']);
+  for (const host of ['one', 'two']) expect(await site(host).evaluate(() => (window as { kept?: boolean }).kept)).toBe(true);
+
+  const close = (await button(page, 'Close tab').first().boundingBox())!;
+  await page.mouse.move(close.x + 8, close.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(close.x + 60, close.y + 8, { steps: 3 });
+  await expect(page.locator('.dnd-picture')).toHaveCount(0); // its close button does not drag it
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveCount(3);
+});
+
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {
   await sites(page);
   await open(page);

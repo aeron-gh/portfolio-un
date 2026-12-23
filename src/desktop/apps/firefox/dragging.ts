@@ -1,9 +1,10 @@
 // Dragging in the bookmarks toolbar and its lists (browserPlacesViews.js PlacesToolbar, places-menupopup.js)
 import { tick } from 'svelte';
-import { grab, type Held } from '../../system/drag-grab';
+import { grab, type Held, type Point } from '../../system/drag-grab';
 import { after, before, copyTo, end, isDir, move, within, type Item } from './folders.svelte';
 import pin from './icons/drop-pin.svg?url';
-import { iconOf, type Mark, type Spot, type Tab } from './session.svelte';
+import { iconOf, type Browser, type Mark, type Spot } from './session.svelte';
+import { dragTab } from './tab-dragging';
 
 const THRESHOLD = 8; // gtk-dnd-drag-threshold
 const HOVER = 350; // _overFolder.hoverTime
@@ -20,10 +21,12 @@ export const grip = (g: Grip) => (el: HTMLElement) => {
   return () => el.removeEventListener('pointerdown', down);
 };
 
-/** A link on a page, or the page's icon in the address bar: a drop makes a bookmark of it. */
-export function lift(e: PointerEvent, tab: Tab): void {
-  const el = (e.target as Element).closest<HTMLElement>('.panel a[href], .trust');
-  if (!el || e.button) return;
+/** A link on a page and the page's icon in the address bar, which become a bookmark, and a tab. */
+export function lift(e: PointerEvent, b: Browser): void {
+  const el = (e.target as Element).closest<HTMLElement>('.panel a[href], .trust, .tab, .close');
+  if (!el || e.button || el.matches('.close')) return;
+  if (el.matches('.tab')) return pulled(e, (now, from) => dragTab(now, from, el, b));
+  const tab = b.tabs.find((t) => t.id === b.active)!;
   const page = el instanceof HTMLAnchorElement
     ? { url: el.href, title: el.innerText.split('\n').at(-1) || el.href, icon: iconOf(el.href) }
     : { url: tab.url, title: tab.title || tab.url, icon: tab.icon };
@@ -38,23 +41,26 @@ function label({ icon, url }: Mark): HTMLElement {
   return box;
 }
 
-function press(down: PointerEvent, el: HTMLElement, g: Grip): void {
-  const { clientX: x, clientY: y, pointerId } = down;
+/** Waits until the pointer has gone far enough with the button down. */
+function pulled({ clientX: x, clientY: y, pointerId }: PointerEvent, start: (e: PointerEvent, from: Point) => void): void {
   const off = new AbortController();
   const on = { capture: true, signal: off.signal };
   const far = (e: PointerEvent) => {
     const [dx, dy] = [e.clientX - x, e.clientY - y];
     if (e.pointerId !== pointerId || (Math.abs(dx) <= THRESHOLD && Math.abs(dy) <= THRESHOLD)) return;
     off.abort();
-    const folder = isDir(g.item!) && el.matches('.mark');
-    if (folder && dy >= Math.abs(dx / 2)) return; // pulled down, a folder on the toolbar opens
-    begin(e, { x, y }, el, g.item!);
-    if (folder) g.show(false);
+    start(e, { x, y });
   };
   addEventListener('pointermove', far, on);
   addEventListener('pointerup', () => off.abort(), on);
   addEventListener('pointercancel', () => off.abort(), on);
 }
+const press = (down: PointerEvent, el: HTMLElement, g: Grip) => pulled(down, (e, from) => {
+  const folder = isDir(g.item!) && el.matches('.mark');
+  if (folder && e.clientY - from.y >= Math.abs((e.clientX - from.x) / 2)) return; // pulled down, a folder on the toolbar opens
+  begin(e, from, el, g.item!);
+  if (folder) g.show(false);
+});
 
 /** into: the folder it goes in. mark: where the pin or the line shows. */
 type Target = { spot: Spot; into?: Element; mark?: { x: number; y: number } };
@@ -91,7 +97,7 @@ function inList(box: Element, el: Element | null, y: number): Target {
   return { spot: (isDir(item) ? part < 0.2 : part <= 0.5) ? before(item) : after(item), mark: { x: outer.left + 1, y: (next?.top ?? outer.bottom) - 1 } };
 }
 
-function begin(e: PointerEvent, from: { x: number; y: number }, el: HTMLElement, item: Item): void {
+function begin(e: PointerEvent, from: Point, el: HTMLElement, item: Item): void {
   let target: Target | null = null;
   let copy = false;
   let waiting: Element | undefined;

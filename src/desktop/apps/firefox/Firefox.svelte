@@ -61,6 +61,8 @@
     if (shut) panel = null;
   }
   let strip = $state<HTMLElement>();
+  // A frame loads its site again when it is moved in the document, so the pages stay in this order.
+  const settled = $derived(b.tabs.toSorted((x, y) => x.id - y.id));
   let sidebar = $state(false);
   // Each tab gets a find bar at its first search, and keeps it.
   let Find = $state<typeof FindBar>();
@@ -238,7 +240,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, tab))}>
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, b))}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
@@ -309,7 +311,7 @@
   <div class="body">
   {#if sidebar}{#await panels then { Sidebar }}<Sidebar />{/await}{/if}
   <div class="browser" class:sidebar onpointermove={onlink} onpointerleave={onlink}>
-    {#each b.tabs as t (t.id)}
+    {#each settled as t (t.id)}
       <div class="panel" class:shown={t.id === b.active} data-menu="page">
         <div class="page" bind:this={pages[t.id]}>
         {#if t.kind === 'newtab'}
