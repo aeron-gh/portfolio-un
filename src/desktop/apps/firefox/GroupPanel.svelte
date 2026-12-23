@@ -42,7 +42,7 @@
   onMount(() => {
     const before = document.activeElement as HTMLElement | null;
     field!.focus();
-    return () => void tick().then(() => before?.isConnected && !anchor.closest('.window.backdrop') && before.focus({ preventScroll: true }));
+    return () => void tick().then(() => document.activeElement === document.body && before?.isConnected && before.focus({ preventScroll: true }));
   });
   $effect(() => {
     if (!tabs.length) onclose();
