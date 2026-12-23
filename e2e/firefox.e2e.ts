@@ -230,8 +230,24 @@ test('the address bar’s menu copies, pastes and goes', async ({ page }) => {
   await item(page, 'Copy').click();
   await page.keyboard.press('Control+t');
   await address(page).click({ button: 'right' });
+  await item(page, 'Paste').click();
+  await expect(address(page)).toHaveValue('https://one.test/'); // copied in full, though the bar shows one.test
+  await page.keyboard.press('Control+a');
+  await address(page).click({ button: 'right' });
   await item(page, 'Paste and Go').click();
   await expect(ff(page).locator('.tab.selected .label')).toHaveText('Page One');
+});
+
+test('the address is in the bar as soon as its page starts to load', async ({ page }) => {
+  await sites(page);
+  let answer = () => {};
+  const held = new Promise<void>((done) => (answer = done));
+  await page.route('**/api/page*', (r) => held.then(() => r.fallback()));
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(address(page)).toHaveValue('http://one.test');
+  answer();
+  await expect(address(page)).toHaveValue('one.test');
 });
 
 test('each tab remembers if the address bar had the keyboard', async ({ page }) => {
@@ -1526,6 +1542,65 @@ test('Other Bookmarks takes a drop on its middle; before it is the end of the to
   await dragTo(page, one, other, 0.5);
   await expect(bar).toHaveText(['Work', 'Other Bookmarks']);
   await expect(listed(page)).toHaveText(['Page Two', 'Page One', 'Open All in Tabs']);
+});
+
+test('Cut moves a bookmark once it is pasted, Copy makes more of them, and an address becomes a bookmark', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  const bar = marked(page);
+  const [one, work] = ['Page One', 'Work'].map((hasText) => bar.filter({ hasText }).first());
+  const blank = (name: string) => ff(page).locator('.bookmarks .items').click({ button: 'right', position: { x: 900, y: 12 } }).then(() => item(page, name).click());
+  const canPaste = async (yes: boolean) => {
+    await bar.first().click({ button: 'right' });
+    await expect(item(page, 'Paste')).toBeEnabled({ enabled: yes });
+    await page.keyboard.press('Escape');
+  };
+  await addFolder(page, one, 'Work');
+  await canPaste(false);
+  await pick(page, one, 'Cut');
+  await expect(bar).toHaveText(['Work', 'Page One']); // it stays until it is pasted
+  await canPaste(true);
+  await work.click();
+  await ff(page).getByRole('menu').click({ button: 'right' });
+  await item(page, 'Paste').click();
+  await expect(bar).toHaveText(['Work']);
+  await expect(listed(page)).toHaveText(['Page One']); // the list stays open
+  await page.keyboard.press('Escape');
+  await canPaste(false); // a cut can be pasted once
+
+  await work.click();
+  await pick(page, listed(page).first(), 'Copy');
+  await page.keyboard.press('Escape');
+  await blank('Paste');
+  await blank('Paste');
+  await expect(bar).toHaveText(['Work', 'Page One', 'Page One']);
+  await pick(page, work, 'Copy');
+  await blank('Paste'); // a folder brings what is in it
+  await expect(bar).toHaveText(['Work', 'Page One', 'Page One', 'Work']);
+  await bar.last().click();
+  await expect(listed(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Escape');
+
+  await pick(page, work, 'Cut');
+  await work.click();
+  await pick(page, listed(page).first(), 'Paste'); // not into itself
+  await expect(listed(page)).toHaveText(['Page One']);
+  await expect(bar).toHaveCount(4);
+  await page.keyboard.press('Escape');
+  await pick(page, bar.nth(1), 'Copy');
+  await pick(page, bar.nth(1), 'Delete Bookmark');
+  await blank('Paste'); // and nothing comes back from the dead
+  await expect(bar).toHaveText(['Work', 'Page One', 'Work']);
+
+  await visit(page, 'two.test');
+  await expect(tabs(page).last()).toHaveText('Page Two');
+  await page.keyboard.press('Control+l');
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+t');
+  await pick(page, one, 'Paste');
+  await expect(bar).toHaveText(['Work', 'https://two.test/', 'Page One', 'Work']);
 });
 
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {

@@ -4,12 +4,12 @@
   // What the bookmarks toolbar holds (browserPlacesViews.js PlacesToolbar, #placesContext)
   import { launch } from '../../wm/wm.svelte';
   import { grip } from './dragging';
-  import { addLine, before, dirOf, end, inside, isDir, isLine, name, remove, sort, type Edit, type Item } from './folders.svelte';
+  import { addLine, before, dirOf, end, inside, isDir, isLine, name, paste, remove, sort, take, type Edit, type Item } from './folders.svelte';
   import globe from './icons/defaultFavicon.svg?url';
   import folder from './icons/folder.svg?url';
   import Menu, { type MenuItem, type Row } from './Menu.svelte';
   import { bookmarksToolbar, containers } from './menus';
-  import { copy, prefs, type Mark, type Spot } from './session.svelte';
+  import { clip, prefs, type Mark, type Spot } from './session.svelte';
 
   type Props = {
     onopen: (url: string, newTab: boolean) => void; onall: (urls: string[]) => void;
@@ -51,8 +51,7 @@
     const item = typeof of === 'string' ? undefined : of;
     const id = typeof of === 'string' ? of : isDir(of) ? of.id : '';
     const row = (label: string, key: string, run?: () => void, disabled = false): Row => ({ label, key, disabled, run: () => ((open = null), run?.()) });
-    const paste: MenuItem = { label: 'Paste', key: 'P', disabled: true };
-    // ponytail: nothing is cut or pasted
+    const put: MenuItem = { label: 'Paste', key: 'P', disabled: !clip.text, run: () => paste(spot) };
     const add = [row('Add Bookmark…', 'k', () => onedit({ dir: false, spot })), row('Add Folder…', 'F', () => onedit({ dir: true, spot })), { label: 'Add Separator', key: 'S', run: () => addLine(spot) }];
     const last: MenuItem[] = [
       bookmarksToolbar(),
@@ -60,7 +59,7 @@
       row('Manage Bookmarks', 'M'),
     ];
     const every = row('Open All Bookmarks', 'O', () => all(id), !!id && !pages(id).length);
-    if (of === 'toolbar') return onmenu(e, [every, 'sep', ...add, 'sep', paste, 'sep', ...last]);
+    if (of === 'toolbar') return onmenu(e, [every, 'sep', ...add, 'sep', put, 'sep', ...last]);
     onmenu(e, [
       ...(item && isLine(item) ? [
         { label: 'Delete', key: 'D', run: () => remove(item) },
@@ -80,9 +79,9 @@
         { label: 'Sort By Name', key: 'r', run: () => sort(id) },
       ]),
       'sep',
-      { label: 'Cut', key: 't', disabled: !item },
-      { label: 'Copy', key: 'C', run: () => item && 'url' in item && copy(item.url) },
-      paste, 'sep', ...add, 'sep', ...last,
+      { label: 'Cut', key: 't', disabled: !item, run: () => take(item!, true) },
+      { label: 'Copy', key: 'C', run: () => item && take(item) },
+      put, 'sep', ...add, 'sep', ...last,
     ]);
   }
   function oncontextmenu(e: MouseEvent): void {

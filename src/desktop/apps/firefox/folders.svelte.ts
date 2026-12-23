@@ -2,7 +2,7 @@
 import menuIcon from './icons/bookmarks-menu.svg?url';
 import toolbarIcon from './icons/bookmarks-toolbar.svg?url';
 import folderIcon from './icons/folder.svg?url';
-import { marks, type Mark, type Spot } from './session.svelte';
+import { clip, copy, marks, type Mark, type Spot } from './session.svelte';
 import { bestTitle } from './url';
 
 /** A folder that can be renamed and deleted. What is in it has its id as `folder`. */
@@ -59,6 +59,26 @@ export function copyTo(item: Item, spot: Spot): void {
   const held = inside(item.id); // before the copy is there
   const folder = addDir(item.title, spot);
   for (const i of held) copyTo(i, { folder, at: i.at });
+}
+/** What another app gets from a copy (PlacesUtils.sys.mjs, gatherDataText). */
+const text = (item: Item): string =>
+  isLine(item) ? '-'.repeat(20) : isDir(item) ? `${item.title}\n${inside(item.id).map(text).join('\n')}` : item.url;
+export const take = (item: Item, cut = false) => copy(text(item), item, cut);
+/** What was cut moves here, once. What was copied comes again, and an address becomes a bookmark. */
+export function paste(spot: Spot): void {
+  const { item, cut } = clip;
+  if (!item) {
+    // ponytail: Firefox warns about a text that is no address, and here nothing happens
+    for (const url of clip.text.split('\n').filter((line) => URL.canParse(line))) {
+      marks.unshift({ url, title: url, icon: '', ...spot });
+      spot = after(marks[0]);
+    }
+  } else if (!inside(item.folder).includes(item)) return; // deleted since
+  else if (!cut) copyTo(item, spot);
+  else if (!isDir(item) || !within(spot.folder, item.id)) {
+    move(item, spot);
+    copy('');
+  }
 }
 /** A folder takes all that is in it along. */
 export function remove(item: Item): void {

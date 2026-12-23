@@ -51,6 +51,15 @@ export function display(url: string): string {
   return url.replace(/^(https?:\/\/[^/?#]+)\/$/, '$1').replace(/^https:\/\//, '');
 }
 
+/** _getSelectedValueForClipboard: a copy from the start of a page's address gets back what the bar hides of it. */
+export function copied(shown: string, from: number, to: number, url: string): string {
+  const text = shown.slice(from, to);
+  const rest = shown.slice(to);
+  if (from || !text || (rest && rest[0] !== '/' && !text.includes('/'))) return text; // not the whole site name
+  if (!rest) return url;
+  return url.startsWith('https://') && !text.startsWith('https://') ? `https://${text}` : text;
+}
+
 /** tabbrowser: a page with no title is named by its address, less the scheme and www. */
 export function labelFor(url: string): string {
   return BLANK.has(url) ? 'New Tab' : url.replace(/^[^:]+:\/\/(www\.)?/, '');

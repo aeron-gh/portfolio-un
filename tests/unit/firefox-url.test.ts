@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { bestTitle, display, fixup, isSecure, labelFor, searchUrl, siteName } from '../../src/desktop/apps/firefox/url';
+import { bestTitle, copied, display, fixup, isSecure, labelFor, searchUrl, siteName } from '../../src/desktop/apps/firefox/url';
 import { cleanUrl, colorFor, LINKS, pinned, shortHost, validUrl } from '../../src/desktop/apps/firefox/links';
 
 const search = (q: string) => `https://www.google.com/search?client=ubuntu-sn&channel=fs&q=${q}`;
@@ -108,4 +108,19 @@ describe('New Tab’s shortcuts (TopSiteForm, TopSitesFeed)', () => {
     expect(pinned([a, b, c], { ...a, title: 'again' }, 3, false)).toEqual([b, c, { ...a, title: 'again' }]);
     expect(pinned([a, b, c], c, 0, true)).toEqual([c, b]);
   });
+});
+
+test('a copy from the start of an address has the https:// the bar hides', () => {
+  const copy = (picked: string, shown: string, url: string) => {
+    const from = shown.indexOf(picked);
+    return copied(shown, from, from + picked.length, url);
+  };
+  expect(copy('two.test', 'two.test', 'https://two.test/')).toBe('https://two.test/');
+  expect(copy('two.test/a', 'two.test/a', 'https://two.test/a')).toBe('https://two.test/a');
+  expect(copy('two.test', 'two.test/a', 'https://two.test/a')).toBe('https://two.test');
+  expect(copy('two.test/a', 'two.test/a/b', 'https://two.test/a/b')).toBe('https://two.test/a');
+  expect(copy('two', 'two.test/a', 'https://two.test/a')).toBe('two'); // not the whole name
+  expect(copy('test/a', 'two.test/a', 'https://two.test/a')).toBe('test/a'); // not from the start
+  expect(copy('https://two.test', 'https://two.test/a', 'https://two.test/a')).toBe('https://two.test');
+  expect(copy('http://two.test/a', 'http://two.test/a/b', 'http://two.test/a/b')).toBe('http://two.test/a');
 });
