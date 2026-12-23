@@ -14,8 +14,13 @@ const SHADES = {
 export type Color = keyof typeof SHADES;
 export const COLORS = Object.keys(SHADES) as Color[];
 
+/** Its colour in both themes. */
+export function paint(color: Color): string {
+  const [light, , mid] = SHADES[color].split(' ');
+  return `light-dark(#${mid}, #${light})`;
+}
 /** Its colour, under the pointer, and the text on it, for both themes. */
 export function tint(color: Color): string {
-  const [light, lit, mid, dark, ink] = SHADES[color].split(' ');
-  return `--g: light-dark(#${mid}, #${light}); --g-hover: light-dark(#${dark}, #${lit}); --g-text: light-dark(#fff, #${ink})`;
+  const [, lit, , dark, ink] = SHADES[color].split(' ');
+  return `--g: ${paint(color)}; --g-hover: light-dark(#${dark}, #${lit}); --g-text: light-dark(#fff, #${ink})`;
 }

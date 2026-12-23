@@ -12,7 +12,7 @@ import { LINKS, type Link } from './links';
  *  title is the page's own <title>, empty for none: the tab is then named by its address (labelFor). */
 export type Kind = 'newtab' | 'blank' | 'site' | 'file' | 'blocked' | NetError;
 /** A tab group (tabgroup.mjs). It lives as long as a tab points to it, and its tabs stand side by side. */
-export type Group = { id: number; name: string; color: Color; folded: boolean };
+export type Group = { id: number; name: string; color: Color; folded: boolean; seen?: number };
 /** A page a tab has shown. forward's last one is the next page. */
 export type Visit = { url: string; title: string; icon: string };
 export type Tab = Visit & {
@@ -41,7 +41,9 @@ export type Mode = {
 };
 /** New Tab's search box hands its keys to the address bar: 'caret' until something is typed. */
 export type Handoff = '' | 'caret' | 'typing';
-export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: number; group?: Group })[] };
+export type Browser = { tabs: Tab[]; active: number; closed: Closed[] };
+/** shut: it was a whole group, not a tab. */
+export type Closed = Visit & { at: number; group?: Group; shut?: Shelved };
 
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
@@ -98,12 +100,13 @@ export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, sel
   return tab;
 }
 
+// SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
+export const blank = (t: Tab) => (t.kind === 'newtab' || t.url === 'about:blank') && !t.back.length && !t.forward.length;
+
 /** removeTab: the next one is to its right or else to its left, first of those in sight. keep: it can be reopened. */
 export function closeTab(b: Browser, tab: Tab, closeWindow: () => void, keep = true): void {
   const at = b.tabs.indexOf(tab);
-  // SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
-  const empty = (tab.kind === 'newtab' || tab.url === 'about:blank') && !tab.back.length && !tab.forward.length;
-  if (keep && !empty) b.closed.push({ ...visit(tab), at, group: tab.group });
+  if (keep && !blank(tab)) b.closed.push({ ...visit(tab), at, group: tab.group });
   if (b.tabs.length === 1) return closeWindow(); // the last tab takes its window with it
   b.tabs.splice(at, 1);
   const near = [...b.tabs.slice(at), ...b.tabs.slice(0, at).reverse()];
@@ -127,12 +130,12 @@ function between(b: Browser, at: number): Group | undefined {
 }
 
 /** addTabGroup, in the place of the tab, or before the group it leaves. */
-export function newGroup(b: Browser, tab: Tab): Group {
+export function newGroup(b: Browser, tab: Tab, select = true): Group {
   const used = Object.values(browsers).flatMap(groupsOf).map((g) => g.color);
   const color = COLORS.find((c) => !used.includes(c)) ?? COLORS[Math.floor(Math.random() * COLORS.length)]; // nextUnusedColor
   const group: Group = $state({ id: ++seq, name: '', color, folded: false });
   moveTab(b, tab, tab.group ? b.tabs.findIndex((t) => t.group === tab.group) : b.tabs.indexOf(tab), group);
-  b.active = tab.id;
+  if (select) b.active = tab.id;
   return group;
 }
 
@@ -150,25 +153,26 @@ export type Shelved = Pick<Group, 'id' | 'name' | 'color'> & { pages: Visit[] };
 /** The saved groups of every window, the newest first. */
 export const shelf: Shelved[] = $state([]);
 
-/** Save and close group */
-export function saveGroup(b: Browser, group: Group): void {
+/** removeTabGroup, or saveAndClose. A window that loses all its tabs gets a new one. */
+export function closeGroup(b: Browser, group: Group, save = false): void {
   const { id, name, color } = group;
-  shelf.unshift({ id, name, color, pages: tabsOf(b, group).map(visit) });
-  closeGroup(b, group, false);
-}
-
-/** openSavedTabGroup: at the end of the strip, with its first tab in front. */
-export function openGroup(b: Browser, saved: Shelved): void {
-  shelf.splice(shelf.indexOf(saved), 1);
-  const group: Group = $state({ id: saved.id, name: saved.name, color: saved.color, folded: false });
-  saved.pages.forEach((p, i) => addTab(b, p.url, b.tabs.length, !i, group));
-}
-
-/** removeTabGroup: a window that loses all its tabs gets a new one. */
-export function closeGroup(b: Browser, group: Group, keep = true): void {
   const tabs = tabsOf(b, group);
+  const shut: Shelved = $state({ id, name, color, pages: tabs.filter((t) => !blank(t)).map(visit) });
   if (tabs.length === b.tabs.length) addTab(b);
-  tabs.forEach((t) => closeTab(b, t, () => {}, keep));
+  tabs.forEach((t) => closeTab(b, t, () => {}, false));
+  if (save) shelf.unshift(shut);
+  if (shut.pages.length) b.closed.push({ url: '', title: '', icon: '', at: 0, shut });
+}
+
+/** openSavedTabGroup, undoCloseTabGroup: at the end of the strip, with its first tab in front. */
+export function openGroup(b: Browser, shut: Shelved): Group {
+  for (const list of [shelf, ...Object.values(browsers).map((o) => o.closed)]) {
+    const i = list.findIndex((o) => o === shut || ('shut' in o && o.shut === shut));
+    if (i >= 0) list.splice(i, 1);
+  }
+  const group: Group = $state({ id: shut.id, name: shut.name, color: shut.color, folded: false });
+  shut.pages.forEach((p, i) => addTab(b, p.url, b.tabs.length, !i, group));
+  return group;
 }
 
 /** replaceTabsWithWindow. A single tab leaves its group, and a whole group goes along. */
@@ -191,9 +195,13 @@ export function adopt(b: Browser, tab: Tab, to: Browser, at: number, closeWindow
 export function reopenTab(b: Browser, i = b.closed.length - 1): void {
   const [last] = b.closed.splice(i, 1);
   if (!last) return;
+  const [lone] = b.tabs;
+  const spare = b.tabs.length === 1 && blank(lone); // a lone empty tab makes room (SessionWindowUI undoCloseTab)
   const mates = b.tabs.flatMap((t, i) => (last.group && t.group === last.group ? i : []));
-  if (mates.length) addTab(b, last.url, Math.min(Math.max(last.at, mates[0]), mates.at(-1)! + 1), true, last.group);
+  if (last.shut) openGroup(b, last.shut);
+  else if (mates.length) addTab(b, last.url, Math.min(Math.max(last.at, mates[0]), mates.at(-1)! + 1), true, last.group);
   else addTab(b, last.url, Math.min(last.at, b.tabs.length));
+  if (spare) closeTab(b, lone, () => {}, false);
 }
 
 /** The page a tab shows, as its history lists it: an error page has no title there. */

@@ -24,4 +24,4 @@ const OWN: Omit<Mark, 'folder'>[] = [
 const folder = addDir('Mozilla Firefox', end('menu'));
 marks.push(...OWN.map((v) => ({ ...v, folder })));
 
-export default { star: Star, saved: Saved, group: GroupPanel, newgroup: GroupPanel };
+export default { star: Star, saved: Saved, savedgroup: Saved, group: GroupPanel, newgroup: GroupPanel };

@@ -5,20 +5,20 @@
   import type { Snippet } from 'svelte';
   import arrow from './icons/arrow-right.svg?url';
   import { parts, type Row as MenuRow } from './Menu.svelte';
-  import type { Browser, Mode, Tab } from './session.svelte';
+  import type { Browser, Group, Mode, Tab } from './session.svelte';
 
   /** nav: the row has an arrow. With a run it opens a page, and the panel stays. */
-  export type Row = Omit<MenuRow, 'run'> & { nav?: boolean; run?: (e: MouseEvent) => void };
+  export type Row = Omit<MenuRow, 'run'> & { nav?: boolean; run?: (e: MouseEvent) => void; group?: number };
   export type Item = Row | 'sep' | { head: string };
   /** One page of a panel. bare: it brings its own padding. */
   export type View = { title?: string; body: Snippet; foot?: Snippet; bare?: boolean };
   export type PanelProps = {
     anchor: HTMLElement; b: Browser; tab: Tab; onclose: () => void;
-    fresh?: boolean; // the group was made just now
+    name: string; // which panel it is
     act: {
       open: (url: string, newTab?: boolean) => void; closeTab: (t: Tab) => void; newWindow: () => void; quit: () => void;
       about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void; search: (m: Mode, behind: boolean) => void;
-      star: () => void; showToolbar: () => void; saved: () => void;
+      star: () => void; showToolbar: () => void; saved: (group?: boolean) => void; nameGroup: (g: Group) => void;
     };
   };
   const broken: Record<string, boolean> = $state({}); // site icons that did not load
@@ -104,7 +104,7 @@
       <h2 class="head">{item.head}</h2>
     {:else}
       {@const pick = (e: MouseEvent) => (item.nav && item.run ? item.run(e) : (onclose(), item.run?.(e)))}
-      <button class="item" class:bold={item.bold} disabled={item.disabled} onclick={pick} onauxclick={(e) => e.button === 1 && pick(e)}>
+      <button class="item" class:bold={item.bold} disabled={item.disabled} data-menu={item.group && 'grouprow'} data-group={item.group} onclick={pick} onauxclick={(e) => e.button === 1 && pick(e)}>
         {#if item.img && !broken[item.img]}<img src={item.img} alt="" onerror={() => (broken[item.img!] = true)} />
         {:else if item.icon}<span class="i" style:--i="url({item.icon})" style:color={item.color}></span>{/if}
         <span class="label">{#if item.key}{@const [a, k, b] = parts(item.label, item.key)}{a}<u>{k}</u>{b}{:else}{item.label}{/if}</span>

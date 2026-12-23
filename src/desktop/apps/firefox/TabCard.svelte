@@ -1,9 +1,11 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The card under a tab the pointer rests on (tab-hover-preview.mjs, tab-hover-preview.css)
+  // The card under a tab the pointer rests on, or a folded group's tabs (tab-hover-preview.mjs, tab-hover-preview.css)
   import { untrack } from 'svelte';
-  import type { Browser } from './session.svelte';
+  import globe from './icons/defaultFavicon.svg?url';
+  import { rows } from './Panel.svelte';
+  import { tabsOf, type Browser } from './session.svelte';
   import { labelFor } from './url';
 
   let { b, strip, pages, blocked }: {
@@ -13,13 +15,14 @@
   const WIDTH = 280;
   const PICTURE = 246; // the page's width in the card, without the border
   let over: number | null = null; // the tab under the pointer
-  let target = $state<number | null>(null); // the tab the card is about
+  let target = $state<number | null>(null); // the tab or the folded group it is about
   let open = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let warm = 0; // until then the next card opens at once
   let at = $state({ left: 0, top: 0 });
   let card = $state<HTMLElement>();
   const tab = $derived(b.tabs.find((t) => t.id === target));
+  const group = $derived(b.tabs.find((t) => t.group?.id === target && t.group?.folded)?.group);
 
   function hide(): void {
     clearTimeout(timer);
@@ -36,9 +39,14 @@
     target = id; // an open card moves over, and a running timer keeps its time
     if (!open) timer ??= setTimeout(() => ((timer = undefined), (open = true)), performance.now() < warm ? 0 : 500); // ui.tooltip.delay_ms
   }
+  /** The pointer may go from a group's name into its list and back. */
+  const leave = (e: PointerEvent, to?: Element | null) => void (group && to?.contains(e.relatedTarget as Node) || hover(null));
   $effect(() => {
-    const onover = (e: Event) => hover(+((e.target as Element).closest<HTMLElement>('.tab')?.dataset.tab ?? 0) || null);
-    const onleave = () => hover(null);
+    const onover = (e: Event) => {
+      const { tab, group } = (e.target as Element).closest<HTMLElement>('.tab, [data-group]')?.dataset ?? {};
+      hover(+(tab ?? group ?? 0) || null);
+    };
+    const onleave = (e: PointerEvent) => leave(e, card);
     strip.addEventListener('pointerover', onover);
     strip.addEventListener('pointerleave', onleave);
     return () => {
@@ -49,18 +57,18 @@
   });
   // Another tab in front, a menu, or the tab gone: the card closes until the pointer leaves the tab.
   $effect(() => {
-    void [b.active, blocked, b.tabs.length];
+    void [b.active, blocked, b.tabs.length, b.tabs.map((t) => t.group?.folded)];
     untrack(hide);
   });
 
   $effect(() => {
-    if (!open || !tab) return;
-    const r = strip.querySelector(`[data-tab="${tab.id}"]`)!.getBoundingClientRect();
-    const left = Math.max(0, Math.min(Math.round(r.left), innerWidth - WIDTH));
+    if (!open || !(tab || group)) return;
+    const r = strip.querySelector(`[data-${tab ? 'tab' : 'group'}="${target}"]`)!.getBoundingClientRect();
+    const left = Math.max(0, Math.min(Math.round(r.left) - (tab ? 0 : 16), innerWidth - (tab ? WIDTH : card!.offsetWidth)));
     const top = Math.round(r.bottom);
     at = { left, top }; // never read here, or this effect would run itself again
     if (!card!.matches(':popover-open')) card!.showPopover(); // the top layer: a real card is not cut off at its window's edge
-    return tab.id === b.active ? undefined : shrink(pages[tab.id], left + 17, top + 53);
+    return !tab || tab.id === b.active ? undefined : shrink(pages[tab.id], left + 17, top + 53);
   });
 
   // No page may take a picture of another site, so the hidden page itself is shown small on the card.
@@ -90,6 +98,10 @@
     </div>
     {#if tab.id !== b.active}<div class="picture"></div>{/if}
   </div>
+{:else if open && group}
+  <div class="card list fx-panel" role="menu" tabindex="-1" popover="manual" bind:this={card} style:left="{at.left}px" style:top="{at.top}px" onpointerleave={(e) => leave(e, strip.querySelector(`[data-group="${target}"]`))}>
+    {@render rows(tabsOf(b, group).map((t) => ({ label: t.title || labelFor(t.url), img: t.icon, icon: globe, bold: t.id === b.active, run: () => (b.active = t.id) })), hide)}
+  </div>
 {/if}
 
 <style>
@@ -99,6 +111,8 @@
     border-radius: 16px; box-shadow: 0 0 4px hsl(0 0% 0% / .2); font: 14.6667px var(--font); line-height: 18px;
     animation: show 150ms cubic-bezier(.2, 0, 0, 1);
   }
+  .list { width: max-content; max-width: 30em; padding: 8px 0; border-radius: 24px; pointer-events: auto; }
+  .list :global(.item) { border: 1px solid transparent; }
   @keyframes show { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
   .text { margin: 0 7.3333px; }

@@ -24,6 +24,7 @@
   import type { PanelProps } from './Panel.svelte';
   import UrlBar from './UrlBar.svelte';
   import { tint } from './group-colors';
+  import { groupRowMenu } from './groups';
   import { addTab, attach, browsers, closeTab, go, inSight, lastUsed, prefs, reopenTab, step, stop, tabsOf, type Group, type Handoff, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
 
@@ -121,8 +122,18 @@
       const switched = last !== t;
       if (switched && last) last.bar = urlbar?.hasKeys();
       last = t;
+      if (wm.focused !== winId) return; // a window at the back leaves the keyboard where it is
       if (blank ? !switched || t.bar !== false : switched && t.bar) void urlbar?.focusField();
       else if (switched && urlbar?.hasKeys()) root?.focus({ preventScroll: true });
+    });
+  });
+  // A window that comes to the front has its keys in Firefox, not in the frame around it.
+  $effect(() => {
+    if (wm.focused !== winId) return;
+    void tick().then(() => {
+      if (!root || document.activeElement !== root.closest('.window')) return;
+      if (tab.kind === 'newtab' && tab.bar !== false) void urlbar?.focusField();
+      else root.focus({ preventScroll: true });
     });
   });
   const reload = (t: Tab) => void go(t, t.url);
@@ -191,6 +202,9 @@
     menu = items.length ? { x: e.clientX, y: e.clientY, items } : null;
   }
 
+  $effect(() => {
+    if (tab.group) tab.group.seen = Date.now(); // the lists of groups start with the one looked at last
+  });
   const label = (g: Group) => root!.querySelector<HTMLElement>(`[data-group="${g.id}"]`)!;
   /** The panel under a group's name. New: a group that Cancel takes apart again. */
   const groupPanel = (g: Group, name: 'group' | 'newgroup') => void tick().then(() => (panel = { name, anchor: label(g) }));
@@ -209,6 +223,7 @@
     openMenu(e,
       link ? linkMenu(b, link.href, link.innerText.split('\n').at(-1)!)
       : kind === 'tab' ? tabMenu(winId, b, b.tabs.find((t) => t.id === +el!.dataset.tab!)!, (g) => groupPanel(g, 'newgroup'))
+      : kind === 'grouprow' ? groupRowMenu(b, +el!.dataset.group!)
       : kind === 'newtab' ? newTabMenu(b)
       : kind === 'history' ? historyMenu(tab)
       : kind === 'launcher' ? [{ label: 'Hide Sidebar', run: () => (sidebar = false) }, { label: 'Customize Sidebar' }, { label: 'Turn on Vertical Tabs' }]
@@ -247,7 +262,8 @@
   const act: PanelProps['act'] = {
     open: (url, newTab) => (newTab ? void addTab(b, url) : navigate(url)),
     closeTab: closeIt, newWindow: () => void launch('firefox'), quit, about: openAbout, reload: () => reload(tab), zoom: zoomBy, find: () => void find(),
-    star, showToolbar: () => (toolbarFor = page), saved: () => void tick().then(() => root && (panel ??= { name: 'saved', anchor: root.querySelector('.last')! })),
+    star, showToolbar: () => (toolbarFor = page), nameGroup: (g) => groupPanel(g, 'newgroup'),
+    saved: (group) => void tick().then(() => root && (panel ??= { name: group ? 'savedgroup' : 'saved', anchor: root.querySelector('.last')! })),
     search: (m, behind) => void (behind ? addTab(b, urlbar!.results(m), b.tabs.length, false) : urlbar?.search(m)),
   };
   const page = $derived(`${tab.id} ${tab.nav}`);
@@ -327,7 +343,7 @@
         {#if !account.seen}<span class="dot" style:background-image={ic('badge-blue')}></span>{/if}
       </button>
       <button class="tb" class:open={panel?.name === 'extensions'} onmousedown={opens('extensions')} onclick={opens('extensions')} data-menu="extensions" title="Extensions" aria-label="Extensions"><span class="box" style:--i={ic('extension')}></span></button>
-      <button class="tb last" class:open={panel?.name === 'menu' || panel?.name === 'saved'} onmousedown={opens('menu')} onclick={opens('menu')} data-menu="fixed" title="Open application menu" aria-label="Open application menu">
+      <button class="tb last" class:open={/^(menu|saved)/.test(panel?.name ?? '')} onmousedown={opens('menu')} onclick={opens('menu')} data-menu="fixed" title="Open application menu" aria-label="Open application menu">
         <span class="box" style:--i={ic('menu')}></span>
       </button>
     </div>
@@ -379,7 +395,7 @@
     {@const { name, anchor } = panel}
     {#await all then all}
       {@const Panel = all[name]}
-      <Panel {anchor} {b} {tab} {act} fresh={name === 'newgroup'} onclose={() => (panel = null)} />
+      <Panel {anchor} {b} {tab} {act} {name} onclose={() => (panel = null)} />
     {/await}
   {/if}
   {#if editing}{#await places then { MarkWindow }}<MarkWindow edit={editing!} onclose={() => (editing = null)} />{/await}{/if}
@@ -433,15 +449,17 @@
   @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
   /* .tab-group-line: one line under the name, the tabs and the counter */
   .line::after { content: ''; position: absolute; inset: auto 0 1px; height: 2px; background: var(--g); }
+  .line + .line::after { left: -1px; }
+  .line:not(:has(+ .line:not([data-group])))::after { border-radius: 0 1px 1px 0; }
   .group { position: relative; flex: none; display: flex; align-items: center; margin-left: 3px; padding-right: 3px; }
-  .group.line::after { border-radius: 1px 0 0 1px; }
+  [data-group].line::after { border-radius: 1px 0 0 1px; }
   .name {
     min-width: 32px; max-width: 10em; height: 32px; padding: 0 8px; border: 0; border-radius: 16px 16px 16px 4px; overflow: hidden;
     background: var(--g); color: var(--g-text); font-weight: 600; line-height: 32px; text-align: center; text-overflow: ellipsis; white-space: nowrap;
   }
   .name:hover { background: var(--g-hover); }
-  .count { margin: 0 3px 0 0; padding-left: 4px; }
-  .count button { min-width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--g) 10%, transparent); color: var(--g); line-height: 16px; white-space: nowrap; }
+  .count { margin: 0 3px 0 0; padding-left: 3.6667px; }
+  .count button { min-width: 24px; height: 24px; padding: 3.6667px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--g) 10%, transparent); color: var(--g); line-height: 16px; white-space: nowrap; }
   .tab-bg { position: absolute; inset: 6px 2px; border-radius: 24px; transition: background-color .1s; }
   .tab:hover:not(.selected) .tab-bg { background: color-mix(in srgb, currentColor 17%, transparent); }
   .selected .tab-bg { background: var(--toolbar-bg); box-shadow: 0 0 1px rgb(0 0 0 / .15), 0 1px 2px rgb(0 0 0 / .2); }

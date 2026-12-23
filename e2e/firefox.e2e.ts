@@ -1914,3 +1914,173 @@ test('New Folder in the star’s tree makes a folder, and the next bookmark goes
   await location.click(); // the folders used last stand under Choose…
   await expect(listed(page)).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks', 'Choose…', 'Read later']);
 });
+
+// Two pages and a New Tab, the first two in a group with this name
+const group = (page: Page) => ff(page).locator('.strip [data-group]');
+async function newGroup(page: Page, at: number, name: string) {
+  await tabs(page).nth(at).click({ button: 'right' });
+  const fresh = item(page, 'Add Tab to New Group');
+  if (await fresh.count()) await fresh.click();
+  else {
+    await item(page, 'Add Tab to Group').hover();
+    await item(page, 'New Group').click();
+  }
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+  await expect(panel(page)).toHaveCount(0);
+}
+async function threeTabs(page: Page) {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(tabs(page).last()).toContainText('Page One');
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await expect(tabs(page).last()).toContainText('Page Two');
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveCount(3);
+}
+async function grouped(page: Page) {
+  await threeTabs(page);
+  await newGroup(page, 0, 'Work');
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Add Tab to Group').hover();
+  await item(page, 'Work').click();
+}
+const listing = (page: Page) => panel(page).locator('.view:not([inert]) .label');
+const inGroup = (page: Page) => ff(page).locator('.tab.line');
+const editGroup = async (page: Page, name: string) => {
+  await group(page).click({ button: 'right' });
+  await row(page, name).click();
+};
+
+test('a new tab group takes its name and colour while they are chosen, and Cancel takes it apart', async ({ page }) => {
+  await threeTabs(page);
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Add Tab to New Group').click();
+  await expect(panel(page).getByRole('heading')).toHaveText('Create tab group');
+  await expect(panel(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(tabs(page).nth(1)).toHaveClass(/selected/);
+  const label = group(page).getByRole('button');
+  await expect(label).toHaveCSS('background-color', 'rgb(69, 95, 231)'); // blue is the first colour
+  expect((await label.boundingBox())!.width).toBe(32); // without a name it is a dot
+  await page.keyboard.type('Work');
+  await expect(label).toHaveText('Work');
+  await panel(page).getByRole('radio', { name: 'Green' }).click();
+  await expect(label).toHaveCSS('background-color', 'rgb(0, 136, 101)');
+  await page.keyboard.press('ArrowRight'); // the next colour, gray
+  await expect(label).toHaveCSS('background-color', 'rgb(81, 80, 84)');
+  await row(page, 'Cancel').click();
+  await expect(group(page)).toHaveCount(0);
+  await expect(tabs(page)).toHaveCount(3);
+
+  await newGroup(page, 1, 'Kept');
+  await newGroup(page, 2, 'Other'); // a second group takes the next colour
+  await expect(group(page).last().getByRole('button')).toHaveCSS('background-color', 'rgb(149, 64, 200)');
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Remove from Group').click();
+  await expect(group(page)).toHaveText(['Other']); // a group without tabs is gone
+});
+
+test('a folded group hides its tabs but the one in front, and its name lists them', async ({ page }) => {
+  await grouped(page);
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  const label = group(page).getByRole('button');
+  await expect(label).toHaveAttribute('title', 'Work — Expanded');
+  await tabs(page).nth(1).click();
+  await label.click();
+  const more = ff(page).getByRole('button', { name: '1 more tab' });
+  await expect(more).toHaveText('+1');
+  await expect.poll(async () => (await inGroup(page).first().boundingBox())!.width).toBe(0);
+  await expect(ff(page)).toHaveAttribute('aria-label', /Page Two/);
+
+  await page.keyboard.press('Control+Tab');
+  await expect(ff(page).locator('.tab.selected')).toContainText('New Tab');
+  await expect(more).toHaveCount(0);
+  await page.keyboard.press('Control+Tab'); // no other tab is in sight
+  await expect(ff(page).locator('.tab.selected')).toContainText('New Tab');
+
+  await page.mouse.move(900, 600);
+  await label.hover();
+  const list = ff(page).locator('.card.list');
+  await expect(list.getByRole('button')).toHaveText(['Page One', 'Page Two']);
+  await list.getByRole('button', { name: 'Page One' }).click(); // the list stays while the pointer goes into it
+  await expect(ff(page)).toHaveAttribute('aria-label', /Page One/);
+  await expect(label).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(label).toHaveAttribute('aria-expanded', 'true');
+
+  await tabs(page).first().click();
+  await page.keyboard.press('Control+t'); // + makes a tab at the end, out of the group
+  await expect(inGroup(page)).toHaveCount(2);
+  await editGroup(page, 'New tab in group');
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+});
+
+test('a saved group waits in the lists of groups, and a deleted one in the closed tabs', async ({ page }) => {
+  await grouped(page);
+  await editGroup(page, 'Save and close group');
+  await expect(ff(page).getByRole('alert')).toHaveText('Tab group saved');
+  await expect(tabs(page)).toHaveText([/New Tab/]);
+  await press(page, 'Search and manage tabs');
+  await expect(listing(page)).toHaveText(['Search All Tabs', 'New Container Tab', 'Work', 'New Tab', 'View All Tabs']);
+  await row(page, 'Work').click();
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  await expect(tabs(page).first()).toContainText('New Tab'); // it opens at the end
+  await expect(ff(page).locator('.tab.selected')).toContainText('Page One');
+
+  await editGroup(page, 'Delete group');
+  await expect(tabs(page)).toHaveCount(1);
+  await press(page, 'Open application menu');
+  await row(page, 'Tab groups').click();
+  await expect(panel(page)).toContainText('Tidy up your tabs');
+  await row(page, 'Back').click();
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Work').click();
+  await expect(listing(page)).toHaveText(['Page One', 'Page Two', 'Reopen tab group']);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+Shift+t');
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/]); // the empty tab that was alone made room
+  await expect(group(page)).toHaveText(['Work']);
+});
+
+test('the lists of tabs and groups show a group’s tabs under its name, and right-click deletes it', async ({ page }) => {
+  await grouped(page);
+  await press(page, 'Search and manage tabs');
+  await expect(listing(page)).toHaveText(['Search All Tabs', 'New Container Tab', 'Work', 'Work', 'Page One', 'Page Two', 'New Tab', 'View All Tabs']);
+  await row(page, 'Work').first().click({ button: 'right' });
+  await expect(item(page, 'Move Group to This Window')).toBeDisabled();
+  await item(page, 'Delete Group').click();
+  await expect(tabs(page)).toHaveText([/New Tab/]);
+  await page.keyboard.press('Escape');
+
+  await press(page, 'Open application menu');
+  await row(page, 'Tab groups').click();
+  await row(page, 'Create a tab group').click();
+  await expect(tabs(page)).toHaveCount(2);
+  await expect(panel(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(ff(page).locator('.tab.selected')).toHaveCount(1);
+  await expect(tabs(page).first()).toHaveClass(/selected/); // the new tab stays behind
+});
+
+test('a group moves to a new window, and a tab of the old window joins it from the menu', async ({ page }) => {
+  await grouped(page);
+  await editGroup(page, 'Move group to new window');
+  const wins = page.locator('.window[data-app="firefox"]');
+  await expect(wins).toHaveCount(2);
+  const moved = wins.last();
+  await expect(moved.getByRole('tab')).toHaveText([/Page One/, /Page Two/]);
+  await expect(moved.locator('.strip [data-group]')).toHaveText('Work');
+  await expect(tabs(page)).toHaveCount(1);
+  await page.keyboard.press('Control+t');
+  await expect(moved.getByRole('tab')).toHaveCount(3);
+  await moved.getByRole('tab').last().click({ button: 'right' });
+  await moved.getByRole('menuitem', { name: 'Add Tab to Group' }).hover();
+  await moved.getByRole('menuitem', { name: 'Work' }).click();
+  await expect(moved.locator('.tab.line')).toHaveCount(3);
+
+  await moved.getByRole('button', { name: 'Close', exact: true }).click(); // the window behind it has the keyboard now
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveCount(2);
+});
