@@ -2193,3 +2193,112 @@ test('a group is dragged by its name: it folds, goes past a tab or out of the wi
   await expect(wins.last().locator('.strip [data-group]')).toHaveText('Work');
   await expect(tabs(page)).toHaveText([/New Tab/]);
 });
+
+const pinned = (page: Page) => ff(page).locator('.tab.pinned');
+/** Picks a row of a tab's menu. */
+async function tabMenu(page: Page, tab: Locator, ...rows: string[]) {
+  await tab.click({ button: 'right' });
+  for (const name of rows.slice(0, -1)) await item(page, name).hover();
+  await item(page, rows.at(-1)!).click();
+}
+
+test('Pin Tab makes a tab an icon before the others, and Unpin Tab the first of the others', async ({ page }) => {
+  await threeTabs(page);
+  await tabMenu(page, tabs(page).nth(1), 'Pin Tab');
+  await expect(tabs(page)).toHaveText([/Page Two/, /Page One/, /New Tab/]);
+  await expect(pinned(page)).toHaveText([/Page Two/]);
+  expect((await pinned(page).boundingBox())!.width).toBe(36);
+  await expect(pinned(page).getByRole('button')).toBeHidden(); // no close button
+  await tabMenu(page, tabs(page).last(), 'Pin Tab');
+  await expect(pinned(page)).toHaveText([/Page Two/, /New Tab/]);
+
+  await press(page, 'Search and manage tabs');
+  await expect(panel(page).getByRole('button', { name: /^Close / })).toHaveCount(1); // only the tab that is not pinned
+  await page.keyboard.press('Escape');
+
+  await tabMenu(page, tabs(page).first(), 'Unpin Tab');
+  await expect(tabs(page)).toHaveText([/New Tab/, /Page Two/, /Page One/]);
+  await expect(pinned(page)).toHaveText([/New Tab/]);
+});
+
+test('Ctrl+W and the close rows leave a pinned tab open, and a closed one comes back pinned', async ({ page }) => {
+  await threeTabs(page);
+  await tabMenu(page, tabs(page).first(), 'Pin Tab');
+  await pinned(page).click();
+  await page.keyboard.press('Control+w'); // it only goes to the first other tab
+  await expect(tabs(page)).toHaveCount(3);
+  await expect(ff(page).locator('.tab.selected')).toContainText('Page Two');
+
+  await tabMenu(page, pinned(page), 'New Tab to Right');
+  await expect(tabs(page)).toHaveText([/Page One/, /New Tab/, /Page Two/, /New Tab/]);
+  await expect(pinned(page)).toHaveCount(1);
+  await tabMenu(page, pinned(page), 'Duplicate Tab');
+  await expect(tabs(page).last()).toContainText('Page One');
+  await expect(pinned(page)).toHaveCount(1);
+
+  await tabMenu(page, tabs(page).nth(2), 'Close Multiple Tabs', 'Close Other Tabs');
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/]);
+  await tabs(page).last().click({ button: 'right' });
+  await expect(item(page, 'Close Multiple Tabs')).toBeDisabled(); // nothing but a pinned tab is left
+  await page.keyboard.press('Escape');
+
+  await pinned(page).click({ button: 'middle' });
+  await expect(tabs(page)).toHaveText([/Page Two/]);
+  await page.keyboard.press('Control+Shift+t');
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/]);
+  await expect(pinned(page)).toHaveText([/Page One/]);
+});
+
+test('a tab held at the start of the strip opens a box, and a drop in it pins the tab', async ({ page }) => {
+  await threeTabs(page);
+  const dock = ff(page).locator('.pin-dock');
+  const next = (await tabs(page).nth(2).boundingBox())!.x;
+  await along(page, tabs(page).nth(1), -225);
+  await expect(dock).toHaveCSS('outline-style', 'solid');
+  await expect.poll(async () => Math.round((await tabs(page).nth(2).boundingBox())!.x - next)).toBe(79); // the others make room
+  const { x, y } = (await dock.boundingBox())!;
+  await page.mouse.move(x + 300, y + 14, { steps: 4 });
+  await expect(dock).toHaveCSS('outline-style', 'dashed'); // a drop here pins nothing
+  await page.mouse.move(x + 40, y + 14, { steps: 4 });
+  await expect(dock).toHaveCSS('outline-style', 'solid');
+  await page.mouse.up();
+  await expect(dock).toHaveCount(0);
+  await expect(pinned(page)).toHaveText([/Page Two/]);
+  await expect(tabs(page)).toHaveText([/Page Two/, /Page One/, /New Tab/]);
+});
+
+test('pinned tabs swap places, one dragged out is unpinned, and a tab dropped on them is pinned', async ({ page }) => {
+  await threeTabs(page);
+  await tabMenu(page, tabs(page).first(), 'Pin Tab');
+  await tabMenu(page, tabs(page).nth(1), 'Pin Tab');
+  await along(page, tabs(page).first(), 33);
+  await page.mouse.up();
+  await expect(pinned(page)).toHaveText([/Page Two/, /Page One/]);
+
+  await along(page, tabs(page).first(), 200);
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+  await expect(pinned(page)).toHaveText([/Page One/]);
+
+  const pin = (await pinned(page).boundingBox())!;
+  await along(page, tabs(page).last(), 5);
+  await page.mouse.move(pin.x + 18, pin.y + 20, { steps: 6 });
+  await page.mouse.up();
+  await expect(pinned(page)).toHaveText([/Page One/, /New Tab/]);
+  await expect(tabs(page).last()).toContainText('Page Two');
+});
+
+test('a pinned tab is not pinned any more in a new group or a new window', async ({ page }) => {
+  await threeTabs(page);
+  await tabMenu(page, tabs(page).first(), 'Pin Tab');
+  await tabMenu(page, pinned(page), 'Add Tab to New Group');
+  await expect(pinned(page)).toHaveCount(0);
+  await expect(inGroup(page)).toHaveText([/Page One/]);
+  await page.keyboard.press('Escape');
+  await tabMenu(page, tabs(page).first(), 'Pin Tab');
+  await tabMenu(page, pinned(page), 'Move Tab', 'Move to New Window');
+  const wins = page.locator('.window[data-app="firefox"]');
+  await expect(wins).toHaveCount(2);
+  await expect(wins.last().getByRole('tab')).toHaveText([/Page One/]);
+  await expect(page.locator('.tab.pinned')).toHaveCount(0);
+});

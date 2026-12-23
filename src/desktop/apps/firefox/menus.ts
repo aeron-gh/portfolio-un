@@ -13,7 +13,7 @@ import star from './icons/bookmark-hollow.svg?url';
 import stopIcon from './icons/close.svg?url';
 import { groupMenu } from './groups';
 import type { MenuItem, Row } from './Menu.svelte';
-import { addTab, clip, closeTab, copy, detach, go, marks, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Group, type Tab } from './session.svelte';
+import { addTab, clip, closeTab, copy, detach, go, marks, moveTab, pin, pins, prefs, reopenTab, step, stop, visit, type Browser, type Group, type Tab } from './session.svelte';
 import { fixup, isSearch, searchUrl } from './url';
 
 const web = (url: string) => /^https?:/.test(url);
@@ -38,20 +38,23 @@ const mobile = (label: string, signIn: string): MenuItem[] => ['sep', { label, k
 /** #tabContextMenu. ask: opens the panel that names a new group. */
 export function tabMenu(winId: string, b: Browser, t: Tab, ask: (g: Group) => void): MenuItem[] {
   const i = b.tabs.indexOf(t);
-  const last = b.tabs.length - 1;
-  const only = last === 0;
-  const dupes = b.tabs.filter((o) => o !== t && o.url === t.url);
+  const n = pins(b);
+  const [first, last] = t.pinned ? [0, n - 1] : [n, b.tabs.length - 1]; // the pinned tabs and the others never mix
+  const only = b.tabs.length === 1;
+  const loose = (tabs: Tab[]) => tabs.filter((o) => o !== t && !o.pinned); // a pinned tab closes only by itself
+  const [toLeft, toRight, others] = [b.tabs.slice(0, i), b.tabs.slice(i), b.tabs].map(loose);
+  const dupes = others.filter((o) => o.url === t.url);
   const shut = (tabs: Tab[]) => tabs.forEach((o) => closeTab(b, o, () => close(winId)));
   return [
     { label: 'New Tab to Right', key: 'w', run: () => addTab(b, 'about:newtab', i + 1, true, t.group) },
     ...groupMenu(winId, b, t, ask),
-    { label: 'Add Split View', key: 't' },
+    { label: 'Add Split View', key: 't', disabled: t.pinned },
     'sep',
     { label: 'Reload Tab', key: 'R', run: () => reload(t) },
     { label: 'Mute Tab', key: 'M' },
-    { label: 'Pin Tab', key: 'P' },
+    { ...(t.pinned ? { label: 'Unpin Tab', key: 'p' } : { label: 'Pin Tab', key: 'P' }), run: () => pin(b, t) },
     { label: 'Unload Tab', key: 'U' },
-    { label: 'Duplicate Tab', key: 'D', run: () => addTab(b, t.url, i + 1, true, t.group) },
+    { label: 'Duplicate Tab', key: 'D', run: () => addTab(b, t.url, t.pinned ? b.tabs.length : i + 1, true, t.group) },
     'sep',
     chatbot,
     'sep',
@@ -60,8 +63,8 @@ export function tabMenu(winId: string, b: Browser, t: Tab, ask: (g: Group) => vo
       label: 'Move Tab', key: 'v', sub: [
         { label: 'Move to New Window', key: 'W', disabled: only, run: () => detach(b, t) },
         { label: 'Move to Mini Window', key: 'M', badge: 'Beta' },
-        { label: 'Move to Start', key: 'S', disabled: i === 0, run: () => moveTab(b, t, 0) },
-        { label: 'Move to End', key: 'E', disabled: i === last, run: () => moveTab(b, t, last) },
+        { label: 'Move to Start', key: 'S', disabled: i === first && !t.group, run: () => moveTab(b, t, first) },
+        { label: 'Move to End', key: 'E', disabled: i === last && !t.group, run: () => moveTab(b, t, last) },
       ],
     },
     ...(web(t.url) ? [{ label: 'Share', key: 'h', sub: [{ label: 'Copy Link', key: 'L', run: () => copy(t.url) }, { label: 'Create QR Code', key: 'Q' }] }] : []),
@@ -72,10 +75,10 @@ export function tabMenu(winId: string, b: Browser, t: Tab, ask: (g: Group) => vo
     { label: 'Close Tab', key: 'C', run: () => shut([t]) },
     { label: 'Close Duplicate Tabs', key: 'x', disabled: !dupes.length, run: () => shut(dupes) },
     {
-      label: 'Close Multiple Tabs', key: 'M', disabled: only, sub: [
-        { label: 'Close Tabs to Left', key: 'l', disabled: i === 0, run: () => shut(b.tabs.slice(0, i)) },
-        { label: 'Close Tabs to Right', key: 'i', disabled: i === last, run: () => shut(b.tabs.slice(i + 1)) },
-        { label: 'Close Other Tabs', key: 'o', disabled: only, run: () => shut(b.tabs.filter((o) => o !== t)) },
+      label: 'Close Multiple Tabs', key: 'M', disabled: !others.length, sub: [
+        { label: 'Close Tabs to Left', key: 'l', disabled: !toLeft.length, run: () => shut(toLeft) },
+        { label: 'Close Tabs to Right', key: 'i', disabled: !toRight.length, run: () => shut(toRight) },
+        { label: 'Close Other Tabs', key: 'o', disabled: !others.length, run: () => shut(others) },
       ],
     },
     { label: 'Reopen Closed Tab', key: 'o', disabled: !b.closed.length, run: () => reopenTab(b) },
