@@ -3,6 +3,7 @@
 <script lang="ts">
   // What the bookmarks toolbar holds (browserPlacesViews.js PlacesToolbar, #placesContext)
   import { launch } from '../../wm/wm.svelte';
+  import { grip } from './dragging';
   import { addLine, before, dirOf, end, inside, isDir, isLine, name, remove, sort, type Edit, type Item } from './folders.svelte';
   import globe from './icons/defaultFavicon.svg?url';
   import folder from './icons/folder.svg?url';
@@ -23,6 +24,9 @@
   const pages = (id: string) => inside(id).filter((i): i is Mark => !isDir(i) && !isLine(i));
   const all = (id: string) => onall(pages(id).map((m) => m.url));
   const show = (id: string, button: Element, keyed = false) => void (open = { id, under: button.getBoundingClientRect(), keyed });
+  /** A folder's button takes drops, and opens under a drag. */
+  const folderGrip = (id: string, item?: Item) => (el: HTMLElement) =>
+    grip({ item, folder: id, show: (on) => (on ? show(id, el) : open?.id === id && (open = null)) })(el);
   /** With one list open, the pointer opens the next one. */
   function onmove(e: PointerEvent): void {
     const button = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.matches('.items [data-dir]')) as HTMLElement | undefined;
@@ -33,10 +37,10 @@
     // A row that is no bookmark has its folder's menu.
     const menu = (e: MouseEvent) => context(e, dirOf(id) ?? 'other', end(id), true);
     const rows: MenuItem[] = inside(id).map((i): Row => ({
-      label: isLine(i) ? '' : name(i), menu: (e) => context(e, i, before(i), true),
+      label: isLine(i) ? '' : name(i), menu: (e) => context(e, i, before(i), true), of: i, grip: (show) => grip({ item: i, folder: id, show: (on) => show(on ? i : undefined) }),
       ...(isLine(i) ? { line: true } : isDir(i) ? { icon: folder, sub: list(i.id), run: () => all(i.id) } : { img: i.icon, icon: globe, run: (e) => onopen(i.url, !!(e?.ctrlKey || e?.button)) }),
     }));
-    if (!rows.length) return [{ label: '(Empty)', disabled: true, menu }];
+    if (!rows.length) return [{ label: '(Empty)', disabled: true, menu, grip: () => grip({ folder: id, show: () => {} }) }];
     return pages(id).length > 1 ? [...rows, 'sep', { label: 'Open All in Tabs', run: () => all(id), menu }] : rows;
   }
 
@@ -90,23 +94,25 @@
   }
 </script>
 
-{#snippet button(id: string, title: string, at?: number)}
+{#snippet button(id: string, title: string, at?: number, item?: Item)}
   <button
     class="mark" class:other={at === undefined} class:open={open?.id === id} data-dir={id} data-at={at} aria-haspopup="menu"
     onmousedown={(e) => !e.button && !e.ctrlKey && show(id, e.currentTarget)}
     onclick={(e) => (e.ctrlKey ? all(id) : !e.detail && show(id, e.currentTarget, true))} onauxclick={(e) => e.button === 1 && all(id)}
+    {@attach folderGrip(id, item)}
   ><span class="i" style:--i="url({folder})"></span>{#if title}<span class="label">{title}</span>{/if}</button>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="items" {oncontextmenu}>
   {#each bar as m, i (m)}
-    {#if isDir(m)}{@render button(m.id, m.title, i)}
-    {:else if isLine(m)}<div class="line" role="separator" aria-orientation="vertical" data-at={i}></div>
+    {#if isDir(m)}{@render button(m.id, m.title, i, m)}
+    {:else if isLine(m)}<div class="line" role="separator" aria-orientation="vertical" data-at={i} {@attach grip({ item: m, folder: 'toolbar', show: () => {} })}></div>
     {:else}
       <button
         class="mark" data-at={i} title={[m.title, m.url].filter(Boolean).join('\n')} aria-label={name(m)}
         onclick={(e) => onopen(m.url, e.ctrlKey)} onauxclick={(e) => e.button === 1 && onopen(m.url, true)}
+        {@attach grip({ item: m, folder: 'toolbar', show: () => {} })}
       >
         {#if m.icon && !broken[m.icon]}<img src={m.icon} alt="" onerror={() => (broken[m.icon] = true)} />{:else}<span class="i" style:--i="url({globe})"></span>{/if}
         {#if m.title}<span class="label">{m.title}</span>{/if}
@@ -122,7 +128,7 @@
 {/if}
 
 <style>
-  .items { flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; }
+  .items { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; }
   .empty { margin: 0 1.8333px; padding: 4px 3.6667px; line-height: 18px; white-space: nowrap; overflow: hidden; }
   .link { margin-left: .68px; padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; }
   .mark {

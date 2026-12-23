@@ -1,0 +1,172 @@
+// Dragging in the bookmarks toolbar and its lists (browserPlacesViews.js PlacesToolbar, places-menupopup.js)
+import { tick } from 'svelte';
+import { grab, type Held } from '../../system/drag-grab';
+import { after, before, copyTo, end, isDir, move, within, type Item } from './folders.svelte';
+import pin from './icons/drop-pin.svg?url';
+import type { Spot } from './session.svelte';
+
+const THRESHOLD = 8; // gtk-dnd-drag-threshold
+const HOVER = 350; // _overFolder.hoverTime
+
+/** item: none for Other Bookmarks and for a row that is no bookmark. folder: where a drop on it goes then. */
+type Grip = { item?: Item; folder: string; show: (on: boolean) => void };
+const grips = new WeakMap<Element, Grip>();
+
+/** Makes an element take drops and, with an item, draggable. show: opens and closes the folder's list. */
+export const grip = (g: Grip) => (el: HTMLElement) => {
+  grips.set(el, g);
+  const down = (e: PointerEvent) => g.item && !e.button && press(e, el, g);
+  el.addEventListener('pointerdown', down);
+  return () => el.removeEventListener('pointerdown', down);
+};
+
+function press(down: PointerEvent, el: HTMLElement, g: Grip): void {
+  const { clientX: x, clientY: y, pointerId } = down;
+  const off = new AbortController();
+  const on = { capture: true, signal: off.signal };
+  const far = (e: PointerEvent) => {
+    const [dx, dy] = [e.clientX - x, e.clientY - y];
+    if (e.pointerId !== pointerId || (Math.abs(dx) <= THRESHOLD && Math.abs(dy) <= THRESHOLD)) return;
+    off.abort();
+    const folder = isDir(g.item!) && el.matches('.mark');
+    if (folder && dy >= Math.abs(dx / 2)) return; // pulled down, a folder on the toolbar opens
+    begin(e, { x, y }, el, g.item!);
+    if (folder) g.show(false);
+  };
+  addEventListener('pointermove', far, on);
+  addEventListener('pointerup', () => off.abort(), on);
+  addEventListener('pointercancel', () => off.abort(), on);
+}
+
+/** into: the folder it goes in. mark: where the pin or the line shows. */
+type Target = { spot: Spot; into?: Element; mark?: { x: number; y: number } };
+
+/** _getDropPoint of the toolbar */
+function onToolbar(box: Element, el: Element | null, x: number): Target {
+  const all = [...box.querySelectorAll('[data-at]')];
+  const at = (n: number): Target => {
+    const r = (all[n] ?? all.at(-1))?.getBoundingClientRect();
+    const edge = r ? (all[n] ? r.left : r.right) : box.getBoundingClientRect().left;
+    return { spot: all[n] ? before(grips.get(all[n])!.item!) : end('toolbar'), mark: { x: edge, y: box.getBoundingClientRect().top } };
+  };
+  if (!el) return at(all.findIndex((i) => x <= Math.round(i.getBoundingClientRect().left)));
+  const { item, folder } = grips.get(el)!;
+  const { left, width } = el.getBoundingClientRect();
+  const part = (x - left) / width;
+  const n = all.indexOf(el); // -1 for Other Bookmarks: after it is the start, as in Firefox
+  if (!item || isDir(item)) {
+    if (part >= 0.25 && part < 0.75) return { spot: end(item ? item.id : folder), into: el };
+    return at(part < 0.25 ? n : n + 1 === all.length ? -1 : n + 1);
+  }
+  return at(part < 0.5 ? n : n + 1 === all.length ? -1 : n + 1);
+}
+
+/** _getDropPoint of an open list */
+function inList(box: Element, el: Element | null, y: number): Target {
+  const item = el && grips.get(el)!.item;
+  if (!item) return { spot: end([...box.children].map((c) => grips.get(c)).find(Boolean)!.folder) };
+  const { top, height } = el.getBoundingClientRect();
+  const part = (y - top) / height;
+  if (isDir(item) && part >= 0.2 && part < 0.8) return { spot: end(item.id), into: el };
+  const next = [...box.children].map((c) => c.getBoundingClientRect()).find((r) => y <= r.top + r.height / 2);
+  const outer = box.getBoundingClientRect();
+  return { spot: (isDir(item) ? part < 0.2 : part <= 0.5) ? before(item) : after(item), mark: { x: outer.left + 1, y: (next?.top ?? outer.bottom) - 1 } };
+}
+
+function begin(e: PointerEvent, from: { x: number; y: number }, el: HTMLElement, item: Item): void {
+  let target: Target | null = null;
+  let copy = false;
+  let waiting: Element | undefined;
+  let wait = 0;
+  let leave = 0;
+  let level = -1; // of the box under the pointer: 0 the toolbar, 1 a folder's list, 2 a list beside that one
+  const opened: { el: Element; level: number; show: Grip['show'] }[] = []; // the lists this drag opened, each in the one before it
+  const mark = document.createElement('div');
+  mark.className = 'drop-mark';
+  let image: HTMLElement;
+
+  const close = (i: number) => i >= 0 && opened.splice(i).forEach((o) => o.show(false));
+  const lit = (on: boolean) => waiting?.matches('.menupopup > *') && (waiting as HTMLElement).toggleAttribute('data-over', on);
+
+  /** A folder opens once the pointer has been on it for a while. What it opened closes when the pointer is elsewhere. */
+  function hover(into: Element | undefined): void {
+    if (into !== waiting) {
+      clearTimeout(wait);
+      lit(false);
+      waiting = into;
+      lit(true);
+      if (into && !opened.some((o) => o.el === into)) {
+        const { show } = grips.get(into)!; // the folder's own, as a drop can move the rows before it opens
+        wait = window.setTimeout(() => open(into, level, show), HOVER);
+      }
+    }
+    close(opened.findIndex((o) => o.level === level && o.el !== into));
+    const left = () => opened.findIndex((o) => o.level > level);
+    if (left() >= 0) leave ||= window.setTimeout(() => ((leave = 0), close(left())), HOVER);
+    else leave = (clearTimeout(leave), 0);
+  }
+  async function open(el: Element, at: number, show: Grip['show']): Promise<void> {
+    show(true);
+    opened.push({ el, level: at, show });
+    await tick();
+    if (!image.isConnected) return;
+    image.hidePopover(); // over the list that has just opened
+    image.showPopover();
+    held?.refresh();
+  }
+
+  function over({ x, y, ctrl }: Held): 'move' | 'copy' | null {
+    const top = document.elementsFromPoint(x, y).find((i) => !i.matches('.sheet'));
+    const box = top?.closest('.menupopup, .bookmarks .items');
+    const list = !!box?.matches('.menupopup');
+    let on = box ? top! : null;
+    while (on && !grips.has(on)) on = on === box ? null : on.parentElement;
+    level = !box || (list && !grips.has(box.firstElementChild!)) ? -1 : list ? 1 + [...box.parentElement!.children].indexOf(box) : 0;
+    target = level < 0 ? null : list ? inList(box!, on, y) : onToolbar(box!, on, x);
+    // canDrop: a folder is not dropped on itself, or on anything in it.
+    const g = on && grips.get(on);
+    const place = g?.item ? (isDir(g.item) ? g.item.id : g.item.folder) : (g?.folder ?? target?.spot.folder);
+    if (target && isDir(item) && within(place!, item.id)) target = null;
+    hover(target?.into);
+
+    if (target?.mark) {
+      const { x: mx, y: my } = target.mark;
+      const { left, top: up } = box!.getBoundingClientRect();
+      mark.style.cssText = `position: absolute; pointer-events: none; ${list
+        ? `left: ${mx}px; top: ${my}px; width: calc(4em - 5px); height: 2px; font-size: 14.6667px; background: var(--accent)`
+        : `left: ${Math.round(mx - left + 4) - 8}px; top: ${my - up}px; width: 8px; height: 18px; background: url("${pin}")`}`;
+      (list ? box!.parentElement! : box!).append(mark);
+    } else mark.remove();
+    copy = ctrl;
+    return target && (copy ? 'copy' : 'move');
+  }
+
+  const held = grab(e, {
+    from,
+    picture: () => {
+      const r = el.getBoundingClientRect();
+      const { color, font, background } = getComputedStyle(el);
+      image = document.createElement('div');
+      image.className = `dnd-picture ${el.parentElement!.className}`; // its styles know a row by the list around it
+      image.popover = 'manual';
+      image.ariaHidden = 'true';
+      const node = el.cloneNode(true) as HTMLElement;
+      image.style.cssText = `display: block; inset: auto; width: ${r.width}px; height: ${r.height}px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: none; opacity: .65; color: ${color}; font: ${font}`; // DRAG_TRANSLUCENCY
+      node.style.cssText = `width: 100%; max-width: none; margin: 0; background: ${background}`;
+      image.append(node);
+      el.closest('.ff')!.append(image);
+      image.showPopover();
+      return { image, hotspot: { x: from.x - r.left, y: from.y - r.top } };
+    },
+    over,
+    drop: () => (copy ? copyTo : move)(item, target!.spot),
+    end: (dropped) => {
+      mark.remove();
+      lit(false);
+      clearTimeout(leave);
+      if (dropped) return; // a folder that got something still opens
+      clearTimeout(wait);
+      setTimeout(() => close(0), HOVER);
+    },
+  });
+}

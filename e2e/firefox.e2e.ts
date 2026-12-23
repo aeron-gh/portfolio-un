@@ -1035,7 +1035,7 @@ test('suggestions come from bookmarks, history and open tabs, and the arrow keys
 const star = (page: Page) => ff(page).locator('.box.star');
 const editor = (page: Page) => panel(page).locator('.star');
 const nameField = (page: Page) => editor(page).getByRole('textbox', { name: 'Name' });
-const marked = (page: Page) => ff(page).locator('.bookmarks .mark');
+const marked = (page: Page) => ff(page).locator('.bookmarks .items > .mark');
 const starButton = (page: Page, name: string) => editor(page).getByRole('button', { name, exact: true });
 
 test('the star saves a page to the bookmarks toolbar, which shows until the page changes', async ({ page }) => {
@@ -1284,7 +1284,8 @@ test('a folder’s menu renames, sorts and deletes it with all that is in it', a
   await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Pear', 'Zebra', '(Empty)']);
   await item(page, 'Pear').click({ button: 'right' });
   await item(page, 'Delete Folder').click();
-  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Zebra']); // the list stays open after a delete
+  await page.waitForTimeout(400); // longer than a submenu waits
+  await expect(listed(page)).toHaveText(['Apple', 'Mango', 'Zebra']); // the list stays open after a delete, and Zebra's stays shut
   await page.keyboard.press('Escape');
   await expect(listed(page)).toHaveCount(0);
   await pick(page, marked(page), 'Delete Folder');
@@ -1340,6 +1341,191 @@ test('Add Separator draws a line on the toolbar and in a list, and sorting stays
   await list.getByRole('separator').click({ button: 'right' });
   await item(page, 'Delete').click();
   await expect.poll(() => order(list)).toEqual(['Ant', 'Zed', 'Dog', 'Eel']);
+});
+
+/** Presses on one thing and takes it to a part of another: x and y go from 0 to 1. */
+async function dragTo(page: Page, from: Locator, to: Locator, x: number, y = 0.5, release = true): Promise<void> {
+  const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 9, a.y + a.height / 2 - 2);
+  await page.mouse.move(b.x + b.width * x, b.y + b.height * y, { steps: 3 });
+  if (release) await page.mouse.up();
+}
+const dropMark = (page: Page) => ff(page).locator('.drop-mark');
+const dropCursor = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue('--dnd-cursor'));
+async function addFolder(page: Page, on: Locator, name: string): Promise<void> {
+  await pick(page, on, 'Add Folder…');
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+}
+
+test('a bookmark is dragged along the toolbar, and a pin shows where it goes', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await saveSite(page, 'two.test');
+  await page.keyboard.press('Control+t');
+  const bar = marked(page);
+  const [one, two] = [bar.filter({ hasText: 'Page One' }), bar.filter({ hasText: 'Page Two' })];
+  await expect(bar).toHaveText(['Page One', 'Page Two']);
+
+  await dragTo(page, two, one, 0.3, 0.5, false);
+  const [pin, edge] = [(await dropMark(page).boundingBox())!, (await one.boundingBox())!];
+  expect(Math.abs(pin.x + 4 - edge.x)).toBeLessThanOrEqual(0.5); // its middle is on the edge
+  expect(await dropCursor(page)).toBe('move');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(dropMark(page)).toHaveCount(0);
+  await expect(bar).toHaveText(['Page One', 'Page Two']);
+
+  await dragTo(page, two, one, 0.3);
+  await expect(bar).toHaveText(['Page Two', 'Page One']);
+  await dragTo(page, two, one, 0.7);
+  await expect(bar).toHaveText(['Page One', 'Page Two']);
+  await dragTo(page, one, ff(page).locator('.bookmarks .items'), 0.8); // past the last one
+  await expect(bar).toHaveText(['Page Two', 'Page One']);
+  await expect(tabs(page)).toHaveCount(2); // a drag is no click
+
+  await page.keyboard.down('Control');
+  await dragTo(page, one, two, 0.3, 0.5, false);
+  expect(await dropCursor(page)).toBe('copy');
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+  await expect(bar).toHaveText(['Page One', 'Page Two', 'Page One']);
+
+  await pick(page, two, 'Add Separator');
+  const line = ff(page).locator('.bookmarks').getByRole('separator');
+  await dragTo(page, line, bar.first(), 0.3);
+  expect((await line.boundingBox())!.x).toBeLessThan((await bar.first().boundingBox())!.x);
+});
+
+test('a bookmark goes into a folder dropped on its middle, and a folder held under it opens', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await saveSite(page, 'two.test');
+  await page.keyboard.press('Control+t');
+  const bar = marked(page);
+  const work = bar.filter({ hasText: 'Work' });
+  await addFolder(page, bar.last(), 'Work');
+  await expect(bar).toHaveText(['Page One', 'Work', 'Page Two']);
+  await dragTo(page, bar.first(), work, 0.9); // the last quarter is after it
+  await expect(bar).toHaveText(['Work', 'Page One', 'Page Two']);
+  await dragTo(page, bar.nth(1), work, 0.1);
+  await expect(bar).toHaveText(['Page One', 'Work', 'Page Two']);
+
+  await dragTo(page, bar.first(), work, 0.5, 0.5, false);
+  await expect(dropMark(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Work', 'Page Two']);
+  await expect(listed(page)).toHaveText(['Page One']); // it opens all the same
+  await page.keyboard.press('Escape');
+
+  await dragTo(page, bar.nth(1), work, 0.5, 0.5, false);
+  await expect(listed(page)).toHaveText(['Page One']);
+  const row = (await listed(page).boundingBox())!;
+  await page.mouse.move(row.x + 20, row.y + 4, { steps: 3 });
+  const line = (await dropMark(page).boundingBox())!;
+  expect(Math.abs(line.y + 1 - row.y)).toBeLessThanOrEqual(0.5);
+  expect(line.height).toBe(2);
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Work']);
+  await expect(listed(page)).toHaveText(['Page Two', 'Page One', 'Open All in Tabs']); // and the list stays
+  await dragTo(page, listed(page).first(), listed(page).nth(1), 0.3, 0.8);
+  await expect(listed(page)).toHaveText(['Page One', 'Page Two', 'Open All in Tabs']);
+  await dragTo(page, listed(page).first(), ff(page).locator('.bookmarks .items'), 0.8); // out of the list
+  await expect(bar).toHaveText(['Work', 'Page One']);
+  await expect(listed(page)).toHaveText(['Page Two']);
+
+  await page.keyboard.press('Escape');
+  for (const name of ['Ant', 'Bee']) {
+    await work.click();
+    await addFolder(page, item(page, 'Page Two'), name);
+  }
+  await work.click();
+  await dragTo(page, item(page, 'Page Two'), item(page, 'Ant'), 0.3, 0.1);
+  await expect(listed(page)).toHaveText(['Page Two', 'Ant', 'Bee']);
+  await dragTo(page, item(page, 'Page Two'), item(page, 'Ant'), 0.3, 0.5); // the rows move up, and Ant is still the one that opens
+  await expect(listed(page)).toHaveText(['Ant', 'Bee', 'Page Two']);
+});
+
+test('a folder under a drag closes when the pointer goes on, and never goes into itself', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await page.keyboard.press('Control+t');
+  const bar = marked(page);
+  const [one, work, fun] = ['Page One', 'Work', 'Fun'].map((hasText) => bar.filter({ hasText }));
+  await addFolder(page, one, 'Work');
+  await addFolder(page, one, 'Fun');
+  await expect(bar).toHaveText(['Work', 'Fun', 'Page One']);
+  await dragTo(page, one, work, 0.5, 0.5, false);
+  await expect(work).toHaveClass(/open/);
+  const over = (await fun.boundingBox())!;
+  await page.mouse.move(over.x + over.width / 2, over.y + 8, { steps: 3 });
+  await expect(work).not.toHaveClass(/open/);
+  await expect(fun).toHaveClass(/open/);
+  const plain = (await one.boundingBox())!;
+  await page.mouse.move(plain.x + 10, plain.y + 8, { steps: 3 }); // on a bookmark, at once
+  await expect(listed(page)).toHaveCount(0);
+  await expect(dropMark(page)).toHaveCount(1);
+  await page.mouse.move(over.x + over.width / 2, over.y + 8, { steps: 3 });
+  await expect(fun).toHaveClass(/open/);
+  await page.mouse.move(over.x + 300, over.y + 300, { steps: 3 }); // and off the toolbar, a little later
+  expect(await dropCursor(page)).toBe('no-drop');
+  await expect(listed(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Work', 'Fun', 'Page One']);
+
+  await dragTo(page, fun, work, 0.5); // a folder into a folder
+  await expect(bar).toHaveText(['Work', 'Page One']);
+  await expect(listed(page)).toHaveText(['Fun']);
+  await page.keyboard.press('Escape');
+  await dragTo(page, work, work, 0.9, 0.5, false);
+  expect(await dropCursor(page)).toBe('no-drop');
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Work', 'Page One']);
+  await dragTo(page, one, work, 0.5, 0.5, false);
+  await expect(listed(page)).toHaveText(['Fun']);
+  const inner = (await listed(page).boundingBox())!;
+  await page.mouse.move(inner.x + 20, inner.y + inner.height / 2, { steps: 3 }); // the folder in the folder opens too
+  await expect(listed(page)).toHaveText(['Fun', '(Empty)']);
+  await page.mouse.up();
+  await expect(listed(page)).toHaveText(['Fun', 'Page One']);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  const w = (await work.boundingBox())!;
+  await page.mouse.move(w.x + 20, w.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(w.x + 22, w.y + 24, { steps: 3 }); // pulled down, it opens and stays
+  await expect(page.locator('.dnd-picture')).toHaveCount(0);
+  await expect(listed(page)).toHaveText(['Fun']);
+  await page.mouse.up();
+});
+
+test('Other Bookmarks takes a drop on its middle; before it is the end of the toolbar, and after it the start', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await saveSite(page, 'one.test');
+  await visit(page, 'two.test');
+  await star(page).click();
+  await editor(page).getByRole('combobox', { name: 'Location' }).click();
+  await item(page, 'Other Bookmarks').click();
+  await starButton(page, 'Save').click();
+  await page.keyboard.press('Control+t');
+  const bar = marked(page);
+  const [one, other] = ['Page One', 'Other Bookmarks'].map((hasText) => bar.filter({ hasText }));
+  await addFolder(page, one, 'Work');
+  await expect(bar).toHaveText(['Work', 'Page One', 'Other Bookmarks']);
+  await dragTo(page, one, other, 0.9);
+  await expect(bar).toHaveText(['Page One', 'Work', 'Other Bookmarks']);
+  await dragTo(page, one, other, 0.1);
+  await expect(bar).toHaveText(['Work', 'Page One', 'Other Bookmarks']);
+  await dragTo(page, one, other, 0.5);
+  await expect(bar).toHaveText(['Work', 'Other Bookmarks']);
+  await expect(listed(page)).toHaveText(['Page Two', 'Page One', 'Open All in Tabs']);
 });
 
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {

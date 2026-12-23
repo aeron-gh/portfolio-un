@@ -32,7 +32,7 @@ Ubuntu is not the same as upstream GNOME here. These come from Ubuntu, not from 
 | `slot.svelte.ts` | One tab: its place, history, selection and search |
 | `session.svelte.ts` | What every window shares: settings, and where each window is |
 | `undo.svelte.ts` | The one operation that can be undone or redone, shared by every window |
-| `drag.ts`, `dnd.ts` | Dragging: what each part of a window says about a drop, and the drag itself (`dnd.ts` loads on the first press) |
+| `drag.ts`, `dnd.ts` | Dragging: what each part of a window says about a drop, and what is dragged (`dnd.ts` loads on the first press). `system/drag-grab.ts` holds the pointer |
 
 The rules are plain TypeScript with unit tests:
 
