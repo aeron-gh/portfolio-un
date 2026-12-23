@@ -14,6 +14,7 @@
   export type View = { title?: string; body: Snippet; foot?: Snippet; bare?: boolean };
   export type PanelProps = {
     anchor: HTMLElement; b: Browser; tab: Tab; onclose: () => void;
+    fresh?: boolean; // the group was made just now
     act: {
       open: (url: string, newTab?: boolean) => void; closeTab: (t: Tab) => void; newWindow: () => void; quit: () => void;
       about: () => void; reload: () => void; zoom: (step: -1 | 0 | 1) => void; find: () => void; search: (m: Mode, behind: boolean) => void;

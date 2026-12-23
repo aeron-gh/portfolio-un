@@ -1,5 +1,5 @@
 // Firefox 162's right-click menus (main-popupset.inc.xhtml, browser-context.inc.xhtml)
-import { close, launch } from '../../wm/wm.svelte';
+import { close, focus, launch } from '../../wm/wm.svelte';
 import back from './icons/back.svg?url';
 import briefcase from './icons/briefcase.svg?url';
 import cart from './icons/cart.svg?url';
@@ -10,9 +10,11 @@ import forward from './icons/forward.svg?url';
 import reloadIcon from './icons/reload.svg?url';
 import starred from './icons/bookmark.svg?url';
 import star from './icons/bookmark-hollow.svg?url';
+import tabGroup from './icons/tab-group.svg?url';
 import stopIcon from './icons/close.svg?url';
+import { tint } from './group-colors';
 import type { MenuItem, Row } from './Menu.svelte';
-import { addTab, clip, closeTab, copy, detach, go, marks, moveTab, prefs, reopenTab, step, stop, visit, type Browser, type Tab } from './session.svelte';
+import { addTab, adopt, browsers, clip, closeTab, copy, detach, go, groupsOf, marks, moveTab, newGroup, prefs, reopenTab, step, stop, toEnd, visit, type Browser, type Group, type Tab } from './session.svelte';
 import { fixup, isSearch, searchUrl } from './url';
 
 const web = (url: string) => /^https?:/.test(url);
@@ -34,23 +36,40 @@ const chatbot: Row = {
 /** .sync-ui-item, on web pages only. */
 const mobile = (label: string, signIn: string): MenuItem[] => ['sep', { label, key: 'n', sub: [{ label: signIn }] }];
 
-/** #tabContextMenu */
-export function tabMenu(winId: string, b: Browser, t: Tab): MenuItem[] {
+/** Add Tab to New Group, or with other groups to choose from a list of them, in every window. */
+function groupMenu(winId: string, b: Browser, t: Tab, ask: (g: Group) => void): MenuItem[] {
+  const groups = Object.entries(browsers).flatMap(([id, to]) => groupsOf(to).filter((g) => g !== t.group).map((g): Row => ({
+    label: g.name || 'Unnamed group', icon: tabGroup, color: tint(g.color).slice(5).split(';')[0],
+    run: () => {
+      if (to !== b) adopt(b, t, to, to.tabs.length, () => close(winId));
+      toEnd(to, t, g);
+      focus(id);
+    },
+  })));
+  const fresh = () => ask(newGroup(b, t));
+  return [
+    groups.length ? { label: 'Add Tab to Group', key: 'G', sub: [{ label: 'New Group', key: 'G', run: fresh }, 'sep', ...groups] } : { label: 'Add Tab to New Group', key: 'G', run: fresh },
+    ...(t.group ? [{ label: 'Remove from Group', key: 'R', run: () => toEnd(b, t, t.group!, true) }] : []),
+  ];
+}
+
+/** #tabContextMenu. ask: opens the panel that names a new group. */
+export function tabMenu(winId: string, b: Browser, t: Tab, ask: (g: Group) => void): MenuItem[] {
   const i = b.tabs.indexOf(t);
   const last = b.tabs.length - 1;
   const only = last === 0;
   const dupes = b.tabs.filter((o) => o !== t && o.url === t.url);
   const shut = (tabs: Tab[]) => tabs.forEach((o) => closeTab(b, o, () => close(winId)));
   return [
-    { label: 'New Tab to Right', key: 'w', run: () => addTab(b, 'about:newtab', i + 1) },
-    { label: 'Add Tab to New Group', key: 'G' },
+    { label: 'New Tab to Right', key: 'w', run: () => addTab(b, 'about:newtab', i + 1, true, t.group) },
+    ...groupMenu(winId, b, t, ask),
     { label: 'Add Split View', key: 't' },
     'sep',
     { label: 'Reload Tab', key: 'R', run: () => reload(t) },
     { label: 'Mute Tab', key: 'M' },
     { label: 'Pin Tab', key: 'P' },
     { label: 'Unload Tab', key: 'U' },
-    { label: 'Duplicate Tab', key: 'D', run: () => addTab(b, t.url, i + 1) },
+    { label: 'Duplicate Tab', key: 'D', run: () => addTab(b, t.url, i + 1, true, t.group) },
     'sep',
     chatbot,
     'sep',
@@ -161,8 +180,9 @@ export const pageMenu = (t: Tab, mark: () => void): MenuItem[] => [
 /** The same menu on a link. A new tab opens behind this one (browser.tabs.loadInBackground). */
 export const linkMenu = (b: Browser, url: string, text: string): MenuItem[] => {
   const next = b.tabs.findIndex((t) => t.id === b.active) + 1;
+  const { group } = b.tabs[next - 1]; // a link stays in the group of its page
   return [
-    { label: 'Open Link in New Tab', key: 'T', run: () => addTab(b, url, next, false) },
+    { label: 'Open Link in New Tab', key: 'T', run: () => addTab(b, url, next, false, group) },
     { label: 'Open Link in Split View', key: 'M' },
     { label: 'Open Link in New Container Tab', key: 'w', sub: containers },
     { label: 'Open Link in New Window', key: 'd', run: () => void launch('firefox', { url }) },
@@ -175,7 +195,7 @@ export const linkMenu = (b: Browser, url: string, text: string): MenuItem[] => {
     { label: 'Copy Clean Link', key: 'u', disabled: true },
     ...mobile('Send Link to Mobile', 'Sign in to Send a Link'),
     'sep',
-    { label: `Search Google for “${text}”`, key: 'S', run: () => addTab(b, searchUrl(text), next) },
+    { label: `Search Google for “${text}”`, key: 'S', run: () => addTab(b, searchUrl(text), next, true, group) },
     { label: 'Translate Link Text to English', key: 'n' },
     chatbot,
     'sep',

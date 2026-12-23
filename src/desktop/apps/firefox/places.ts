@@ -1,6 +1,7 @@
 // Bookmarks: the toolbar's, and all that the star opens. A lazy file of its own.
 import { addDir, end } from './folders.svelte';
 import firefox from './icons/icon32.png?url';
+import GroupPanel from './GroupPanel.svelte';
 import mozilla from './icons/mozilla.svg?url';
 import Saved from './Saved.svelte';
 import { marks, type Mark } from './session.svelte';
@@ -23,4 +24,4 @@ const OWN: Omit<Mark, 'folder'>[] = [
 const folder = addDir('Mozilla Firefox', end('menu'));
 marks.push(...OWN.map((v) => ({ ...v, folder })));
 
-export default { star: Star, saved: Saved };
+export default { star: Star, saved: Saved, group: GroupPanel, newgroup: GroupPanel };

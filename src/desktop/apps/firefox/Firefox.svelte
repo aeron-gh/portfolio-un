@@ -23,7 +23,8 @@
   import type FindBar from './FindBar.svelte';
   import type { PanelProps } from './Panel.svelte';
   import UrlBar from './UrlBar.svelte';
-  import { addTab, attach, browsers, closeTab, go, lastUsed, prefs, reopenTab, step, stop, type Handoff, type Tab } from './session.svelte';
+  import { tint } from './group-colors';
+  import { addTab, attach, browsers, closeTab, go, inSight, lastUsed, prefs, reopenTab, step, stop, tabsOf, type Group, type Handoff, type Tab } from './session.svelte';
   import { display, labelFor } from './url';
 
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -33,8 +34,8 @@
   let { winId, args }: AppProps = $props();
   const w = useWindow();
   // svelte-ignore state_referenced_locally
-  const from = args as { url?: string; tab?: Tab } | undefined;
-  const b = attach(winId, from?.url, from?.tab);
+  const from = args as { url?: string; tabs?: Tab[]; active?: number } | undefined;
+  const b = attach(winId, from?.url, from?.tabs, from?.active);
   const tab = $derived(b.tabs.find((t) => t.id === b.active) ?? b.tabs[0]);
   const dark = $derived(currentStyle() === 'dark');
   const maximized = $derived(w.win.state === 'maximized');
@@ -133,8 +134,8 @@
   }
 
   function cycle(step: number): void {
-    const at = b.tabs.indexOf(tab);
-    b.active = b.tabs[(at + step + b.tabs.length) % b.tabs.length].id;
+    const tabs = inSight(b);
+    b.active = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length].id;
   }
 
   async function openAbout(): Promise<void> {
@@ -156,7 +157,7 @@
       : ctrl && e.shiftKey && k === 'w' ? () => close(winId)
       : ctrl && !e.shiftKey && k === 'q' ? quit
       : ctrl && (e.key === 'Tab' || e.key === 'PageDown' || e.key === 'PageUp') ? () => cycle(e.key === 'PageUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1)
-      : e.altKey && !e.ctrlKey && /^[1-9]$/.test(e.key) ? () => (b.active = (e.key === '9' ? b.tabs.at(-1) : b.tabs[+e.key - 1] ?? t)!.id)
+      : e.altKey && !e.ctrlKey && /^[1-9]$/.test(e.key) ? () => (b.active = (inSight(b)[+e.key - 1 - (e.key === '9' ? 9 : 0)] ?? inSight(b).at(-1))!.id)
       : (e.altKey && e.key === 'ArrowLeft') || (ctrl && e.key === '[') ? () => step(t, -1)
       : (e.altKey && e.key === 'ArrowRight') || (ctrl && e.key === ']') ? () => step(t, 1)
       : e.key === 'F5' || (ctrl && k === 'r') ? () => reload(t)
@@ -190,15 +191,24 @@
     menu = items.length ? { x: e.clientX, y: e.clientY, items } : null;
   }
 
+  const label = (g: Group) => root!.querySelector<HTMLElement>(`[data-group="${g.id}"]`)!;
+  /** The panel under a group's name. New: a group that Cancel takes apart again. */
+  const groupPanel = (g: Group, name: 'group' | 'newgroup') => void tick().then(() => (panel = { name, anchor: label(g) }));
+  function fold(g: Group): void {
+    g.folded = !g.folded;
+    panel = null;
+  }
+
   // What was right-clicked says which menu it has, in data-menu.
   function oncontextmenu(e: MouseEvent): void {
     e.preventDefault();
     const el = (e.target as Element).closest<HTMLElement>('[data-menu]');
     const link = (e.target as Element).closest<HTMLAnchorElement>('.panel a[href]');
     const kind = el?.dataset.menu;
+    if (kind === 'group') return groupPanel(b.tabs.find((t) => t.group?.id === +el!.dataset.group!)!.group!, 'group');
     openMenu(e,
       link ? linkMenu(b, link.href, link.innerText.split('\n').at(-1)!)
-      : kind === 'tab' ? tabMenu(winId, b, b.tabs.find((t) => t.id === +el!.dataset.tab!)!)
+      : kind === 'tab' ? tabMenu(winId, b, b.tabs.find((t) => t.id === +el!.dataset.tab!)!, (g) => groupPanel(g, 'newgroup'))
       : kind === 'newtab' ? newTabMenu(b)
       : kind === 'history' ? historyMenu(tab)
       : kind === 'launcher' ? [{ label: 'Hide Sidebar', run: () => (sidebar = false) }, { label: 'Customize Sidebar' }, { label: 'Turn on Vertical Tabs' }]
@@ -254,10 +264,18 @@
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
       <div class="tabs" role="tablist" bind:this={strip}>
-        {#each b.tabs as t (t.id)}
+        {#each b.tabs as t, i (t.id)}
           {@const selected = t.id === b.active}
+          {@const g = t.group}
+          {@const mates = g ? tabsOf(b, g) : []}
+          {@const here = !g?.folded || mates.some((m) => m.id === b.active)}
+          {#if g && t === mates[0]}
+            <div class="group" class:line={here} style={tint(g.color)} data-menu="group" data-group={g.id}>
+              <button class="name" title={g.folded ? undefined : `${g.name || 'Unnamed Group'} — Expanded`} aria-label={g.name || 'Unnamed Group'} aria-expanded={!g.folded} onclick={() => fold(g)}>{g.name || '\u200b'}</button>
+            </div>
+          {/if}
           <div
-            class="tab" class:selected role="tab" tabindex={selected ? 0 : -1} aria-selected={selected}
+            class="tab" class:selected class:line={g} class:folded={g?.folded && !selected} style={g && tint(g.color)} aria-hidden={g?.folded && !selected} role="tab" tabindex={selected ? 0 : -1} aria-selected={selected}
             onmousedown={(e) => e.button === 0 && (b.active = t.id)}
             onauxclick={(e) => e.button === 1 && closeIt(t)}
             data-menu="tab" data-tab={t.id}
@@ -271,6 +289,10 @@
               <button class="close" title="Close tab" aria-label="Close tab" style:--i={ic('close-12')} onmousedown={(e) => e.stopPropagation()} onclick={() => closeIt(t)}></button>
             </span>
           </div>
+          {#if g?.folded && here && mates.length > 1 && t === mates.at(-1)}
+            {@const more = `${mates.length - 1} more tab${mates.length > 2 ? 's' : ''}`}
+            <div class="group count line" style={tint(g.color)}><button title={more} aria-label={more} onclick={() => fold(g)}>+{mates.length - 1}</button></div>
+          {/if}
         {/each}
         <button class="tb" data-menu="newtab" title="Open a new tab (Ctrl+T)" aria-label="New Tab" onclick={() => addTab(b)}><span class="box" style:--i={ic('plus')}></span></button>
       </div>
@@ -357,7 +379,7 @@
     {@const { name, anchor } = panel}
     {#await all then all}
       {@const Panel = all[name]}
-      <Panel {anchor} {b} {tab} {act} onclose={() => (panel = null)} />
+      <Panel {anchor} {b} {tab} {act} fresh={name === 'newgroup'} onclose={() => (panel = null)} />
     {/await}
   {/if}
   {#if editing}{#await places then { MarkWindow }}<MarkWindow edit={editing!} onclose={() => (editing = null)} />{/await}{/if}
@@ -406,7 +428,20 @@
   .strip { position: relative; display: flex; height: 44px; transition: opacity .2s ease; }
   .spacer { flex: none; width: 40px; }
   .tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the spring after the + is this space */
-  .tab { position: relative; flex: 0 1 225px; min-width: 76px; padding: 0 2px; container-type: inline-size; }
+  .tab { position: relative; flex: 0 1 225px; min-width: 76px; max-width: 225px; padding: 0 2px; container-type: inline-size; transition: min-width .1s ease-out, max-width .1s ease-out; }
+  .folded { min-width: 0; max-width: 0; padding: 0; overflow: clip; }
+  @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
+  /* .tab-group-line: one line under the name, the tabs and the counter */
+  .line::after { content: ''; position: absolute; inset: auto 0 1px; height: 2px; background: var(--g); }
+  .group { position: relative; flex: none; display: flex; align-items: center; margin-left: 3px; padding-right: 3px; }
+  .group.line::after { border-radius: 1px 0 0 1px; }
+  .name {
+    min-width: 32px; max-width: 10em; height: 32px; padding: 0 8px; border: 0; border-radius: 16px 16px 16px 4px; overflow: hidden;
+    background: var(--g); color: var(--g-text); font-weight: 600; line-height: 32px; text-align: center; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .name:hover { background: var(--g-hover); }
+  .count { margin: 0 3px 0 0; padding-left: 4px; }
+  .count button { min-width: 24px; height: 24px; padding: 4px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--g) 10%, transparent); color: var(--g); line-height: 16px; white-space: nowrap; }
   .tab-bg { position: absolute; inset: 6px 2px; border-radius: 24px; transition: background-color .1s; }
   .tab:hover:not(.selected) .tab-bg { background: color-mix(in srgb, currentColor 17%, transparent); }
   .selected .tab-bg { background: var(--toolbar-bg); box-shadow: 0 0 1px rgb(0 0 0 / .15), 0 1px 2px rgb(0 0 0 / .2); }
