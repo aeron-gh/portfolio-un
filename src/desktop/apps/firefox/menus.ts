@@ -184,8 +184,7 @@ export const linkMenu = (b: Browser, url: string, text: string): MenuItem[] => {
 };
 
 /** .textbox-contextmenu. A page cannot read the clipboard, so Paste waits for a copy made in here. */
-export function fieldMenu(field: HTMLInputElement, isPage: boolean, pasteAndGo: (text: string) => void): MenuItem[] {
-  const picked = field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
+export function fieldMenu(field: HTMLInputElement, isPage: boolean, picked: string, pasteAndGo: (text: string) => void): MenuItem[] {
   const text = clip.text;
   const edit = (command: string, value?: string) => () => document.execCommand(command, false, value); // keeps the browser's own undo
   const search = isSearch(fixup(text) ?? '');

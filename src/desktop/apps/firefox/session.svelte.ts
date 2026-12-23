@@ -2,6 +2,7 @@
 import type { NetError, Page } from '../../../../worker/page';
 import { fs } from '../../fs/fs.svelte';
 import { focus, launch, wm } from '../../wm/wm.svelte';
+import type { Item } from './folders.svelte';
 import newTabIcon from './icons/icon32.png?url';
 import infoIcon from './icons/info.svg?url';
 import { LINKS, type Link } from './links';
@@ -64,10 +65,10 @@ function remember(tab: Tab): void {
 }
 /** Sites with Enhanced Tracking Protection turned off, by host. */
 export const unprotected: Record<string, boolean> = $state({});
-/** The last text copied in Firefox. */
-export const clip = $state({ text: '' });
-export function copy(text: string): void {
-  clip.text = text;
+/** The last text copied in Firefox, and the bookmark, folder or separator it came from. */
+export const clip: { text: string; item?: Item; cut?: boolean } = $state({ text: '' });
+export function copy(text: string, item?: Item, cut = false): void {
+  Object.assign(clip, { text, item, cut });
   void navigator.clipboard?.writeText(text).catch(() => {});
 }
 let seq = 0;

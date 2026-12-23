@@ -73,7 +73,7 @@ the Worker asks whether the name exists and whether the site lets other sites fr
 | Zoom, from 30% to 500% in Firefox's 16 steps | Troubleshoot Mode…, More Troubleshooting Information, Report Broken Site |
 | New Window, Quit, About, Get Help, Share Ideas and Feedback | A custom image for a shortcut |
 | Right-click menus: tabs, toolbars, Back and Forward, the address bar, New Tab | View All Tabs, and everything in More Tools |
-| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, Ctrl+Shift+B | Dragging a tab or a link onto the toolbar, tags, keywords, cut and paste, and Manage Bookmarks |
+| Bookmarks: the star and Ctrl+D, the toolbar and its menus, folders, separators, dragging, cut and paste, Ctrl+Shift+B | Dragging a tab or a link onto the toolbar, tags, keywords, and Manage Bookmarks |
 | History: the pages visited, and Recently Closed Tabs | Clearing and managing history, and Recently Closed Windows |
 | The tab list, Account and Extensions panels | Signing in, and adding extensions |
 | Find in Page: Ctrl+F, Ctrl+G and F3, Highlight All, Match Case, Match Diacritics, Whole Words | Quick find with `/` and `'` |
@@ -119,6 +119,9 @@ the Worker asks whether the name exists and whether the site lets other sites fr
   after it. In a list it is the top and bottom fifth. A blue pin or a short line shows the place.
 - **A folder opens after 350 ms under a drag**, and closes when the pointer goes elsewhere. The list a drag began in stays.
 - **Ctrl makes a drag a copy.** A folder never goes into itself.
+- **A cut bookmark stays until it is pasted.** Then it moves, and the clipboard is empty. A copied one can be pasted again
+  and again. A copied address becomes a new bookmark.
+- **Copying an address copies all of it**, also the `https://` that the bar hides.
 - **Deleting a folder deletes all that is in it**, and Firefox does not ask first.
 - **New Folder keeps the folder even if you cancel the bookmark.** Firefox makes it at once. Escape in its name field only
   drops the name.

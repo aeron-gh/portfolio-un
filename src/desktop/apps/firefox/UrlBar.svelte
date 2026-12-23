@@ -20,8 +20,8 @@
   import { fieldMenu } from './menus';
   import type { Fill } from './engines';
   import type * as Lists from './search';
-  import { marks, top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
-  import { display, fixup, isSearch, isSecure, siteName } from './url';
+  import { copy, marks, top, unprotected, type Handoff, type Mode, type Result, type Tab } from './session.svelte';
+  import { copied, display, fixup, isSearch, isSecure, siteName } from './url';
 
   type Opener = { open: boolean; press: (e: MouseEvent) => void };
   let { tab, handoff = $bindable(''), shield, picker, star, lists, onnavigate, onmenu }: {
@@ -48,7 +48,7 @@
   const own = $derived((mode ? mode.to : typed?.trim()) ? 1 : 0);
   /** The arrow keys write a row's address in the field. */
   const picked = $derived(open && selected >= own ? rows[selected]?.to : undefined);
-  const value = $derived(picked ?? filled?.value ?? typed ?? (blank || mode ? '' : full ? tab.url : display(tab.url)));
+  const value = $derived(picked ?? filled?.value ?? typed ?? ((blank && !web) || mode ? '' : full ? tab.url : display(tab.url)));
   const lit = $derived(focused && handoff !== 'caret' && !picker.open);
   const trust = $derived(
     !web || blank ? null
@@ -226,13 +226,28 @@
     }
   }
 
+  /** What a copy takes: a page's own address, or the site filled in while typing, is copied in full. */
+  function selection(): string {
+    const { selectionStart: a, selectionEnd: b } = input!;
+    if (typed === null && picked === undefined && !mode && web) return copied(value, a!, b!, tab.url);
+    const text = value.slice(a!, b!);
+    return filled && text === filled.value ? filled.row.to! : text;
+  }
+  function oncopy(e: ClipboardEvent): void {
+    const text = selection();
+    if (!text) return;
+    e.preventDefault();
+    e.clipboardData!.setData('text/plain', text);
+    copy(text);
+    if (e.type === 'cut') document.execCommand('delete');
+  }
   function oncontextmenu(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation();
     open = false;
     if (fresh) input!.select(); // UrlbarInput: a first press selects it all, the right button too
     fresh = false;
-    onmenu(e, fieldMenu(input!, typed === null && web, (text) => commit(fixup(text))));
+    onmenu(e, fieldMenu(input!, typed === null && web, selection(), (text) => commit(fixup(text))));
   }
 
   // UrlbarValueFormatter: the scheme, a subdomain and the path are drawn in a lighter tone.
@@ -295,6 +310,8 @@
         onkeyup={(e) => void untrim(e.key === 'Home')}
         {onkeydown}
         {oncontextmenu}
+        {oncopy}
+        oncut={oncopy}
       />
       {#if !focused && typed === null && web}
         <div class="shown" aria-hidden="true"><span class="dim">{parts[0]}</span>{parts[1]}<span class="dim">{parts[2]}</span></div>
