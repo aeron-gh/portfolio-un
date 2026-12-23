@@ -12,7 +12,7 @@
   onMount(() => {
     el!.showPopover(); // the top layer: it reaches over the window's edge
     const r = anchor.querySelector('.box')!.getBoundingClientRect();
-    at = { left: name === 'saved' ? Math.min(Math.round(r.left), innerWidth - el!.offsetWidth) : Math.round(r.right) - el!.offsetWidth, top: Math.round(r.bottom) };
+    at = { left: name === 'saved' ? Math.min(Math.round(r.left), innerWidth - el!.offsetWidth) : Math.round(r.right) - 1 - el!.offsetWidth, top: Math.round(r.bottom) };
     const timer = setTimeout(onclose, 3000);
     return () => clearTimeout(timer);
   });
