@@ -41,7 +41,7 @@ function tag(el: HTMLElement): HTMLElement {
   image.ariaHidden = 'true';
   image.inert = true;
   delete image.dataset.group;
-  image.style.cssText += '; position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; opacity: .65';
+  image.style.cssText += '; position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; opacity: .49; filter: brightness(.8) contrast(1.4)'; // measured in both themes
   return image;
 }
 
@@ -66,6 +66,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
     const seen = new Map(cells().map((c) => [c, c.getBoundingClientRect().left]));
     seen.forEach((_, c) => (c.style.transition = 'none'));
     flushSync(() => (group.folded = true));
+    el.style.margin = '0 -6px 0 6px'; // a name in the hand stands a bit apart
     // The tab in front and its counter are hidden too (isTabVisibleInGroup)
     for (let c = el.nextElementSibling as HTMLElement; c.matches('.tab.line, .count') && (c.matches('.count') || mine.some((t) => t.id === +c.dataset.tab!)); c = c.nextElementSibling as HTMLElement) c.style.display = 'none';
     seen.forEach((was, c) => {
@@ -163,6 +164,7 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask:
     unlit();
     delete el.dataset.join;
     all.forEach((c, i) => (c.style.cssText = looks[i]));
+    el.style.margin = '';
   }
 
   const { url, title, icon } = tab ?? { url: '', title: '', icon: '' };
