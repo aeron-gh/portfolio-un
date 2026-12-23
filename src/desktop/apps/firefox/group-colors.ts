@@ -19,8 +19,8 @@ export function paint(color: Color): string {
   const [light, , mid] = SHADES[color].split(' ');
   return `light-dark(#${mid}, #${light})`;
 }
-/** Its colour, under the pointer, and the text on it, for both themes. */
+/** Its colour, under the pointer, the text on it, and all of it the other way round, for both themes. */
 export function tint(color: Color): string {
-  const [, lit, , dark, ink] = SHADES[color].split(' ');
-  return `--g: ${paint(color)}; --g-hover: light-dark(#${dark}, #${lit}); --g-text: light-dark(#fff, #${ink})`;
+  const [light, lit, mid, dark, ink] = SHADES[color].split(' ');
+  return `--g: ${paint(color)}; --g-hover: light-dark(#${dark}, #${lit}); --g-text: light-dark(#fff, #${ink}); --g-invert: light-dark(#${light}, #${mid}); --g-invert-text: light-dark(#${ink}, #fff)`;
 }

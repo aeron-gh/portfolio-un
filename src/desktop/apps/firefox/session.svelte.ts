@@ -129,11 +129,15 @@ function between(b: Browser, at: number): Group | undefined {
   return group === b.tabs[at]?.group ? group : undefined;
 }
 
+/** The first colour no group has (nextUnusedColor). */
+export function nextColor(): Color {
+  const used = Object.values(browsers).flatMap(groupsOf).map((g) => g.color);
+  return COLORS.find((c) => !used.includes(c)) ?? COLORS[Math.floor(Math.random() * COLORS.length)];
+}
+
 /** addTabGroup, in the place of the tab, or before the group it leaves. */
 export function newGroup(b: Browser, tab: Tab, select = true): Group {
-  const used = Object.values(browsers).flatMap(groupsOf).map((g) => g.color);
-  const color = COLORS.find((c) => !used.includes(c)) ?? COLORS[Math.floor(Math.random() * COLORS.length)]; // nextUnusedColor
-  const group: Group = $state({ id: ++seq, name: '', color, folded: false });
+  const group: Group = $state({ id: ++seq, name: '', color: nextColor(), folded: false });
   moveTab(b, tab, tab.group ? b.tabs.findIndex((t) => t.group === tab.group) : b.tabs.indexOf(tab), group);
   if (select) b.active = tab.id;
   return group;
@@ -181,6 +185,25 @@ export function detach(b: Browser, tab: Tab, group?: Group): void {
   void launch('firefox', { tabs, active: tabs.find((t) => t.id === b.active)?.id });
   tabs.forEach((t) => closeTab(b, t, () => {}, false));
   tab.group = group;
+}
+
+/** moveTabsBefore, moveTabsAfter: next to a tab, in its group, or next to a whole group. */
+export function place(b: Browser, what: Tab | Group, by: Tab | Group, before: boolean): void {
+  const mine = 'folded' in what ? tabsOf(b, what) : [what];
+  const rest = b.tabs.filter((t) => !mine.includes(t));
+  const near = (t: Tab) => t === by || t.group === by;
+  rest.splice(before ? rest.findIndex(near) : rest.findLastIndex(near) + 1, 0, ...mine);
+  if (!('folded' in what)) what.group = 'folded' in by ? undefined : by.group;
+  b.tabs.splice(0, rest.length, ...rest);
+}
+
+/** adoptTabGroup: the whole group goes to another window. */
+export function adoptGroup(b: Browser, group: Group, to: Browser, at: number, closeWindow: () => void): void {
+  while (at > 0 && to.tabs[at]?.group && to.tabs[at].group === to.tabs[at - 1].group) at--; // never inside another group
+  tabsOf(b, group).forEach((t, i) => {
+    adopt(b, t, to, at + i, closeWindow);
+    t.group = group;
+  });
 }
 
 /** adoptTab: a tab goes to another window, which stays where it is in the stack. */

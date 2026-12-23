@@ -275,7 +275,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, b))}>
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, b, (g) => groupPanel(g, 'newgroup')))}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
@@ -450,6 +450,11 @@
   /* .tab-group-line: one line under the name, the tabs and the counter */
   .line::after { content: ''; position: absolute; inset: auto 0 1px; height: 2px; background: var(--g); }
   .line + .line::after { left: -1px; }
+  /* A tab over a group: the line it would have there. A tab or a name it is held over lights up. */
+  .tab:global([data-join])::after { display: none; }
+  .tab:global([data-join='yes'])::after { content: ''; display: block; position: absolute; inset: auto 0 1px; height: 2px; border-radius: 1px; background: var(--g); }
+  :global([data-aim]) .tab-bg, :global([data-aim]) .name { background: var(--g-invert) !important; outline: 2px solid var(--g); outline-offset: -1px; }
+  :global([data-aim]) .name { color: var(--g-invert-text); }
   .line:not(:has(+ .line:not([data-group])))::after { border-radius: 0 1px 1px 0; }
   .group { position: relative; flex: none; display: flex; align-items: center; margin-left: 3px; padding-right: 3px; }
   [data-group].line::after { border-radius: 1px 0 0 1px; }

@@ -2084,3 +2084,86 @@ test('a group moves to a new window, and a tab of the old window joins it from t
   await page.keyboard.press('Control+t');
   await expect(tabs(page)).toHaveCount(2);
 });
+
+/** Takes a tab or a group's name and moves it by these steps along the strip. */
+async function along(page: Page, el: Locator, ...steps: number[]) {
+  const r = (await el.boundingBox())!;
+  const x = r.x + Math.min(50, r.width / 2);
+  await page.mouse.move(x, r.y + 20);
+  await page.mouse.down();
+  for (const by of steps) await page.mouse.move(x + by, r.y + 20, { steps: 4 });
+}
+
+test('a tab held over another one makes a group of the two, and Escape takes it apart', async ({ page }) => {
+  await threeTabs(page);
+  await along(page, tabs(page).first(), 135);
+  await expect(ff(page).locator('[data-aim]')).toContainText('Page Two');
+  await expect(ff(page).locator('[data-aim] .tab-bg')).toHaveCSS('background-color', 'rgb(123, 178, 255)');
+  await page.mouse.up();
+  await expect(panel(page).getByRole('heading')).toHaveText('Create tab group');
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  await page.keyboard.type('Pair');
+  await expect(group(page)).toHaveText('Pair');
+  await page.keyboard.press('Escape');
+  await expect(group(page)).toHaveCount(0);
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+
+  await along(page, tabs(page).first(), 135, 300); // not held: it only goes past
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText([/Page Two/, /Page One/, /New Tab/]);
+  await expect(group(page)).toHaveCount(0);
+});
+
+test('a tab dragged into a group joins it, and one dragged past its end leaves it', async ({ page }) => {
+  await grouped(page);
+  await along(page, tabs(page).last(), -112);
+  await expect(tabs(page).last()).toHaveAttribute('data-join', 'yes'); // it shows the group's line
+  await page.mouse.move(700, 90, { steps: 4 });
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveCount(3);
+  await expect(inGroup(page).last()).not.toContainText('New Tab');
+
+  await tabs(page).last().click({ button: 'right' });
+  await item(page, 'Remove from Group').click();
+  await expect(inGroup(page)).toHaveCount(2);
+  const out = await inGroup(page).last().innerText();
+  await along(page, inGroup(page).last(), 100, 215);
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveCount(1);
+  await expect(tabs(page).last()).toContainText(out.trim());
+});
+
+test('a tab dropped on a folded group’s name goes into the group, which stays folded', async ({ page }) => {
+  await grouped(page);
+  await tabs(page).last().click();
+  await group(page).getByRole('button').click();
+  await expect.poll(async () => (await inGroup(page).first().boundingBox())!.width).toBe(0);
+  await along(page, tabs(page).last(), -30);
+  await expect(ff(page).locator('[data-aim]')).toHaveText('Work');
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+  await expect(group(page).getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+  await expect(ff(page).getByRole('button', { name: '2 more tabs' })).toHaveText('+2');
+});
+
+test('a group is dragged by its name: it folds, goes past a tab or out of the window, and unfolds', async ({ page }) => {
+  await grouped(page);
+  const name = group(page).getByRole('button');
+  await along(page, name, 20);
+  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  await expect(ff(page).getByRole('tab').filter({ visible: true })).toHaveText([/New Tab/]);
+  await page.mouse.move(700, 90, { steps: 6 });
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText([/New Tab/, /Page One/, /Page Two/]);
+  await expect(name).toHaveAttribute('aria-expanded', 'true');
+  await expect(inGroup(page)).toHaveCount(2);
+
+  await along(page, name, 20);
+  await page.mouse.move(900, 500, { steps: 6 });
+  await page.mouse.up();
+  const wins = page.locator('.window[data-app="firefox"]');
+  await expect(wins).toHaveCount(2);
+  await expect(wins.last().getByRole('tab')).toHaveText([/Page One/, /Page Two/]);
+  await expect(wins.last().locator('.strip [data-group]')).toHaveText('Work');
+  await expect(tabs(page)).toHaveText([/New Tab/]);
+});

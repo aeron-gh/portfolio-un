@@ -4,7 +4,7 @@ import { paint } from './group-colors';
 import closedIcon from './icons/tab-group-closed.svg?url';
 import openIcon from './icons/tab-group.svg?url';
 import type { MenuItem } from './Menu.svelte';
-import { adopt, blank, browsers, closeGroup, closeTab, detach, groupsOf, newGroup, openGroup, shelf, tabsOf, toEnd, visit, type Browser, type Group, type Shelved, type Tab } from './session.svelte';
+import { adopt, adoptGroup, blank, browsers, closeGroup, closeTab, detach, groupsOf, newGroup, openGroup, shelf, tabsOf, toEnd, visit, type Browser, type Group, type Shelved, type Tab } from './session.svelte';
 
 type Row = Exclude<MenuItem, 'sep'>;
 
@@ -36,7 +36,7 @@ export function groupRowMenu(b: Browser, id: number): MenuItem[] {
     const alone = tabsOf(o.b, o.g).length === o.b.tabs.length;
     return [
       { label: 'Move Group to This Window', disabled: o.b === b, run: () => {
-        tabsOf(o.b, o.g).forEach((t) => (adopt(o.b, t, b, b.tabs.length, () => close(o.id)), (t.group = o.g)));
+        adoptGroup(o.b, o.g, b, b.tabs.length, () => close(o.id));
         show(o.g);
       } },
       { label: 'Move Group to New Window', disabled: alone, run: () => detach(o.b, tabsOf(o.b, o.g)[0], o.g) },
