@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The Worker's page check, answered by host here, so no test reaches the network.
-type Answer = { url: string; frame?: boolean; title?: string; error?: string };
+type Answer = { url: string; frame?: boolean; title?: string; icon?: string; error?: string };
 async function answer(page: Page, byHost: Record<string, Answer>) {
   await page.route('**/api/page?*', (route) => {
     const url = new URL(route.request().url()).searchParams.get('url')!;
@@ -1601,6 +1601,67 @@ test('Cut moves a bookmark once it is pasted, Copy makes more of them, and an ad
   await page.keyboard.press('Control+t');
   await pick(page, one, 'Paste');
   await expect(bar).toHaveText(['Work', 'https://two.test/', 'Page One', 'Work']);
+  await page.keyboard.press('Control+l');
+  await page.keyboard.type('https://new.test'); // never visited, so nothing is filled in
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Escape'); // the suggestions are over the toolbar
+  await blank('Paste');
+  await expect(bar.last()).toHaveAttribute('title', 'https://new.test\nhttps://new.test/'); // the name as it was copied, the address in full
+});
+
+test('the page’s icon in the address bar is dragged to the bookmarks, and its panel waits for the click', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test/a');
+  await expect(tabs(page)).toHaveText('Page One');
+  await page.keyboard.press('Control+Shift+b');
+  const [bar, items, shield] = [marked(page), ff(page).locator('.bookmarks .items'), button(page, 'Site protection')];
+  await shield.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(150);
+  await expect(panel(page)).toHaveCount(0);
+  await page.mouse.up();
+  await expect(panel(page)).toContainText('Firefox is on guard');
+  await shield.click();
+  await expect(panel(page)).toHaveCount(0);
+
+  await dragTo(page, shield, items, 0.4, 0.5, false);
+  await expect(page.locator('.dnd-picture')).toHaveText('https://one.test/'); // where the site ended up
+  await expect(dropMark(page)).toHaveCount(1);
+  await page.mouse.up();
+  await expect(bar).toHaveText(['Page One']);
+  await expect(bar).toHaveAttribute('title', 'Page One\nhttps://one.test/');
+  await expect(panel(page)).toHaveCount(0); // a drag is no click
+  await expect(star(page)).toHaveAttribute('title', 'Edit this bookmark (Ctrl+D)');
+  await dragTo(page, shield, bar, 0.2);
+  await expect(bar).toHaveText(['Page One', 'Page One']); // each drop makes one more
+});
+
+test('a New Tab shortcut dragged to the toolbar becomes a bookmark, and gets the site’s icon once visited', async ({ page }) => {
+  const icon = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+  await answer(page, { 'github.com': { url: 'https://github.com/aeron-gh', frame: true, title: 'A page', icon } });
+  await page.route('https://github.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>A page</h1>' }));
+  await open(page);
+  const [bar, items, github] = [marked(page), ff(page).locator('.bookmarks .items'), site(page, 'GitHub').locator('a')];
+  await dragTo(page, github, items, 0.4, 0.5, false);
+  await expect(page.locator('.dnd-picture .title')).toHaveText('GitHub');
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(bar).toHaveCount(0);
+  await dragTo(page, github, items, 0.4);
+  await expect(bar).toHaveText(['GitHub']);
+  await expect(bar).toHaveAttribute('title', 'GitHub\nhttps://github.com/aeron-gh');
+  await expect(bar.locator('img')).toHaveCount(0); // never visited
+  await expect(ff(page).locator('.newtab')).toBeVisible(); // a drag is no click
+  await expect(names(page).first()).toHaveText('GitHub'); // the shortcut stays
+
+  await github.click();
+  await expect(tabs(page)).toHaveText('A page');
+  await page.keyboard.press('Control+t');
+  await expect(bar.locator('img')).toHaveAttribute('src', icon);
+  await dragTo(page, github, bar, 0.9);
+  await expect(bar.locator('img')).toHaveCount(2);
 });
 
 test('with one folder open, the pointer opens the next one, and the keyboard walks its list', async ({ page }) => {

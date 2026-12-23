@@ -52,6 +52,14 @@
     panel = panel?.name === name ? null : { name, anchor: e.currentTarget as HTMLElement };
     if (name === 'account') account.seen = true;
   };
+  // The page's icon can be dragged, so its panel opens on the click. A press on it closes an open one.
+  let shut = false;
+  function site(e: MouseEvent): void {
+    if (e.button) return;
+    if (e.type === 'click') return void (shut || (panel = { name: 'site', anchor: e.currentTarget as HTMLElement }));
+    shut = panel?.name === 'site';
+    if (shut) panel = null;
+  }
   let strip = $state<HTMLElement>();
   let sidebar = $state(false);
   // Each tab gets a find bar at its first search, and keeps it.
@@ -230,7 +238,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu}>
+<div class="ff" class:dark tabindex="-1" bind:this={root} {onkeydown} {onmousedown} {oncontextmenu} onpointerdown={(e) => void places.then((p) => p.lift(e, tab))}>
   <div class="toolbox" class:sidebar>
     <div class="strip" data-menu="strip" onpointerdown={(e) => onStrip(e) && w.startMove(e)} ondblclick={(e) => onStrip(e) && toggleMaximize(winId)}>
       <div class="spacer" data-menu="empty"></div>
@@ -279,7 +287,7 @@
         <button class="tb" data-menu="button" title="Reload current page (Ctrl+R)" aria-label="Reload" onclick={() => reload(tab)}><span class="box" style:--i={ic('reload')}></span></button>
       {/if}
       <div class="spring"></div>
-      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: opens('site') }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} star={{ open: panel?.name === 'star', press: star }} {lists} onnavigate={navigate} onmenu={openMenu} />
+      <UrlBar bind:this={urlbar} bind:handoff {tab} shield={{ open: panel?.name === 'site', press: site }} picker={{ open: panel?.name === 'engines', press: opens('engines') }} star={{ open: panel?.name === 'star', press: star }} {lists} onnavigate={navigate} onmenu={openMenu} />
       <div class="spring"></div>
       <button class="tb" class:open={panel?.name === 'account'} onmousedown={opens('account')} onclick={opens('account')} data-menu="button" title="Account" aria-label="Account">
         <span class="box" style:--i={ic('avatar-empty')}></span>

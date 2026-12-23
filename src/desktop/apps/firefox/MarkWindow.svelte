@@ -8,7 +8,7 @@
   import hollow from './icons/bookmark-hollow.svg?url';
   import globe from './icons/defaultFavicon.svg?url';
   import { modalKeys } from './modal';
-  import { marks } from './session.svelte';
+  import { iconOf, marks } from './session.svelte';
   import { fixup, isSearch } from './url';
 
   let { edit, onclose }: { edit: Edit; onclose: () => void } = $props();
@@ -25,10 +25,10 @@
 
   function save(): void {
     if (!good) return;
-    if (old) Object.assign(old, { title, url: to!, icon: old.url === to ? old.icon : '' });
+    if (old) Object.assign(old, { title, url: to!, icon: old.url === to ? old.icon : iconOf(to!) });
     else if (item) item.title = title;
     else if (dir) addDir(title, spot);
-    else marks.unshift({ title, url: to!, icon: '', ...spot });
+    else marks.unshift({ title, url: to!, icon: iconOf(to!), ...spot });
     onclose();
   }
   const keys = modalKeys(() => box!, () => onclose());

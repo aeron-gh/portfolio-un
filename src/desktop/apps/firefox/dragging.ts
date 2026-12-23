@@ -3,7 +3,7 @@ import { tick } from 'svelte';
 import { grab, type Held } from '../../system/drag-grab';
 import { after, before, copyTo, end, isDir, move, within, type Item } from './folders.svelte';
 import pin from './icons/drop-pin.svg?url';
-import type { Spot } from './session.svelte';
+import { iconOf, type Mark, type Spot, type Tab } from './session.svelte';
 
 const THRESHOLD = 8; // gtk-dnd-drag-threshold
 const HOVER = 350; // _overFolder.hoverTime
@@ -19,6 +19,24 @@ export const grip = (g: Grip) => (el: HTMLElement) => {
   el.addEventListener('pointerdown', down);
   return () => el.removeEventListener('pointerdown', down);
 };
+
+/** A link on a page, or the page's icon in the address bar: a drop makes a bookmark of it. */
+export function lift(e: PointerEvent, tab: Tab): void {
+  const el = (e.target as Element).closest<HTMLElement>('.panel a[href], .trust');
+  if (!el || e.button) return;
+  const page = el instanceof HTMLAnchorElement
+    ? { url: el.href, title: el.innerText.split('\n').at(-1) || el.href, icon: iconOf(el.href) }
+    : { url: tab.url, title: tab.title || tab.url, icon: tab.icon };
+  press(e, el, { item: { ...page, folder: '', at: 0 }, folder: '', show: () => {} }); // in no folder yet
+}
+/** gIdentityHandler.onDragStart: the page's icon and address on white. */
+function label({ icon, url }: Mark): HTMLElement {
+  const box = document.createElement('div');
+  box.style.cssText = `display: flex; gap: 5px; max-width: 550px; height: ${icon ? 26 : 24}px; padding: 5px; overflow: hidden; background: #fff; color: #000; font: 14px/16px "Noto Sans", sans-serif; white-space: nowrap`;
+  if (icon) box.append(Object.assign(new Image(16, 16), { src: icon }));
+  box.append(url);
+  return box;
+}
 
 function press(down: PointerEvent, el: HTMLElement, g: Grip): void {
   const { clientX: x, clientY: y, pointerId } = down;
@@ -146,20 +164,22 @@ function begin(e: PointerEvent, from: { x: number; y: number }, el: HTMLElement,
     picture: () => {
       const r = el.getBoundingClientRect();
       const { color, font, background } = getComputedStyle(el);
+      const icon = el.matches('.trust');
       image = document.createElement('div');
-      image.className = `dnd-picture ${el.parentElement!.className}`; // its styles know a row by the list around it
+      image.className = `dnd-picture ${icon ? '' : el.parentElement!.className}`; // its styles know a row by the list around it
       image.popover = 'manual';
       image.ariaHidden = 'true';
-      const node = el.cloneNode(true) as HTMLElement;
-      image.style.cssText = `display: block; inset: auto; width: ${r.width}px; height: ${r.height}px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: none; opacity: .65; color: ${color}; font: ${font}`; // DRAG_TRANSLUCENCY
-      node.style.cssText = `width: 100%; max-width: none; margin: 0; background: ${background}`;
+      const node = icon ? label(item as Mark) : (el.cloneNode(true) as HTMLElement);
+      image.style.cssText = `display: block; position: fixed; inset: auto; width: ${icon ? 'max-content' : `${r.width}px`}; height: ${icon ? 'auto' : `${r.height}px`}; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; background: none; opacity: .65; color: ${color}; font: ${font}`; // DRAG_TRANSLUCENCY
+      if (!icon) node.style.cssText = `width: 100%; max-width: none; margin: 0; background: ${background}`;
+      if (el.closest('.site')) image.classList.add('active'); // drawn as it is under the pointer, with its pin
       image.append(node);
-      el.closest('.ff')!.append(image);
+      (el.closest('.newtab') ?? el.closest('.ff')!).append(image); // New Tab has colours of its own
       image.showPopover();
-      return { image, hotspot: { x: from.x - r.left, y: from.y - r.top } };
+      return { image, hotspot: icon ? { x: 16, y: 16 } : { x: from.x - r.left, y: from.y - r.top } };
     },
     over,
-    drop: () => (copy ? copyTo : move)(item, target!.spot),
+    drop: () => (copy || !item.folder ? copyTo : move)(item, target!.spot),
     end: (dropped) => {
       mark.remove();
       lit(false);

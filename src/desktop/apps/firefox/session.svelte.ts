@@ -63,6 +63,8 @@ function remember(tab: Tab): void {
   if (at >= 0) history.splice(at, 1);
   history.unshift(visit(tab));
 }
+/** A page's icon is known once it has been visited. */
+export const iconOf = (url: string) => history.find((v) => v.url === url)?.icon ?? '';
 /** Sites with Enhanced Tracking Protection turned off, by host. */
 export const unprotected: Record<string, boolean> = $state({});
 /** The last text copied in Firefox, and the bookmark, folder or separator it came from. */
@@ -144,6 +146,7 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
   if (nav !== tab.nav) return; // the tab went somewhere else meanwhile
   tab.url = page.url;
   if ('error' in page) return void set(tab, page.error, 'Problem loading page', infoIcon);
+  if (page.icon) for (const m of marks) if (m.url === page.url) m.icon = page.icon;
   if (!page.frame) {
     if (fresh) window.open(page.url, '_blank', 'noopener'); // the real site in the visitor's own browser, on a new visit only
     return void set(tab, 'blocked', page.title, page.icon); // Firefox's error for a site that refuses frames

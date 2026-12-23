@@ -2,7 +2,7 @@
 import menuIcon from './icons/bookmarks-menu.svg?url';
 import toolbarIcon from './icons/bookmarks-toolbar.svg?url';
 import folderIcon from './icons/folder.svg?url';
-import { clip, copy, marks, type Mark, type Spot } from './session.svelte';
+import { clip, copy, iconOf, marks, type Mark, type Spot } from './session.svelte';
 import { bestTitle } from './url';
 
 /** A folder that can be renamed and deleted. What is in it has its id as `folder`. */
@@ -70,7 +70,8 @@ export function paste(spot: Spot): void {
   if (!item) {
     // ponytail: Firefox warns about a text that is no address, and here nothing happens
     for (const url of clip.text.split('\n').filter((line) => URL.canParse(line))) {
-      marks.unshift({ url, title: url, icon: '', ...spot });
+      const { href } = new URL(url);
+      marks.unshift({ url: href, title: url, icon: iconOf(href), ...spot });
       spot = after(marks[0]);
     }
   } else if (!inside(item.folder).includes(item)) return; // deleted since
