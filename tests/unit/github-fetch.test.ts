@@ -40,12 +40,12 @@ const SNAP: GithubData = shapeGithubData(
 );
 
 describe('fetchMergedPrs', () => {
-  test('asks for merged PRs by the user outside their own repos, with the token', async () => {
+  test('asks for merged public PRs by the user outside their own repos, with the token', async () => {
     const { f, calls } = fakeFetch([{ total: 1, items: [item('p4lang/p4c', 1, '2026-07-01T00:00:00Z')] }]);
     await fetchMergedPrs({ user: 'me', excludes: EX, token: 'tok', fetchImpl: f });
     const url = new URL(calls[0].url);
     expect(url.pathname).toBe('/search/issues');
-    expect(url.searchParams.get('q')).toBe('is:pr is:merged author:me -user:me');
+    expect(url.searchParams.get('q')).toBe('is:pr is:merged is:public author:me -user:me');
     expect(url.searchParams.get('per_page')).toBe('100');
     expect(calls[0].headers.authorization).toBe('Bearer tok');
   });

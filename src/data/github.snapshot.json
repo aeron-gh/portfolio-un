@@ -1,13 +1,13 @@
 {
-  "fetchedAt": "2026-10-06T13:45:37.710Z",
-  "total": 73,
+  "fetchedAt": "2026-12-23T06:19:08.364Z",
+  "total": 112,
   "firstMergedAt": "2026-06-21T21:03:22Z",
   "latest": {
     "repo": "p4lang/p4c",
-    "number": 5751,
-    "title": "bmv2: error instead of crash when the HashAlgorithm is not an enum member",
-    "mergedAt": "2026-09-29T18:15:00Z",
-    "url": "https://github.com/p4lang/p4c/pull/5751"
+    "number": 6227,
+    "title": "[P4TC] Handle nine-byte and zero-width header fields",
+    "mergedAt": "2026-12-22T22:12:00Z",
+    "url": "https://github.com/p4lang/p4c/pull/6227"
   },
   "perDay": {
     "2026-06-21": 1,
@@ -54,14 +54,41 @@
     "2026-09-18": 2,
     "2026-09-22": 2,
     "2026-09-28": 1,
-    "2026-09-29": 1
+    "2026-09-29": 1,
+    "2026-10-12": 1,
+    "2026-10-15": 1,
+    "2026-10-17": 1,
+    "2026-10-18": 2,
+    "2026-10-22": 1,
+    "2026-11-01": 1,
+    "2026-11-02": 1,
+    "2026-11-03": 1,
+    "2026-11-11": 1,
+    "2026-11-14": 2,
+    "2026-11-15": 1,
+    "2026-11-20": 2,
+    "2026-11-23": 1,
+    "2026-11-26": 1,
+    "2026-11-27": 1,
+    "2026-12-01": 1,
+    "2026-12-04": 4,
+    "2026-12-07": 1,
+    "2026-12-08": 1,
+    "2026-12-09": 1,
+    "2026-12-10": 2,
+    "2026-12-15": 3,
+    "2026-12-16": 2,
+    "2026-12-17": 4,
+    "2026-12-21": 1,
+    "2026-12-22": 1
   },
   "perRepo": {
-    "p4lang/p4c": 33,
-    "volcano-sh/volcano": 9,
+    "p4lang/p4c": 52,
+    "volcano-sh/volcano": 10,
     "thanos-io/thanos": 4,
-    "volcano-sh/kthena": 26,
-    "p4lang/open-p4studio": 1
+    "volcano-sh/kthena": 38,
+    "p4lang/open-p4studio": 1,
+    "p4lang/behavioral-model": 7
   },
   "prs": [
     {
@@ -574,6 +601,279 @@
       "title": "bmv2: error instead of crash when the HashAlgorithm is not an enum member",
       "mergedAt": "2026-09-29T18:15:00Z",
       "url": "https://github.com/p4lang/p4c/pull/5751"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 1817,
+      "title": "router: make the session sticky memory store safe to close concurrently",
+      "mergedAt": "2026-10-12T11:54:47Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/1817"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5858,
+      "title": "Pin Python 3.14 for uv sync in the macOS CI setup",
+      "mergedAt": "2026-10-15T17:01:55Z",
+      "url": "https://github.com/p4lang/p4c/pull/5858"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5848,
+      "title": "bmv2: emit header stacks for PNA",
+      "mergedAt": "2026-10-17T17:34:10Z",
+      "url": "https://github.com/p4lang/p4c/pull/5848"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5865,
+      "title": "Invalidate union siblings after an extract in FlattenHeaderUnion",
+      "mergedAt": "2026-10-18T18:25:07Z",
+      "url": "https://github.com/p4lang/p4c/pull/5865"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5849,
+      "title": "bmv2: run STF tests on pna_nic",
+      "mergedAt": "2026-10-18T22:37:52Z",
+      "url": "https://github.com/p4lang/p4c/pull/5849"
+    },
+    {
+      "repo": "volcano-sh/volcano",
+      "number": 5679,
+      "title": "fix(cronjob): prune Terminated jobs with the failed history limit",
+      "mergedAt": "2026-10-22T11:33:21Z",
+      "url": "https://github.com/volcano-sh/volcano/pull/5679"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 1939,
+      "title": "e2e: wait for the old router pods to go away after a restart",
+      "mergedAt": "2026-11-01T09:06:03Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/1939"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5916,
+      "title": "Handle for-in loops that run zero times",
+      "mergedAt": "2026-11-02T03:29:58Z",
+      "url": "https://github.com/p4lang/p4c/pull/5916"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 1934,
+      "title": "docs: add a user guide for the prefix-cache plugin",
+      "mergedAt": "2026-11-03T12:09:30Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/1934"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 1812,
+      "title": "docs: add the OpenAI-compatible batch API proposal",
+      "mergedAt": "2026-11-11T07:01:11Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/1812"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1486,
+      "title": "Avoid crash on Hash get_hash with max=0 in psa_switch and pna_nic",
+      "mergedAt": "2026-11-14T01:30:31Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1486"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5939,
+      "title": "Report non-constant header stack sizes instead of crashing",
+      "mergedAt": "2026-11-14T03:29:07Z",
+      "url": "https://github.com/p4lang/p4c/pull/5939"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5921,
+      "title": "Avoid null type crashes after a type error",
+      "mergedAt": "2026-11-15T18:26:39Z",
+      "url": "https://github.com/p4lang/p4c/pull/5921"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5991,
+      "title": "ci: start label-gated workflows when the label is added",
+      "mergedAt": "2026-11-20T17:04:39Z",
+      "url": "https://github.com/p4lang/p4c/pull/5991"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1490,
+      "title": "Make test_parse_pna check its output and fail instead of hanging",
+      "mergedAt": "2026-11-20T17:25:22Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1490"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2030,
+      "title": "router: add the batch files store and API",
+      "mergedAt": "2026-11-23T11:31:23Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2030"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 1999,
+      "title": "controller-manager: exit when the leader lease is lost",
+      "mergedAt": "2026-11-26T03:50:26Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/1999"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1491,
+      "title": "Check PrintToString result so packet trace builds with protobuf 34",
+      "mergedAt": "2026-11-27T23:16:05Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1491"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2000,
+      "title": "model-serving: return from Run when the caches never sync",
+      "mergedAt": "2026-12-01T06:28:28Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2000"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2199,
+      "title": "docs: add the missing workerReplicas to ModelServing examples",
+      "mergedAt": "2026-12-04T08:38:33Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2199"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1498,
+      "title": "Use protobuf's package file so packet trace links with protobuf 22+",
+      "mergedAt": "2026-12-04T13:21:56Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1498"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6037,
+      "title": "Reject generic extern fields in structs, headers and unions",
+      "mergedAt": "2026-12-04T16:04:42Z",
+      "url": "https://github.com/p4lang/p4c/pull/6037"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6038,
+      "title": "Reject preprocessor options in p4fmt",
+      "mergedAt": "2026-12-04T18:22:43Z",
+      "url": "https://github.com/p4lang/p4c/pull/6038"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1501,
+      "title": "Find jsoncpp through pkg-config when its CMake target is missing",
+      "mergedAt": "2026-12-07T18:11:49Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1501"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2154,
+      "title": "router: add /v1/batches and run batches end to end",
+      "mergedAt": "2026-12-08T06:51:33Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2154"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5676,
+      "title": "Reject ternary/lpm/range match on error-typed table keys",
+      "mergedAt": "2026-12-09T20:05:57Z",
+      "url": "https://github.com/p4lang/p4c/pull/5676"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1499,
+      "title": "Find Boost in config mode with CMake 3.30 and newer",
+      "mergedAt": "2026-12-10T21:23:39Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1499"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 5874,
+      "title": "Add a midend pass to remove dead setInvalid() calls on local headers",
+      "mergedAt": "2026-12-10T22:24:50Z",
+      "url": "https://github.com/p4lang/p4c/pull/5874"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2398,
+      "title": "model-serving: make the eviction tracker TTL test deterministic",
+      "mergedAt": "2026-12-15T07:58:38Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2398"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6089,
+      "title": "Fix two copy-paste defects in the tofino backend",
+      "mergedAt": "2026-12-15T12:11:35Z",
+      "url": "https://github.com/p4lang/p4c/pull/6089"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6060,
+      "title": "Make ToP4 indentation and alignment configurable",
+      "mergedAt": "2026-12-15T12:11:35Z",
+      "url": "https://github.com/p4lang/p4c/pull/6060"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2437,
+      "title": "test(e2e): stop a hung webhook probe attempt after 5s",
+      "mergedAt": "2026-12-16T01:57:40Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2437"
+    },
+    {
+      "repo": "volcano-sh/kthena",
+      "number": 2339,
+      "title": "router: list and cancel batches, and enforce their 24 hour window",
+      "mergedAt": "2026-12-16T10:28:39Z",
+      "url": "https://github.com/volcano-sh/kthena/pull/2339"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6090,
+      "title": "Fix the inverted -Werror check in bfas",
+      "mergedAt": "2026-12-17T19:55:19Z",
+      "url": "https://github.com/p4lang/p4c/pull/6090"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6048,
+      "title": "Emit parser error codes in BMv2 PSA JSON",
+      "mergedAt": "2026-12-17T19:55:19Z",
+      "url": "https://github.com/p4lang/p4c/pull/6048"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6100,
+      "title": "Apply the ToP4 indent width to a caller's builder",
+      "mergedAt": "2026-12-17T20:45:25Z",
+      "url": "https://github.com/p4lang/p4c/pull/6100"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1503,
+      "title": "Fix runtime_CLI pvs_add and pvs_remove sending one byte too many",
+      "mergedAt": "2026-12-17T21:16:21Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1503"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6199,
+      "title": "Emit parser error codes in BMv2 PNA JSON",
+      "mergedAt": "2026-12-21T22:52:28Z",
+      "url": "https://github.com/p4lang/p4c/pull/6199"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6227,
+      "title": "[P4TC] Handle nine-byte and zero-width header fields",
+      "mergedAt": "2026-12-22T22:12:00Z",
+      "url": "https://github.com/p4lang/p4c/pull/6227"
     }
   ]
 }

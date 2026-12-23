@@ -193,6 +193,6 @@ export const profile: Profile = {
 
   exclude: {
     owners: ['aeron-gh', 'aeron-playground'],
-    repos: ['bluntbrain/class-git-exercise'],
+    repos: ['bluntbrain/class-git-exercise', 'ppr-capital/ppr-deal-scraper'],
   },
 };
