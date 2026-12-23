@@ -3,6 +3,7 @@ import type { NetError, Page } from '../../../../worker/page';
 import { fs } from '../../fs/fs.svelte';
 import { focus, launch, wm } from '../../wm/wm.svelte';
 import type { Item } from './folders.svelte';
+import { COLORS, type Color } from './group-colors';
 import newTabIcon from './icons/icon32.png?url';
 import infoIcon from './icons/info.svg?url';
 import { LINKS, type Link } from './links';
@@ -10,12 +11,15 @@ import { LINKS, type Link } from './links';
 /** What a tab shows: one of Firefox's own pages, a site in a frame, a local file, or an error page.
  *  title is the page's own <title>, empty for none: the tab is then named by its address (labelFor). */
 export type Kind = 'newtab' | 'blank' | 'site' | 'file' | 'blocked' | NetError;
+/** A tab group (tabgroup.mjs). It lives as long as a tab points to it, and its tabs stand side by side. */
+export type Group = { id: number; name: string; color: Color; folded: boolean; seen?: number };
 /** A page a tab has shown. forward's last one is the next page. */
 export type Visit = { url: string; title: string; icon: string };
 export type Tab = Visit & {
   id: number; kind: Kind; src: string; loading: boolean; back: Visit[]; forward: Visit[]; zoom: number; nav: number; shown: number;
   bar?: boolean; // the address bar had the keyboard when this tab was left
   mode?: Mode; // the address bar searches with this until a page loads
+  group?: Group;
 };
 /** A row under the address bar. */
 export type Result = {
@@ -37,7 +41,9 @@ export type Mode = {
 };
 /** New Tab's search box hands its keys to the address bar: 'caret' until something is typed. */
 export type Handoff = '' | 'caret' | 'typing';
-export type Browser = { tabs: Tab[]; active: number; closed: (Visit & { at: number })[] };
+export type Browser = { tabs: Tab[]; active: number; closed: Closed[] };
+/** shut: it was a whole group, not a tab. */
+export type Closed = Visit & { at: number; group?: Group; shut?: Shelved };
 
 export const browsers: Record<string, Browser> = $state({});
 /** Settings every window shares. bookmarks: browser.toolbars.bookmarks.visibility. other: Show Other Bookmarks */
@@ -75,57 +81,150 @@ export function copy(text: string, item?: Item, cut = false): void {
 }
 let seq = 0;
 
-/** tab: one that comes from another window, with its history. */
-export function attach(winId: string, url?: string, tab?: Tab): Browser {
+/** tabs: from another window, with their history. active: the one to show. */
+export function attach(winId: string, url?: string, tabs: Tab[] = [], active = tabs[0]?.id ?? 0): Browser {
   if (!browsers[winId]) {
-    browsers[winId] = { tabs: tab ? [tab] : [], active: tab?.id ?? 0, closed: [] };
-    if (!tab) addTab(browsers[winId], url);
+    browsers[winId] = { tabs, active, closed: [] };
+    if (!tabs.length) addTab(browsers[winId], url);
   }
   return browsers[winId];
 }
 
-export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, select = true): Tab {
-  b.tabs.splice(at, 0, { id: ++seq, url: '', title: '', icon: '', kind: 'blank', src: '', loading: false, back: [], forward: [], zoom: 1, nav: 0, shown: 0 });
+/** group: the one it joins. A place between two tabs of a group is in it too. */
+export function addTab(b: Browser, url = 'about:newtab', at = b.tabs.length, select = true, group = between(b, at)): Tab {
+  b.tabs.splice(at, 0, { id: ++seq, url: '', title: '', icon: '', kind: 'blank', src: '', loading: false, back: [], forward: [], zoom: 1, nav: 0, shown: 0, group });
   const tab = b.tabs[at];
+  if (group) group.folded = false;
   if (select) b.active = tab.id;
   void go(tab, url);
   return tab;
 }
 
-/** removeTab: the tab to its right is next, or the one to its left. keep: it can be reopened. */
+// SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
+export const blank = (t: Tab) => (t.kind === 'newtab' || t.url === 'about:blank') && !t.back.length && !t.forward.length;
+
+/** removeTab: the next one is to its right or else to its left, first of those in sight. keep: it can be reopened. */
 export function closeTab(b: Browser, tab: Tab, closeWindow: () => void, keep = true): void {
   const at = b.tabs.indexOf(tab);
-  // SessionStore #shouldSaveTabState: a tab whose only page was New Tab or a blank page is not kept
-  const empty = (tab.kind === 'newtab' || tab.url === 'about:blank') && !tab.back.length && !tab.forward.length;
-  if (keep && !empty) b.closed.push({ ...visit(tab), at });
+  if (keep && !blank(tab)) b.closed.push({ ...visit(tab), at, group: tab.group });
   if (b.tabs.length === 1) return closeWindow(); // the last tab takes its window with it
   b.tabs.splice(at, 1);
-  if (b.active === tab.id) b.active = (b.tabs[at] ?? b.tabs[at - 1]).id;
+  const near = [...b.tabs.slice(at), ...b.tabs.slice(0, at).reverse()];
+  if (b.active === tab.id) b.active = (near.find((t) => !t.group?.folded) ?? near[0]).id;
 }
 
-/** Move to Start, Move to End. */
-export function moveTab(b: Browser, tab: Tab, to: number): void {
+/** Move to Start and Move to End take a tab out of its group. */
+export function moveTab(b: Browser, tab: Tab, to: number, group?: Group): void {
   b.tabs.splice(b.tabs.indexOf(tab), 1);
   b.tabs.splice(to, 0, tab);
+  tab.group = group;
 }
 
-/** replaceTabsWithWindow */
-export function detach(b: Browser, tab: Tab): void {
-  void launch('firefox', { tab });
-  closeTab(b, tab, () => {}, false);
+/** The tabs to be seen in the strip. */
+export const inSight = (b: Browser) => b.tabs.filter((t) => !t.group?.folded || t.id === b.active);
+export const groupsOf = (b: Browser) => [...new Set(b.tabs.flatMap((t) => t.group ?? []))];
+export const tabsOf = (b: Browser, group: Group) => b.tabs.filter((t) => t.group === group);
+function between(b: Browser, at: number): Group | undefined {
+  const { group } = b.tabs[at - 1] ?? {};
+  return group === b.tabs[at]?.group ? group : undefined;
+}
+
+/** The first colour no group has (nextUnusedColor). */
+export function nextColor(): Color {
+  const used = Object.values(browsers).flatMap(groupsOf).map((g) => g.color);
+  return COLORS.find((c) => !used.includes(c)) ?? COLORS[Math.floor(Math.random() * COLORS.length)];
+}
+
+/** addTabGroup, in the place of the tab, or before the group it leaves. */
+export function newGroup(b: Browser, tab: Tab, select = true): Group {
+  const group: Group = $state({ id: ++seq, name: '', color: nextColor(), folded: false });
+  moveTab(b, tab, tab.group ? b.tabs.findIndex((t) => t.group === tab.group) : b.tabs.indexOf(tab), group);
+  if (select) b.active = tab.id;
+  return group;
+}
+
+/** Puts a tab behind the last one of a group: in it, or just out of it. */
+export function toEnd(b: Browser, tab: Tab, group: Group, out = false): void {
+  const at = b.tabs.indexOf(tab);
+  b.tabs.splice(at, 1);
+  const last = b.tabs.findLastIndex((t) => t.group === group);
+  b.tabs.splice(last < 0 ? at : last + 1, 0, tab);
+  tab.group = out ? undefined : group;
+}
+
+/** A closed group: its name, colour and pages (SessionStore savedGroups). */
+export type Shelved = Pick<Group, 'id' | 'name' | 'color'> & { pages: Visit[] };
+/** The saved groups of every window, the newest first. */
+export const shelf: Shelved[] = $state([]);
+
+/** removeTabGroup, or saveAndClose. A window that loses all its tabs gets a new one. */
+export function closeGroup(b: Browser, group: Group, save = false): void {
+  const { id, name, color } = group;
+  const tabs = tabsOf(b, group);
+  const shut: Shelved = $state({ id, name, color, pages: tabs.filter((t) => !blank(t)).map(visit) });
+  if (tabs.length === b.tabs.length) addTab(b);
+  tabs.forEach((t) => closeTab(b, t, () => {}, false));
+  if (save) shelf.unshift(shut);
+  if (shut.pages.length) b.closed.push({ url: '', title: '', icon: '', at: 0, shut });
+}
+
+/** openSavedTabGroup, undoCloseTabGroup: at the end of the strip, with its first tab in front. */
+export function openGroup(b: Browser, shut: Shelved): Group {
+  for (const list of [shelf, ...Object.values(browsers).map((o) => o.closed)]) {
+    const i = list.findIndex((o) => o === shut || ('shut' in o && o.shut === shut));
+    if (i >= 0) list.splice(i, 1);
+  }
+  const group: Group = $state({ id: shut.id, name: shut.name, color: shut.color, folded: false });
+  shut.pages.forEach((p, i) => addTab(b, p.url, b.tabs.length, !i, group));
+  return group;
+}
+
+/** replaceTabsWithWindow. A single tab leaves its group, and a whole group goes along. */
+export function detach(b: Browser, tab: Tab, group?: Group): void {
+  const tabs = group ? tabsOf(b, group) : [tab];
+  void launch('firefox', { tabs, active: tabs.find((t) => t.id === b.active)?.id });
+  tabs.forEach((t) => closeTab(b, t, () => {}, false));
+  tab.group = group;
+}
+
+/** moveTabsBefore, moveTabsAfter: next to a tab, in its group, or next to a whole group. */
+export function place(b: Browser, what: Tab | Group, by: Tab | Group, before: boolean): void {
+  const mine = 'folded' in what ? tabsOf(b, what) : [what];
+  const rest = b.tabs.filter((t) => !mine.includes(t));
+  const near = (t: Tab) => t === by || t.group === by;
+  rest.splice(before ? rest.findIndex(near) : rest.findLastIndex(near) + 1, 0, ...mine);
+  if (!('folded' in what)) what.group = 'folded' in by ? undefined : by.group;
+  b.tabs.splice(0, rest.length, ...rest);
+}
+
+/** adoptTabGroup: the whole group goes to another window. */
+export function adoptGroup(b: Browser, group: Group, to: Browser, at: number, closeWindow: () => void): void {
+  while (at > 0 && to.tabs[at]?.group && to.tabs[at].group === to.tabs[at - 1].group) at--; // never inside another group
+  tabsOf(b, group).forEach((t, i) => {
+    adopt(b, t, to, at + i, closeWindow);
+    t.group = group;
+  });
 }
 
 /** adoptTab: a tab goes to another window, which stays where it is in the stack. */
 export function adopt(b: Browser, tab: Tab, to: Browser, at: number, closeWindow: () => void): void {
+  closeTab(b, tab, closeWindow, false);
+  tab.group = between(to, at);
   to.tabs.splice(at, 0, tab);
   to.active = tab.id;
-  closeTab(b, tab, closeWindow, false);
 }
 
 /** Ctrl+Shift+T: the last closed tab, or the one picked, back where it was. */
-export function reopenTab(b: Browser, i = b.closed.length - 1): void {
+export function reopenTab(b: Browser, i = b.closed.length - 1, room = true): void {
   const [last] = b.closed.splice(i, 1);
-  if (last) addTab(b, last.url, Math.min(last.at, b.tabs.length));
+  if (!last) return;
+  const [lone] = b.tabs;
+  const spare = room && b.tabs.length === 1 && blank(lone); // a lone empty tab makes room (SessionWindowUI undoCloseTab)
+  const mates = b.tabs.flatMap((t, i) => (last.group && t.group === last.group ? i : []));
+  if (last.shut) openGroup(b, last.shut);
+  else if (mates.length) addTab(b, last.url, Math.min(Math.max(last.at, mates[0]), mates.at(-1)! + 1), true, last.group);
+  else addTab(b, last.url, Math.min(last.at, b.tabs.length));
+  if (spare) closeTab(b, lone, () => {}, false);
 }
 
 /** The page a tab shows, as its history lists it: an error page has no title there. */

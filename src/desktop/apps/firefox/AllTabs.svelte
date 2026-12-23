@@ -6,6 +6,7 @@
   import close from './icons/close.svg?url';
   import info from './icons/info.svg?url';
   import loading from './icons/loading.svg?url';
+  import { groupRow, groupRows, show } from './groups';
   import { containers } from './menus';
   import { LOCAL } from './engines';
   import Panel, { rows, type Item, type PanelProps } from './Panel.svelte';
@@ -19,21 +20,29 @@
     const seen = new Set<string>();
     return b.tabs.toSorted((x, y) => +(y.id === b.active) - +(x.id === b.active)).filter((t) => seen.has(t.url) || !seen.add(t.url));
   });
+  const groups = $derived(groupRows(b));
   const top = $derived<Item[]>([
     { label: 'Search All Tabs', keys: 'Ctrl+Shift+A', run: () => act.search(LOCAL[1], false) },
     ...(dupes.length ? [{ label: 'Close Duplicate Tabs', run: () => dupes.forEach(act.closeTab) }] : []),
     { label: 'New Container Tab', nav: true, run: () => (path = ['main', 'containers']) },
     'sep',
+    ...(groups.length ? [
+      { head: 'Recent tab groups' }, ...groups.slice(0, groups.length > 5 ? 4 : 5), // MAX_INITIAL_ITEMS
+      ...(groups.length > 5 ? [{ label: 'Show All', nav: true, run: () => (path = ['main', 'groups']) }] : []), 'sep' as const,
+    ] : []),
     { head: 'Current window' },
   ]);
 </script>
 
-<Panel {anchor} {onclose} bind:path views={{ main: { body: main }, containers: { title: 'New Container Tab', body: list } }} />
+<Panel {anchor} {onclose} bind:path views={{ main: { body: main }, containers: { title: 'New Container Tab', body: list }, groups: { title: 'Tab groups', body: all } }} />
 
 {#snippet main()}
   {@render rows(top, onclose)}
-  {#each b.tabs as t (t.id)}
-    <div class="tab-row" data-menu="tab" data-tab={t.id}>
+  {#each b.tabs as t, i (t.id)}
+    {@const g = t.group}
+    {#if g && g !== b.tabs[i - 1]?.group}{@render rows([{ ...groupRow(g), group: g.id, run: () => show(g) }], onclose)}{/if}
+    {#if !g?.folded || t.id === b.active}
+    <div class="tab-row" class:grouped={g} data-menu="tab" data-tab={t.id}>
       <button class="item" class:bold={t.id === b.active} onclick={() => (onclose(), (b.active = t.id))} onauxclick={(e) => e.button === 1 && act.closeTab(t)}>
         {#if t.loading}<span class="i busy" style:--i="url({loading})"></span>
         {:else if t.icon && t.icon !== info}<img src={t.icon} alt="" onerror={() => (t.icon = '')} />
@@ -42,14 +51,17 @@
       </button>
       <button class="shut" title="Close tab" aria-label="Close {t.title || labelFor(t.url)}" onclick={() => act.closeTab(t)}><span class="i" style:--i="url({close})"></span></button>
     </div>
+    {/if}
   {/each}
   {@render rows(['sep', { label: 'View All Tabs' }], onclose)}
 {/snippet}
+{#snippet all()}{@render rows(groups, onclose)}{/snippet}
 {#snippet list()}{@render rows(containers, onclose)}{/snippet}
 
 <style>
   /* .all-tabs-item: the row and its close button share one hover shape */
   .tab-row { display: flex; margin: 0 8px; border-radius: 16px; }
+  .grouped { margin-left: 32px; }
   .tab-row:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
   .tab-row .item { flex: 1; min-width: 0; width: auto; margin: 0; }
   .tab-row button.item:hover:not(:disabled) { background: none; }

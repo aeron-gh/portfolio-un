@@ -83,7 +83,7 @@
     open = list;
     selected = -1;
     await tick();
-    input?.select();
+    if (hasKeys()) input?.select(); // select() also takes the keyboard, from a panel or window opened since
   }
   /** New Tab's search box: the keys come here, and the box looks focused until something is typed. */
   export function takeKeys(): void {

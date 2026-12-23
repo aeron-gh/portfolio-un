@@ -108,8 +108,8 @@ test('Ctrl+T opens a tab and Ctrl+W closes it; Ctrl+Shift+T brings back only a t
   await page.keyboard.press('Control+w');
   await expect(tabs).toHaveCount(1);
   await page.keyboard.press('Control+Shift+t');
-  await expect(tabs).toHaveCount(2);
   await expect(ff(page).locator('.tab.selected .label')).toHaveText('Problem loading page');
+  await expect(tabs).toHaveCount(1); // the lone New Tab made room for it
 });
 
 test('About Firefox opens from Help and Report, and Escape closes it', async ({ page }) => {
@@ -358,8 +358,34 @@ test('☰ History opens a closed tab again, and Back returns to the list before'
   await row(page, 'Back').click();
   await expect(row(page, 'Search History')).toBeVisible();
   await row(page, 'Recently Closed Tabs').click();
-  await row(page, 'Page Two').click();
+  await row(page, 'Page Two Ctrl+Shift+T').click();
   await expect(tabs(page)).toHaveText(['Page One', 'Page Two']);
+});
+
+test('Reopen all tabs keeps a lone New Tab, and a closed tab’s own row does not', async ({ page }) => {
+  await sites(page);
+  await open(page);
+  await page.keyboard.press('Control+t');
+  await visit(page, 'one.test');
+  await expect(ff(page)).toHaveAttribute('aria-label', /^Page One/);
+  await page.keyboard.press('Control+w');
+  await expect(tabs(page)).toHaveText(['New Tab']);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Reopen all tabs').click();
+  await expect(tabs(page)).toHaveText(['New Tab', 'Page One']);
+  await page.keyboard.press('Control+w');
+  await page.keyboard.press('Control+Shift+t');
+  await expect(tabs(page)).toHaveText(['Page One']);
+  await page.keyboard.press('Control+t');
+  await tabs(page).first().click({ button: 'middle' });
+  await expect(tabs(page)).toHaveText(['New Tab']);
+  await press(page, 'Open application menu');
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Page One Ctrl+Shift+T').click();
+  await expect(tabs(page)).toHaveText(['Page One']);
 });
 
 test('☰ Bookmarks has Firefox’s own four, and shows the bookmarks toolbar', async ({ page }) => {
@@ -1913,4 +1939,257 @@ test('New Folder in the star’s tree makes a folder, and the next bookmark goes
   await star(page).click();
   await location.click(); // the folders used last stand under Choose…
   await expect(listed(page)).toHaveText(['Bookmarks Toolbar', 'Bookmarks Menu', 'Other Bookmarks', 'Choose…', 'Read later']);
+});
+
+// Two pages and a New Tab, the first two in a group with this name
+const group = (page: Page) => ff(page).locator('.strip [data-group]');
+async function newGroup(page: Page, at: number, name: string) {
+  await tabs(page).nth(at).click({ button: 'right' });
+  const fresh = item(page, 'Add Tab to New Group');
+  if (await fresh.count()) await fresh.click();
+  else {
+    await item(page, 'Add Tab to Group').hover();
+    await item(page, 'New Group').click();
+  }
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+  await expect(panel(page)).toHaveCount(0);
+}
+async function threeTabs(page: Page) {
+  await sites(page);
+  await open(page);
+  await visit(page, 'one.test');
+  await expect(tabs(page).last()).toContainText('Page One');
+  await page.keyboard.press('Control+t');
+  await visit(page, 'two.test');
+  await expect(tabs(page).last()).toContainText('Page Two');
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveCount(3);
+}
+async function grouped(page: Page) {
+  await threeTabs(page);
+  await newGroup(page, 0, 'Work');
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Add Tab to Group').hover();
+  await item(page, 'Work').click();
+}
+const listing = (page: Page) => panel(page).locator('.view:not([inert]) .label');
+const inGroup = (page: Page) => ff(page).locator('.tab.line');
+const editGroup = async (page: Page, name: string) => {
+  await group(page).click({ button: 'right' });
+  await row(page, name).click();
+};
+
+test('a new tab group takes its name and colour while they are chosen, and Cancel takes it apart', async ({ page }) => {
+  await threeTabs(page);
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Add Tab to New Group').click();
+  await expect(panel(page).getByRole('heading')).toHaveText('Create tab group');
+  await expect(panel(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(tabs(page).nth(1)).toHaveClass(/selected/);
+  const label = group(page).getByRole('button');
+  await expect(label).toHaveCSS('background-color', 'rgb(69, 95, 231)'); // blue is the first colour
+  expect((await label.boundingBox())!.width).toBe(32); // without a name it is a dot
+  await page.keyboard.type('Work');
+  await expect(label).toHaveText('Work');
+  await panel(page).getByRole('radio', { name: 'Green' }).click();
+  await expect(label).toHaveCSS('background-color', 'rgb(0, 136, 101)');
+  await page.keyboard.press('ArrowRight'); // the next colour, gray
+  await expect(label).toHaveCSS('background-color', 'rgb(81, 80, 84)');
+  await row(page, 'Cancel').click();
+  await expect(group(page)).toHaveCount(0);
+  await expect(tabs(page)).toHaveCount(3);
+
+  await newGroup(page, 1, 'Kept');
+  await newGroup(page, 2, 'Other'); // a second group takes the next colour
+  await expect(group(page).last().getByRole('button')).toHaveCSS('background-color', 'rgb(149, 64, 200)');
+  await tabs(page).nth(1).click({ button: 'right' });
+  await item(page, 'Remove from Group').click();
+  await expect(group(page)).toHaveText(['Other']); // a group without tabs is gone
+});
+
+test('a folded group hides its tabs but the one in front, and its name lists them', async ({ page }) => {
+  await grouped(page);
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  const label = group(page).getByRole('button');
+  await expect(label).toHaveAttribute('title', 'Work — Expanded');
+  await tabs(page).nth(1).click();
+  await label.click();
+  const more = ff(page).getByRole('button', { name: '1 more tab' });
+  await expect(more).toHaveText('+1');
+  await expect.poll(async () => (await inGroup(page).first().boundingBox())!.width).toBe(0);
+  await expect(ff(page)).toHaveAttribute('aria-label', /Page Two/);
+
+  await page.keyboard.press('Control+Tab');
+  await expect(ff(page).locator('.tab.selected')).toContainText('New Tab');
+  await expect(more).toHaveCount(0);
+  await page.keyboard.press('Control+Tab'); // no other tab is in sight
+  await expect(ff(page).locator('.tab.selected')).toContainText('New Tab');
+
+  await page.mouse.move(900, 600);
+  await label.hover();
+  const list = ff(page).locator('.card.list');
+  await expect(list.getByRole('button')).toHaveText(['Page One', 'Page Two']);
+  await list.getByRole('button', { name: 'Page One' }).click(); // the list stays while the pointer goes into it
+  await expect(ff(page)).toHaveAttribute('aria-label', /Page One/);
+  await expect(label).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(label).toHaveAttribute('aria-expanded', 'true');
+
+  await tabs(page).first().click();
+  await page.keyboard.press('Control+t'); // + makes a tab at the end, out of the group
+  await expect(inGroup(page)).toHaveCount(2);
+  await editGroup(page, 'New tab in group');
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+});
+
+test('a saved group waits in the lists of groups, and a deleted one in the closed tabs', async ({ page }) => {
+  await grouped(page);
+  await editGroup(page, 'Save and close group');
+  await expect(ff(page).getByRole('alert')).toHaveText('Tab group saved');
+  await expect(tabs(page)).toHaveText([/New Tab/]);
+  await press(page, 'Search and manage tabs');
+  await expect(listing(page)).toHaveText(['Search All Tabs', 'New Container Tab', 'Work', 'New Tab', 'View All Tabs']);
+  await row(page, 'Work').click();
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  await expect(tabs(page).first()).toContainText('New Tab'); // it opens at the end
+  await expect(ff(page).locator('.tab.selected')).toContainText('Page One');
+
+  await editGroup(page, 'Delete group');
+  await expect(tabs(page)).toHaveCount(1);
+  await press(page, 'Open application menu');
+  await row(page, 'Tab groups').click();
+  await expect(panel(page)).toContainText('Tidy up your tabs');
+  await row(page, 'Back').click();
+  await row(page, 'History').click();
+  await row(page, 'Recently Closed Tabs').click();
+  await row(page, 'Work').click();
+  await expect(listing(page)).toHaveText(['Page One', 'Page Two', 'Reopen tab group']);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+Shift+t');
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/]); // the empty tab that was alone made room
+  await expect(group(page)).toHaveText(['Work']);
+});
+
+test('the lists of tabs and groups show a group’s tabs under its name, and right-click deletes it', async ({ page }) => {
+  await grouped(page);
+  await press(page, 'Search and manage tabs');
+  await expect(listing(page)).toHaveText(['Search All Tabs', 'New Container Tab', 'Work', 'Work', 'Page One', 'Page Two', 'New Tab', 'View All Tabs']);
+  await row(page, 'Work').first().click({ button: 'right' });
+  await expect(item(page, 'Move Group to This Window')).toBeDisabled();
+  await item(page, 'Delete Group').click();
+  await expect(tabs(page)).toHaveText([/New Tab/]);
+  await page.keyboard.press('Escape');
+
+  await press(page, 'Open application menu');
+  await row(page, 'Tab groups').click();
+  await row(page, 'Create a tab group').click();
+  await expect(tabs(page)).toHaveCount(2);
+  await expect(panel(page).getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await expect(ff(page).locator('.tab.selected')).toHaveCount(1);
+  await expect(tabs(page).first()).toHaveClass(/selected/); // the new tab stays behind
+});
+
+test('a group moves to a new window, and a tab of the old window joins it from the menu', async ({ page }) => {
+  await grouped(page);
+  await editGroup(page, 'Move group to new window');
+  const wins = page.locator('.window[data-app="firefox"]');
+  await expect(wins).toHaveCount(2);
+  const moved = wins.last();
+  await expect(moved.getByRole('tab')).toHaveText([/Page One/, /Page Two/]);
+  await expect(moved.locator('.strip [data-group]')).toHaveText('Work');
+  await expect(tabs(page)).toHaveCount(1);
+  await page.keyboard.press('Control+t');
+  await expect(moved.getByRole('tab')).toHaveCount(3);
+  await moved.getByRole('tab').last().click({ button: 'right' });
+  await moved.getByRole('menuitem', { name: 'Add Tab to Group' }).hover();
+  await moved.getByRole('menuitem', { name: 'Work' }).click();
+  await expect(moved.locator('.tab.line')).toHaveCount(3);
+
+  await moved.getByRole('button', { name: 'Close', exact: true }).click(); // the window behind it has the keyboard now
+  await page.keyboard.press('Control+t');
+  await expect(tabs(page)).toHaveCount(2);
+});
+
+/** Takes a tab or a group's name and moves it by these steps along the strip. */
+async function along(page: Page, el: Locator, ...steps: number[]) {
+  const r = (await el.boundingBox())!;
+  const x = r.x + Math.min(50, r.width / 2);
+  await page.mouse.move(x, r.y + 20);
+  await page.mouse.down();
+  for (const by of steps) await page.mouse.move(x + by, r.y + 20, { steps: 4 });
+}
+
+test('a tab held over another one makes a group of the two, and Escape takes it apart', async ({ page }) => {
+  await threeTabs(page);
+  await along(page, tabs(page).first(), 135);
+  await expect(ff(page).locator('[data-aim]')).toContainText('Page Two');
+  await expect(ff(page).locator('[data-aim] .tab-bg')).toHaveCSS('background-color', 'rgb(123, 178, 255)');
+  await page.mouse.up();
+  await expect(panel(page).getByRole('heading')).toHaveText('Create tab group');
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/]);
+  await page.keyboard.type('Pair');
+  await expect(group(page)).toHaveText('Pair');
+  await page.keyboard.press('Escape');
+  await expect(group(page)).toHaveCount(0);
+  await expect(tabs(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+
+  await along(page, tabs(page).first(), 135, 300); // not held: it only goes past
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText([/Page Two/, /Page One/, /New Tab/]);
+  await expect(group(page)).toHaveCount(0);
+});
+
+test('a tab dragged into a group joins it, and one dragged past its end leaves it', async ({ page }) => {
+  await grouped(page);
+  await along(page, tabs(page).last(), -112);
+  await expect(tabs(page).last()).toHaveAttribute('data-join', 'yes'); // it shows the group's line
+  await page.mouse.move(700, 90, { steps: 4 });
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveCount(3);
+  await expect(inGroup(page).last()).not.toContainText('New Tab');
+
+  await tabs(page).last().click({ button: 'right' });
+  await item(page, 'Remove from Group').click();
+  await expect(inGroup(page)).toHaveCount(2);
+  const out = await inGroup(page).last().innerText();
+  await along(page, inGroup(page).last(), 100, 215);
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveCount(1);
+  await expect(tabs(page).last()).toContainText(out.trim());
+});
+
+test('a tab dropped on a folded group’s name goes into the group, which stays folded', async ({ page }) => {
+  await grouped(page);
+  await tabs(page).last().click();
+  await group(page).getByRole('button').click();
+  await expect.poll(async () => (await inGroup(page).first().boundingBox())!.width).toBe(0);
+  await along(page, tabs(page).last(), -30);
+  await expect(ff(page).locator('[data-aim]')).toHaveText('Work');
+  await page.mouse.up();
+  await expect(inGroup(page)).toHaveText([/Page One/, /Page Two/, /New Tab/]);
+  await expect(group(page).getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+  await expect(ff(page).getByRole('button', { name: '2 more tabs' })).toHaveText('+2');
+});
+
+test('a group is dragged by its name: it folds, goes past a tab or out of the window, and unfolds', async ({ page }) => {
+  await grouped(page);
+  const name = group(page).getByRole('button');
+  await along(page, name, 20);
+  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  await expect(ff(page).getByRole('tab').filter({ visible: true })).toHaveText([/New Tab/]);
+  await page.mouse.move(700, 90, { steps: 6 });
+  await page.mouse.up();
+  await expect(tabs(page)).toHaveText([/New Tab/, /Page One/, /Page Two/]);
+  await expect(name).toHaveAttribute('aria-expanded', 'true');
+  await expect(inGroup(page)).toHaveCount(2);
+
+  await along(page, name, 20);
+  await page.mouse.move(900, 500, { steps: 6 });
+  await page.mouse.up();
+  const wins = page.locator('.window[data-app="firefox"]');
+  await expect(wins).toHaveCount(2);
+  await expect(wins.last().getByRole('tab')).toHaveText([/Page One/, /Page Two/]);
+  await expect(wins.last().locator('.strip [data-group]')).toHaveText('Work');
+  await expect(tabs(page)).toHaveText([/New Tab/]);
 });

@@ -56,7 +56,7 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Firefox: the menus' other views | History, Bookmarks, More Tools and the rest close the menu | Each slides in its own view |
 | Firefox: find bar, fullscreen, private window, profile manager | Not built | Ctrl+F, F11, Ctrl+Shift+P and the dock's Open Profile Manager |
 | Firefox: results while typing | One row: "Search with Google" or "Visit" | Google's suggestions, history and bookmarks, and the "Press tab to select" engines |
-| Firefox: tabs | No dragging, no preview card on hover | Tabs drag to reorder or into a new window, and hovering shows a card |
+| Firefox: tabs | No pinned tabs, containers or Split View, and groups suggest no tabs | Pin Tab, New Container Tab and Add Split View work, and a group suggests more of the open tabs |
 | Firefox: the page's right-click menu | Nothing on New Tab and error pages. Inside a site, the visitor's browser shows its own menu | Firefox's page menu |
 | Firefox: the domain in the address bar | The last two parts of the name are picked out | The public suffix list, so `bbc.co.uk` is picked out whole |
 | Firefox: VPN button and New Tab "…" menus | Not shown, or do nothing | The VPN button, the shortcut menus and the Add Shortcut dialog |

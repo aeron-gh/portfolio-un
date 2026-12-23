@@ -1,18 +1,18 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // "Saved to bookmarks", under the menu button for 3 seconds (browser.js ConfirmationHint)
+  // "Saved to bookmarks" or "Tab group saved", under the menu button for 3 seconds (browser.js ConfirmationHint)
   import { onMount } from 'svelte';
   import tick from './icons/success-animation.svg?url';
   import type { PanelProps } from './Panel.svelte';
 
-  let { anchor, onclose }: PanelProps = $props();
+  let { anchor, name, onclose }: PanelProps = $props();
   let el = $state<HTMLElement>();
   let at = $state({ left: 0, top: 0 });
   onMount(() => {
     el!.showPopover(); // the top layer: it reaches over the window's edge
     const r = anchor.querySelector('.box')!.getBoundingClientRect();
-    at = { left: Math.min(Math.round(r.left), innerWidth - el!.offsetWidth), top: Math.round(r.bottom) };
+    at = { left: name === 'saved' ? Math.min(Math.round(r.left), innerWidth - el!.offsetWidth) : Math.round(r.right) - 1 - el!.offsetWidth, top: Math.round(r.bottom) };
     const timer = setTimeout(onclose, 3000);
     return () => clearTimeout(timer);
   });
@@ -21,7 +21,7 @@
 <svelte:window onpointerdown={onclose} />
 
 <div class="saved" popover="manual" role="alert" bind:this={el} style:left="{at.left}px" style:top="{at.top}px">
-  <span class="tick" style:--i="url({tick})"></span>Saved to bookmarks
+  <span class="tick" style:--i="url({tick})"></span>{name === 'saved' ? 'Saved to bookmarks' : 'Tab group saved'}
 </div>
 
 <style>

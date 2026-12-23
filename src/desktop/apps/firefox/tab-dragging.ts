@@ -4,10 +4,12 @@ import { grab, type Point } from '../../system/drag-grab';
 import { close } from '../../wm/wm.svelte';
 import { aim, liftLink, pulled, raised } from './dragging';
 import tabPin from './icons/tab-pin.svg?url';
-import { adopt, browsers, detach, moveTab, type Browser } from './session.svelte';
+import { paint, tint, type Color } from './group-colors';
+import { adopt, adoptGroup, browsers, detach, newGroup, nextColor, place, tabsOf, toEnd, type Browser, type Group, type Tab } from './session.svelte';
 import { labelFor } from './url';
 
 const OVER = 0.8; // browser.tabs.dragDrop.moveOverThresholdPercent
+const HOLD = 240; // browser.tabs.dragDrop.createGroup.delayMS
 const BELOW = 15; // #tabbrowser-tabs[movingtab]: the strip reaches lower during a drag
 const SLIDE = { duration: 200, easing: 'cubic-bezier(.07, .95, 0, 1)' }; // --tab-dragover-transition
 const [WIDTH, HEIGHT] = [160, 90];
@@ -32,47 +34,140 @@ function thumbnail(page: HTMLElement): HTMLElement {
   return image;
 }
 
-/** Every press in the window: a tab, a link or the page's icon may be dragged. */
-export function lift(e: PointerEvent, b: Browser): void {
+/** A group's name under the pointer. */
+function tag(el: HTMLElement): HTMLElement {
+  const image = el.cloneNode(true) as HTMLElement;
+  image.popover = 'manual';
+  image.ariaHidden = 'true';
+  image.inert = true;
+  delete image.dataset.group;
+  image.style.cssText += '; position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible; opacity: .49; filter: brightness(.8) contrast(1.4)'; // measured in both themes
+  return image;
+}
+
+/** Every press in the window: a tab, a group's name, a link or the page's icon may be dragged. ask: names a new group. */
+export function lift(e: PointerEvent, b: Browser, ask: (g: Group) => void): void {
   const target = e.target as Element;
-  const el = target.closest<HTMLElement>('.tab');
+  const el = target.closest<HTMLElement>('.tab, .strip [data-group]');
   if (e.button || target.closest('.tab .close')) return;
-  if (el) pulled(e, (now, from) => dragTab(now, from, el, b));
+  if (el) pulled(e, (now, from) => dragTab(now, from, el, b, ask));
   else liftLink(e, b.tabs.find((t) => t.id === b.active)!);
 }
 
-function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): void {
+function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser, ask: (g: Group) => void): void {
   const strip = el.parentElement!;
-  const all = [...strip.querySelectorAll<HTMLElement>('.tab')];
-  const lefts = all.map((t) => t.getBoundingClientRect().left);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tab = b.tabs.find((t) => t.id === +el.dataset.tab!);
+  const group = tab ? undefined : b.tabs.find((t) => t.group?.id === +el.dataset.group!)!.group!;
+  const mine = group ? tabsOf(b, group) : [];
+  const unfold = !!group && !group.folded; // a group folds while its name is dragged
+  const cells = () => [...strip.querySelectorAll<HTMLElement>('.tab, [data-group]')];
+  if (group) {
+    const seen = new Map(cells().map((c) => [c, c.getBoundingClientRect().left]));
+    seen.forEach((_, c) => (c.style.transition = 'none'));
+    flushSync(() => (group.folded = true));
+    el.style.margin = '0 -6px 0 6px'; // a name in the hand stands a bit apart
+    // The tab in front and its counter are hidden too (isTabVisibleInGroup)
+    for (let c = el.nextElementSibling as HTMLElement; c.matches('.tab.line, .count') && (c.matches('.count') || mine.some((t) => t.id === +c.dataset.tab!)); c = c.nextElementSibling as HTMLElement) c.style.display = 'none';
+    seen.forEach((was, c) => {
+      const now = c.getBoundingClientRect().left;
+      if (!still && was !== now) c.animate([{ transform: `translateX(${was - now}px)` }, { transform: 'none' }], 100);
+    });
+  }
+  /** The tab or the group a cell stands for. */
+  const of = (c: HTMLElement): Tab | Group => {
+    const t = b.tabs.find((t) => (c.dataset.tab ? t.id === +c.dataset.tab : t.group?.id === +c.dataset.group!))!;
+    return c.dataset.tab ? t : t.group!;
+  };
+  const all = cells().filter((c) => c === el || (!c.matches('.folded') && !mine.some((t) => t.id === +c.dataset.tab!)));
+  const boxes = all.map((c) => c.getBoundingClientRect());
   const { left, right, width } = el.getBoundingClientRect();
   const box = strip.getBoundingClientRect();
   const edge = Math.min(strip.lastElementChild!.getBoundingClientRect().left, box.right); // of the + button
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const me = all.indexOf(el);
-  let place = me; // before which tab it goes, as they were at the start
+  let to = me; // before which cell it goes, as they were at the start
   let last = from.x;
+  let goal: { by: Tab | Group; before: boolean; make?: boolean; into?: Group } | null = null; // what a drop does
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const color = nextColor();
 
-  /** How far a tab moves aside when the dragged one goes to a place. */
+  /** How far a cell moves aside when the dragged one goes to a place. */
   const shift = (i: number, to: number) => (i < me && i >= to ? width : i > me && i < to ? -width : 0);
+  /** The line under the dragged tab: a group's, or none. */
+  function join(c?: Color): void {
+    if (!tab) return;
+    el.dataset.join = c ? 'yes' : '';
+    el.style.setProperty('--g', c ? paint(c) : '');
+  }
+  function unlit(): void {
+    clearTimeout(timer);
+    all.forEach((c) => delete c.dataset.aim);
+  }
+  /** _animateTabMove */
   function slide(x: number): void {
     if (x === last) return;
     const forward = x > last;
     last = x;
+    clearTimeout(timer);
     const by = Math.min(Math.max(x - from.x, box.left - left), edge - 1 - right);
     el.style.transform = `translateX(${by}px)`;
-    const at = (i: number) => lefts[i] + shift(i, place);
+    const at = (i: number, to: number) => boxes[i].left + shift(i, to);
+    /** How much of the smaller one of the two is covered (greatestOverlap). */
+    const cover = (i: number, to: number) => {
+      const [a, z] = [left + by, at(i, to)];
+      return Math.min(1, Math.max(0, a < z ? a + width - z : z + boxes[i].width - a) / Math.min(width, boxes[i].width));
+    };
     const front = (forward ? right : left) + by;
-    const under = all.findIndex((_, i) => i !== me && front >= at(i) && front <= at(i) + width);
-    if (under < 0) return;
-    const over = 1 - Math.abs(left + by - at(under)) / width > OVER;
-    place = forward ? under + +over : over ? under : Math.min(under + 1, place);
-    all.forEach((t, i) => i !== me && (t.style.transform = `translateX(${shift(i, place)}px)`));
+    let i = all.findIndex((_, i) => i !== me && front >= at(i, to) && front <= at(i, to) + boxes[i].width);
+    let next = i;
+    if (i < 0) {
+      next = to; // over no cell: it stays by the one at its place
+      i = Math.min(to, all.length - (me === all.length - 1 ? 2 : 1));
+      if (i < 0 || i === me) return;
+    }
+    const over = cover(i, to) > OVER;
+    if (forward && over) next++;
+    else if (!forward && !over) next = Math.min(next + 1, to);
+    const covered = cover(i, next);
+    const before = left + by < at(i, next);
+    const thing = of(all[i]);
+    const name = 'folded' in thing;
+    const its = name ? thing : thing.group;
+    const held = goal;
+    goal = { by: thing, before };
+    if (group) {
+      if (its && (!its.folded || tabsOf(b, its).some((t) => t.id === b.active))) {
+        // Never into another group: before its name, or behind its last tab
+        goal = { by: its, before: name };
+        next = name ? i : all.findLastIndex((c) => c !== el && [of(c), (of(c) as Tab).group].includes(its)) + 1;
+      }
+    } else if (covered > 1 - OVER && (name ? thing.folded : !its)) {
+      if (all[i].dataset.aim === undefined) unlit();
+      else goal = { ...held!, before }; // it stays lit while the tab moves on it
+      timer = setTimeout(() => {
+        goal = { by: thing, before, make: !name, into: name ? thing : undefined };
+        all[i].dataset.aim = '';
+        all[i].style.cssText += tint(name ? thing.color : color);
+        join();
+      }, HOLD);
+    } else {
+      unlit();
+      if (its && !name && !before && covered < 1 - OVER && thing === tabsOf(b, its).findLast((t) => t !== tab)) goal = { by: its, before };
+      else if (name) goal = before || thing.folded ? goal : { by: tabsOf(b, thing).find((t) => t !== tab) ?? thing, before: true };
+      join('folded' in goal.by ? undefined : goal.by.group?.color);
+    }
+    to = next;
+    all.forEach((c, i) => i !== me && (c.style.transform = shift(i, to) ? `translateX(${shift(i, to)}px)` : ''));
   }
-  const reset = () => all.forEach((t) => (t.style.cssText = ''));
+  const looks = all.map((c) => c.style.cssText);
+  function reset(): void {
+    unlit();
+    delete el.dataset.join;
+    all.forEach((c, i) => (c.style.cssText = looks[i]));
+    el.style.margin = '';
+  }
 
-  const tab = b.tabs[me];
-  const { url, title, icon } = tab;
+  const { url, title, icon } = tab ?? { url: '', title: '', icon: '' };
   const win = el.closest<HTMLElement>('.window')!;
   let image: HTMLElement;
   let inStrip = false;
@@ -97,19 +192,20 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): voi
   const held = grab(e, {
     from,
     picture: () => {
-      image = thumbnail(el.closest('.ff')!.querySelector<HTMLElement>('.panel.shown .page')!);
+      image = group ? tag(el) : thumbnail(el.closest('.ff')!.querySelector<HTMLElement>('.panel.shown .page')!);
       el.closest('.ff')!.append(image);
       image.showPopover();
-      all.forEach((t) => (t.style.transition = still || t === el ? '' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
+      all.forEach((t) => (t.style.transition = still || t === el ? 'none' : `transform ${SLIDE.duration}ms ${SLIDE.easing}`));
       el.style.zIndex = '3';
-      return { image, hotspot: { x: -20, y: -20 } }; // dragImageOffset, and the panel's margin
+      return { image, hotspot: group ? { x: -13, y: -16 } : { x: -20, y: -20 } }; // dragImageOffset, and the margins
     },
     over: (at) => {
       const { x, y } = at;
-      const action = bar.over(at);
+      const action = tab ? bar.over(at) : null;
       const under = document.elementFromPoint(x, y);
       inStrip = !!under && win.contains(under) && x >= box.left && x < box.right && y >= box.top && y < box.bottom + BELOW;
       if (inStrip) slide(x);
+      else unlit();
       other = visiting(under && !win.contains(under) ? under.closest<HTMLElement>('.tabs') : null, x);
       const own = win.getBoundingClientRect();
       away = x <= own.left || x >= own.right || y <= own.top || y >= box.top + 1.5 * box.height;
@@ -119,16 +215,26 @@ function dragTab(e: PointerEvent, from: Point, el: HTMLElement, b: Browser): voi
       pin.remove();
       bar.end(dropped);
       if (!inStrip || !dropped) reset();
-      if (released && !dropped && away && all.length > 1) detach(b, tab);
+      strip.querySelectorAll<HTMLElement>('.tab, .count').forEach((c) => (c.style.display = ''));
+      if (unfold) group.folded = false;
+      if (released && !dropped && away && b.tabs.length > (mine.length || 1)) detach(b, tab ?? mine[0], group);
     },
     drop: () => {
-      if (other) return adopt(b, tab, other.to, other.at, () => close(win.dataset.win!));
+      if (other) return tab ? adopt(b, tab, other.to, other.at, () => close(win.dataset.win!)) : adoptGroup(b, group!, other.to, other.at, () => close(win.dataset.win!));
       if (!inStrip) return bar.drop();
-      const seen = all.map((t) => t.getBoundingClientRect().left);
+      const seen = new Map(all.map((t) => [t, t.getBoundingClientRect().left]));
+      const { by, before, make, into } = goal ?? {};
       reset();
-      flushSync(() => moveTab(b, tab, place > me ? place - 1 : place));
+      if (make) {
+        const g = newGroup(b, by as Tab, false);
+        place(b, tab!, by!, before!);
+        return ask(g);
+      }
+      if (into) return void (tab!.group !== into && toEnd(b, tab!, into));
+      if (!by) return;
+      flushSync(() => place(b, tab ?? group!, by, before!));
       // Each one glides from where it was seen to its new place.
-      if (!still) all.forEach((t, i) => t.animate([{ transform: `translateX(${seen[i] - t.getBoundingClientRect().left}px)` }, { transform: 'none' }], SLIDE));
+      if (!still && tab) seen.forEach((x, t) => t.isConnected && t.animate([{ transform: `translateX(${x - t.getBoundingClientRect().left}px)` }, { transform: 'none' }], SLIDE));
     },
   });
 }

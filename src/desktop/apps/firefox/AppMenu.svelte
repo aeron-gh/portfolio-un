@@ -10,6 +10,7 @@
   import plus from './icons/add-circle-fill.svg?url';
   import close from './icons/close.svg?url';
   import { LOCAL } from './engines';
+  import { groupRow, groupRows } from './groups';
   import globe from './icons/defaultFavicon.svg?url';
   import fullscreen from './icons/fullscreen.svg?url';
   import kit from './icons/kit-signed-out.svg?url';
@@ -19,7 +20,7 @@
   import historyKit from './icons/sync-history.svg?url';
   import groupsKit from './icons/tab-groups-kit.svg?url';
   import Panel, { rows, type Item, type PanelProps, type Row } from './Panel.svelte';
-  import { history, marks, prefs, reopenTab, type Visit } from './session.svelte';
+  import { addTab, history, marks, newGroup, prefs, reopenTab, shelf, type Closed, type Shelved, type Visit } from './session.svelte';
   import { bestTitle } from './url';
 
   let { anchor, b, tab, act, onclose }: PanelProps = $props();
@@ -56,7 +57,7 @@
     { label: 'Help and Report', nav: true, run: to('help') },
   ];
   const past = $derived<Item[]>([
-    { label: 'Recently Closed Tabs', nav: true, disabled: !b.closed.length, run: to('closed') },
+    { label: 'Recently Closed Tabs', nav: true, disabled: !gone.length, run: to('closed') },
     { label: 'Recently Closed Windows', nav: true, disabled: true }, // ponytail: closed windows are not kept
     { label: 'Search History', run: () => act.search(LOCAL[2], false) },
     'sep',
@@ -65,10 +66,27 @@
     { head: 'Recent history' },
     ...history.slice(0, 42).map(site), // CustomizableWidgets: maxResults=42
   ]);
-  const closed = $derived<Item[]>([
-    ...b.closed.map((v, i): Row => ({ ...site(v), run: () => reopenTab(b, i) })).reverse(),
-    { label: 'Reopen all tabs', run: () => { while (b.closed.length) reopenTab(b); } },
-  ]);
+  /** What was closed, the newest first. A saved group is in the lists of groups instead. */
+  const gone = $derived(b.closed.filter((v) => !v.shut || !shelf.includes(v.shut)).reverse());
+  /** room: a lone empty tab goes away. The two buttons at the bottom leave it (onRestoreAllTabsCommand). */
+  const undo = (v: Closed, room: boolean) => reopenTab(b, b.closed.indexOf(v), room);
+  let opened = $state<Shelved>(); // the closed group whose tabs are listed
+  const hint = (first: boolean) => (first ? { keys: 'Ctrl+Shift+T' } : {});
+  const closed = $derived<Item[]>(gone.map((v, i): Row => (v.shut
+    ? { ...groupRow(v.shut, false, 'Unnamed group'), nav: true, run: () => ((opened = v.shut), to('shut')()) }
+    : { ...site(v), ...hint(!i), run: () => undo(v, true) })));
+  /** One tab of a closed group comes back alone. */
+  function pick(i: number): void {
+    const [v] = opened!.pages.splice(i, 1);
+    if (!opened!.pages.length) b.closed = b.closed.filter((c) => c.shut !== opened);
+    addTab(b, v.url);
+  }
+  const groups = $derived(groupRows(b));
+  /** New Group: a new tab in a new group behind the others, and the panel that names it. */
+  function create(): void {
+    onclose();
+    act.nameGroup(newGroup(b, addTab(b, 'about:newtab', b.tabs.length, false, undefined), false));
+  }
   const markRows = $derived<Item[]>([
     { label: marks.some((m) => m.url === tab.url) ? 'Edit this bookmark…' : 'Bookmark current tab…', keys: 'Ctrl+D', run: act.star },
     { label: 'Search bookmarks', run: () => act.search(LOCAL[0], false) },
@@ -110,7 +128,8 @@
   views={{
     main: { body: mainView },
     history: { title: 'History', body: historyView, foot: historyFoot },
-    closed: { title: 'Recently Closed Tabs', body: closedView },
+    closed: { title: 'Recently Closed Tabs', body: closedView, foot: closedFoot },
+    shut: { title: opened ? opened.name || 'Unnamed group' : ' ', body: shutView, foot: shutFoot },
     bookmarks: { title: 'Bookmarks', body: bookmarksView, foot: bookmarksFoot },
     groups: { title: 'Tab groups', body: groupsView },
     tools: { title: 'More Tools', body: toolsView },
@@ -153,6 +172,9 @@
   {@render sync('history', historyKit)}
 {/snippet}
 {#snippet closedView()}{@render rows(closed, onclose)}{/snippet}
+{#snippet closedFoot()}{@render rows(['sep', { label: 'Reopen all tabs', run: () => gone.forEach((v) => undo(v, false)) }], onclose)}{/snippet}
+{#snippet shutView()}{@render rows((opened?.pages ?? []).map((v, i) => ({ ...site(v), ...hint(!i && gone[0]?.shut === opened), run: () => pick(i) })), onclose)}{/snippet}
+{#snippet shutFoot()}{@render rows(['sep', { label: 'Reopen tab group', run: () => undo(gone.find((v) => v.shut === opened)!, false) }], onclose)}{/snippet}
 {#snippet bookmarksView()}{@render rows(markRows, onclose)}{/snippet}
 {#snippet bookmarksFoot()}
   {@render rows(['sep', { label: 'Manage bookmarks', keys: 'Ctrl+Shift+O' }], onclose)}
@@ -176,12 +198,16 @@
 
 <!-- tab-groups-list.css: what shows while there are no groups -->
 {#snippet groupsView()}
+  {#if groups.length}
+    <div class="group-rows">{@render rows([{ label: 'New Group', run: create }, 'sep', ...groups], onclose)}</div>
+  {:else}
   <div class="groups">
     <img src={groupsKit} alt="" />
     <p class="groups-heading">Tidy up your tabs</p>
     <p class="groups-text">Drag one tab onto another or right-click a tab to start organizing. We’ll save your groups here so they’re easy to find later.</p>
-    <button class="btn" onclick={onclose}>Create a tab group</button>
+    <button class="btn" onclick={create}>Create a tab group</button>
   </div>
+  {/if}
 {/snippet}
 
 {#snippet helpView()}
@@ -197,6 +223,8 @@
 {/snippet}
 
 <style>
+  .group-rows :global([data-group]) { min-height: 38px; }
+  .group-rows :global(.i) { width: 22px; height: 22px; }
   .promo { display: flex; gap: 7.3333px; align-items: center; margin: 0 11px 11px; padding: 10px; }
   .promo img { width: 32px; flex: none; }
   .promo-text { flex: 1; display: flex; flex-direction: column; gap: 1.8333px; align-items: flex-start; }
