@@ -6,6 +6,7 @@ import type { Item } from './folders.svelte';
 import { COLORS, type Color } from './group-colors';
 import newTabIcon from './icons/icon32.png?url';
 import infoIcon from './icons/info.svg?url';
+import { imagePage } from './image-page';
 import { LINKS, type Link } from './links';
 
 /** What a tab shows: one of Firefox's own pages, a site in a frame, a local file, or an error page.
@@ -288,16 +289,24 @@ export async function go(tab: Tab, url: string, push = false, fresh = true): Pro
 /** Added to a local file's page: its frame is closed to us, so Find in Page sends it code to run. */
 const LISTENER = '<script>addEventListener("message",e=>{e.source==parent&&e.ports[0]?.postMessage((0,eval)(e.data))})</script>';
 
-function openFile(tab: Tab, url: string, fresh: boolean): void {
+async function openFile(tab: Tab, url: string, fresh: boolean): Promise<void> {
+  const nav = tab.nav;
   const path = decodeURIComponent(new URL(url).pathname);
-  let html: string;
-  try {
-    html = fs().read(path);
-  } catch {
-    return void set(tab, 'blank', ''); // ponytail: Firefox's "File not found" page, when files can vanish
+  const node = fs().stat(path);
+  let page: { title: string; html: string };
+  if (node?.url && node.mime?.startsWith('image/')) {
+    page = await imagePage(node.name, node.mime, node.url);
+    if (nav !== tab.nav) return; // the tab went somewhere else meanwhile
+  } else {
+    let html: string;
+    try {
+      html = fs().read(path);
+    } catch {
+      return void set(tab, 'blank', ''); // ponytail: Firefox's "File not found" page, when files can vanish
+    }
+    page = { title: /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].trim() ?? '', html };
   }
-  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1].trim();
-  set(tab, 'file', title ?? '', '', html + LISTENER);
+  set(tab, 'file', page.title, '', page.html + LISTENER);
   if (fresh) remember(tab);
 }
 

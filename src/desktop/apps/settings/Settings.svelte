@@ -36,6 +36,7 @@
     multitasking: () => import('./Multitasking.svelte'),
     background: () => import('./Appearance.svelte'),
     ubuntu: () => import('./UbuntuDesktop.svelte'),
+    applications: () => import('./Applications.svelte'),
     notifications: () => import('./Notifications.svelte'),
     search: () => import('./Search.svelte'),
     mouse: () => import('./Mouse.svelte'),

@@ -15,7 +15,7 @@
 
 <div class="toast" class:wide={button} role="status">
   <span class="title">{title}</span>
-  {#if button}<button class="adw-button toast-button" onclick={onbutton}>{button}</button>{/if}
+  {#if button}<button class="adw-button text toast-button" onclick={onbutton}>{button}</button>{/if}
   <button class="adw-button flat circular" aria-label="Dismiss" title="Dismiss" onclick={ondismiss}>
     <span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span>
   </button>

@@ -5,6 +5,8 @@
    *  (GTK_BUTTON_ROLE_RADIO): a dot in a ring. */
   export type MenuItem = {
     label: string;
+    /** 16px, right before the label. */
+    icon?: string;
     accel?: string;
     disabled?: boolean;
     checked?: boolean;
@@ -86,7 +88,7 @@
       onfocus={() => select(item)}
       onpointerenter={(e) => hover(item, e)}
       onpointerleave={() => (lit = null)}
-      >{#if item.checked !== undefined}<span class={['check', item.radio && 'radio']} class:on={item.checked} style:--icon={`url(${item.radio ? bullet : check})`}></span>{/if}<span
+      >{#if item.checked !== undefined}<span class={['check', item.radio && 'radio']} class:on={item.checked} style:--icon={`url(${item.radio ? bullet : check})`}></span>{/if}{#if item.icon}<img src={item.icon} alt="" width="16" height="16" />{/if}<span
         class="label" data-text={cls === 'row' ? item.label : undefined}>{cls === 'row' ? '' : item.label}</span>{#if item.accel}<span class="accel" data-text={cls === 'row' ? item.accel : undefined}>{cls === 'row' ? '' : item.accel}</span>{/if}{#if item.submenu}<span class="arrow right" style:--icon={`url(${icon('go-next-symbolic')})`}></span>{/if}</button
     >
   {/each}
@@ -141,6 +143,7 @@
   .modelbutton:active { background-color: color-mix(in srgb, currentColor 19%, transparent); }
   .modelbutton:disabled { opacity: .5; background: none; }
   .label { flex: 1; }
+  img { flex: none; margin-right: 2px; }
   /* popover.menu check(.left): 14px + 2 × 2px, no box, a tick when on. */
   .check { flex: none; width: 18px; height: 18px; margin: 0 6px 0 -2px; }
   .check.on { background: currentColor; mask: var(--icon) center / 14px no-repeat; }

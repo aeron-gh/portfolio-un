@@ -24,7 +24,8 @@
   import { endSwitch } from './switcher.svelte';
   import { cancelEndSession, endSession } from '../system/end-session.svelte';
   import { answer, polkit } from '../system/polkit.svelte';
-  import { quitAll, tiling } from '../wm/wm.svelte';
+  import { launch, quitAll, tiling } from '../wm/wm.svelte';
+  import type { AppId } from '../apps/registry';
   import { currentStyle, screenFade, settings } from '../system/settings.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
   import { openLayer } from '../system/layers.svelte';
@@ -127,6 +128,7 @@
     const tidy = () => prefs.emptyTrash && import('../apps/files/housekeeping').then((m) => m.tidyTrash());
     tidy();
     const hourly = setInterval(tidy, 3_600_000);
+    for (const [key, on] of Object.entries(prefs.apps)) if (on && key.endsWith('/autostart')) launch(key.slice(0, -10) as AppId).catch(() => {});
     // Leaving the session (log out, restart, power off) quits every app; the next login starts clean.
     return () => {
       clearInterval(hourly);

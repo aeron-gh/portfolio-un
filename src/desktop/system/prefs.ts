@@ -93,6 +93,11 @@ export const PREFS = {
   searchOff: '',
   // org.freedesktop.Tracker3.Miner.Files index-recursive-directories, a folder a line
   searchFolders: '/home/ubuntu',
+  // The app that opens pictures (mimeapps.list), and org.gnome.desktop.media-handling: "autorun-never" turned round, and
+  // what to do for each kind of disc or device, as "type=action" with commas between them
+  photosApp: 'image-viewer',
+  mediaAutostart: false,
+  media: 'unix-software=run',
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',
@@ -118,7 +123,7 @@ export type User = {
   language: string;
 };
 const USER: User = { name: '', username: '', admin: false, avatar: '', autoLogin: false, password: false, language: '' };
-export type Prefs = typeof PREFS & { /** The other accounts. */ users: User[]; /** One app's notification switches, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
+export type Prefs = typeof PREFS & { /** The other accounts. */ users: User[]; /** One app's switches in Settings, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
 
 export const PREFS_KEY = 'ubuntu.prefs.v1';
 

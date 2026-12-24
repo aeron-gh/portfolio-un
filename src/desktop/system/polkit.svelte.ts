@@ -3,6 +3,7 @@ export const ACTIONS = {
   users: 'Authentication is required to change user data',
   'remote-login': 'Authentication is required to enable or disable remote sessions',
   ssh: 'Authentication is required to enable or disable remote login',
+  interfaces: 'Authentication is required to connect or disconnect interfaces', // snapd's own
 } as const;
 export type Action = keyof typeof ACTIONS;
 /** auth_admin_keep: the right lasts five minutes. */

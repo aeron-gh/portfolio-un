@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications, Search,
+It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Apps, Notifications, Search,
 Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
@@ -27,6 +27,9 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
 | `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
+| `Applications.svelte`, `AppPage.svelte`, `applications.ts` | Apps: the list with its search, and what each app may do |
+| `AppFiles.svelte`, `AppStorage.svelte` | The two pages under a snap: the files and links it opens, and the space it takes |
+| `DefaultApps.svelte`, `MediaRow.svelte` | Which app opens what, and what happens when a disc or a device is connected |
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
 | `Multitasking.svelte`, `Illustration.svelte` | Hot corner, screen edges and workspaces, with the pictures that take the accent colour |
 | `Search.svelte`, `system/search-providers.ts` | Which apps answer a search in the Overview, and in what order |
@@ -77,6 +80,12 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
   [desktop icons](./desktop-icons.md) and the [windows](./window-manager.md) read the choices themselves.
 - **Enhanced Tiling and Window Resize take turns.** Turning the first off turns the second on, and back.
+- **Apps shares its switches.** Search and Notifications on an app's page are the same choices as on the Search and
+  Notifications pages. Autostart opens the app at the next login.
+- **A permission of a snap asks for the password**, as snapd does, and its switch does not move before that. The
+  permissions are saved, but nothing here can be taken from an app.
+- **Default Apps and Files & Links decide what a double-click opens** (`handlers` in `apps/open.ts`). With Firefox chosen
+  for Photos, a picture opens as Firefox's own picture page (`firefox/image-page.ts`).
 - **Search changes the Overview at once.** The order of the list is the order of the results, and an app that is switched
   off gives none. Rows move by dragging or with their menu. App Center and Firefox answer through Shell extensions, so
   they stay last and *App Search* does not stop them.
