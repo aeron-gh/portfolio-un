@@ -1,3 +1,4 @@
+<svelte:options css="injected" />
 <script lang="ts">
   // The Overview's search results: search.js, and what each app answers.
   import type { CatalogApp } from '../apps/app-center/catalog';
