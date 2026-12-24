@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Appearance and Notifications are built. So it opens only on the test address,
+It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications and Ubuntu Desktop are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -27,6 +27,8 @@ It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Appearance and
 | `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
+| `Multitasking.svelte`, `Illustration.svelte` | Hot corner, screen edges and workspaces, with the pictures that take the accent colour |
+| `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
 | `texts.ts` | How times, the battery and resolutions are written |
 | `PreferencesPage.svelte` | The scrolling column of groups each page is made of |
 | `page-icon.ts` | A page's icon, also used by the Overview's search |
@@ -52,6 +54,9 @@ It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Appearance and
 - **Network Options works on a copy.** Only *Apply* puts it in place. *Apply* is off while a field is wrong, by the same
   rules as the real one: an address without a netmask is fine, and a DNS server beside *Automatic* gives only a warning.
 - **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
+- **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
+  [desktop icons](./desktop-icons.md) and the [windows](./window-manager.md) read the choices themselves.
+- **Enhanced Tiling and Window Resize take turns.** Turning the first off turns the second on, and back.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own

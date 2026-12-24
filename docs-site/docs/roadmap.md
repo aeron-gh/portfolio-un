@@ -48,6 +48,7 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Text Editor: other languages | Only Markdown is coloured | GtkSourceView also colours shell scripts (`.bashrc`), `.desktop` files and more |
 | Text Editor: drafts after logout | Lost | Text Editor restores the last session, unsaved drafts included |
 | Text Editor: undo after switching tabs | Gone: the browser keeps one undo list for the whole page, so each tab's text box starts a fresh one | Each tab keeps its own undo history |
+| Dock: the menu of a running app | Lists its windows by title | **All Windows** opens previews in the menu, and Files adds its folders |
 | Desktop icons: rubber-band selection | Not built | Drag on empty desktop to draw a box and select the icons inside |
 | Desktop icons: Keep Stacked by type | Greyed out | Groups files of one type into a stack |
 | Drag and drop with the desktop | Between Files windows only | Desktop icons take drops from Files, and the desktop's icons can be dragged into it |
