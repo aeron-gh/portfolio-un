@@ -24,8 +24,9 @@
   import Panel, { providePanes } from './Panel.svelte';
   import { FOUND, GROUPS, matches, PAGES, sorted, type Page } from './pages';
 
-  /** The pages built so far, each in a file of its own. */
-  const VIEWS: Record<string, () => Promise<{ default: Component }>> = {
+  type Inner = { id: string };
+  /** The pages built so far, each in a file of its own. A page may have to open one of its inner pages at once. */
+  const VIEWS: Record<string, (inner?: string) => Promise<{ default: Component<{ open?: Inner }> }>> = {
     wifi: () => import('./WiFi.svelte'),
     bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
@@ -35,28 +36,36 @@
     background: () => import('./Appearance.svelte'),
     ubuntu: () => import('./UbuntuDesktop.svelte'),
     notifications: () => import('./Notifications.svelte'),
+    system: async (inner) => {
+      const view = await import('./System.svelte');
+      if (inner) await view.load(inner);
+      return view;
+    },
   };
 
   let { args }: AppProps = $props();
   const w = useWindow();
   const isPage = (id: unknown): id is string => PAGES.some((p) => p.id === id);
-  /** A page of System opens System. ponytail: its own part of it comes with that page. */
-  const listed = (id: unknown) => FOUND.find((p) => p.id === id)?.parent ?? id;
-  const asked = () => listed((args as { page?: string } | undefined)?.page);
+  /** The page asked for from outside. One inside another page opens both. */
+  const asked = () => FOUND.find((p) => p.id === (args as { page?: string } | undefined)?.page);
   const ms = (n: number) => (prefersReducedMotion.current ? 0 : n);
 
   // ---- the page shown, and the ones before it (cc-window.c) ----------------
   const KEY = 'ubuntu.control-center.v1'; // org.gnome.Settings last-panel
   const store = safeStorage();
-  const first = untrack(asked) ?? store?.getItem(KEY);
+  const wanted = untrack(asked);
+  const first = wanted ? (wanted.parent ?? wanted.id) : store?.getItem(KEY);
   let page = $state(isPage(first) ? first : PAGES[0].id);
   const current = $derived(PAGES.find((p) => p.id === page)!);
   let picked = $state(untrack(() => page)); // the arrow keys move the highlight, Enter opens the page
+  let inner = $state.raw<Inner | undefined>(wanted?.parent ? { id: wanted.id } : undefined);
   let past: string[] = [];
   let inPage = $state(true); // AdwNavigationSplitView:show-content, which counts only when collapsed
 
-  function show(id: string, goingBack = false) {
+  function show({ id: own, parent }: Pick<Page, 'id' | 'parent'>, goingBack = false) {
+    const id = parent ?? own;
     [picked, inPage] = [id, true];
+    inner = parent ? { id: own } : undefined;
     if (id === page) return;
     [about, shortcuts] = [null, null];
     if (!goingBack) past.push(page);
@@ -70,7 +79,7 @@
   function previous() {
     const id = past.pop();
     if (!id) return;
-    show(id, true);
+    show({ id }, true);
     void toRow(false);
   }
 
@@ -92,7 +101,7 @@
   let started = false;
   $effect(() => {
     const to = asked();
-    if (started && isPage(to)) untrack(() => (to === page ? (inPage = true) : (closeSearch(), show(to), void toRow())));
+    if (started && to) untrack(() => (to.id === page ? (inPage = true) : (closeSearch(), show(to), void toRow())));
     started = true;
   });
 
@@ -123,7 +132,7 @@
   /** search_row_activated_cb: the row in the main list is selected, centred and activated. */
   function choose(p: Page) {
     closeSearch();
-    show(p.parent ?? p.id);
+    show(p);
     void toRow();
   }
   function onsearchkey(e: KeyboardEvent) {
@@ -187,7 +196,7 @@
   const collapsed = $derived(width <= 550);
   let listTitle = $state(0);
   let dialogs = $state.raw<Snippet>();
-  providePanes({ get collapsed() { return collapsed; }, toList: () => (inPage = false), set dialogs(d: Snippet | undefined) { dialogs = d; } });
+  providePanes({ get collapsed() { return collapsed; }, toList: () => (inPage = false), get dialogs() { return dialogs; }, set dialogs(d: Snippet | undefined) { dialogs = d; } });
 </script>
 
 {#snippet row(p: Page, found = false)}
@@ -198,7 +207,7 @@
     data-takes-focus
     aria-current={!found && page === p.id ? 'page' : undefined}
     onfocus={() => (found ? (hit = p.id) : (picked = p.id))}
-    onclick={() => (found ? choose(p) : show(p.id))}
+    onclick={() => (found ? choose(p) : show(p))}
   >
     <span class="sym" style:--icon={`url(${pageIcon(p)})`}></span>
     <span class="name">{p.name}</span>
@@ -253,7 +262,7 @@
     {#key page}
       <div class="page" data-page={page}>
         <!-- Until a page's code is here, and for the pages not built yet, its title alone. -->
-        {#await VIEWS[page]?.()}<Panel title={current.name} />{:then view}{#if view}<view.default />{:else}<Panel title={current.name} />{/if}{/await}
+        {#await untrack(() => VIEWS[page]?.(inner?.id))}<Panel title={current.name} />{:then view}{#if view}<view.default open={inner} />{:else}<Panel title={current.name} />{/if}{/await}
       </div>
     {/key}
   </div>

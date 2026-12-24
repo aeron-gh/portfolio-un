@@ -44,8 +44,12 @@
   let root = $state<HTMLElement>();
   $effect(() => {
     if (!dialogs) return;
-    panes.dialogs = dialogs;
-    return () => (panes.dialogs = undefined);
+    const own = dialogs;
+    panes.dialogs = own;
+    // A page that slid away ends after the one under it has put its own here.
+    return () => {
+      if (panes.dialogs === own) panes.dialogs = undefined;
+    };
   });
   const goBack = $derived(onback ?? (panes.collapsed ? panes.toList : undefined));
 

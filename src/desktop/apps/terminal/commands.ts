@@ -1,7 +1,7 @@
 // Ubuntu 26.04's commands: uutils 0.10.0, except GNU 9.7's cp, mv and rm.
 import { appFor } from '../open';
 import { basename, dirname, HOME, resolvePath, type FsNode } from '../../fs/vfs';
-import { HOST } from '../host';
+import { hostName, KERNEL } from '../host';
 import { USER, why, type Ctx, type Program } from './shell';
 
 // ---- shared ------------------------------------------------------------------
@@ -399,12 +399,11 @@ function copyMove(c: Ctx, move: boolean): number {
 
 // ---- about the system ------------------------------------------------------------------
 
-const KERNEL = '7.0.0-48-generic'; // linux 7.0.0-48.48, resolute-updates (Launchpad)
 /** uname.rs: -s alone by default, and -a is every field but -p and -i. */
 function uname(c: Ctx): number {
   const { flags } = options(c.args);
   // ponytail: the kernel's build date is not in any source read, so -v stops after PREEMPT_DYNAMIC
-  const fields: [string, string][] = [['s', 'Linux'], ['n', HOST], ['r', KERNEL], ['v', '#48-Ubuntu SMP PREEMPT_DYNAMIC'], ['m', 'x86_64'], ['p', 'unknown'], ['i', 'unknown'], ['o', 'GNU/Linux']];
+  const fields: [string, string][] = [['s', 'Linux'], ['n', hostName()], ['r', KERNEL], ['v', '#48-Ubuntu SMP PREEMPT_DYNAMIC'], ['m', 'x86_64'], ['p', 'unknown'], ['i', 'unknown'], ['o', 'GNU/Linux']];
   const all = flags.has('a');
   const picked = fields.filter(([f]) => (all ? !'pi'.includes(f) : flags.has(f)));
   c.out(`${(picked.length ? picked : fields.slice(0, 1)).map(([, v]) => v).join(' ')}\n`);
@@ -462,7 +461,7 @@ export const PROGRAMS: Record<string, Program> = {
   cp: (c) => copyMove(c, false),
   mv: (c) => copyMove(c, true),
   whoami: (c) => (c.out(`${USER}\n`), 0),
-  hostname: (c) => (c.out(`${HOST}\n`), 0),
+  hostname: (c) => (c.out(`${hostName()}\n`), 0),
   uname,
   date: (c) => (c.out(`${dateText()}\n`), 0),
   clear: (c) => (c.out('\x1b[H\x1b[2J\x1b[3J'), 0),

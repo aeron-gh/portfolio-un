@@ -72,6 +72,7 @@ const APP_ICONS = [
   'scalable/actions/document-open-recent-symbolic.svg',
   'scalable/actions/document-open-symbolic.svg',
   'scalable/actions/edit-clear-symbolic.svg',
+  'scalable/actions/edit-copy-symbolic.svg',
   'scalable/actions/edit-find-replace-symbolic.svg',
   'scalable/actions/go-down-symbolic.svg',
   'scalable/actions/go-up-symbolic.svg',
@@ -254,6 +255,8 @@ for (const [url, to] of [
   [`${LIBADWAITA}/src/stylesheet/assets/check-symbolic.svg`, 'src/desktop/apps/adw/assets/check-symbolic.svg'],
   [`${LIBADWAITA}/src/stylesheet/assets/bullet-symbolic.svg`, 'src/desktop/apps/adw/assets/bullet-symbolic.svg'],
   [`${LIBADWAITA}/src/icons/adw-external-link.svg`, 'src/desktop/apps/adw/assets/adw-external-link-symbolic.svg'],
+  [`${LIBADWAITA}/src/icons/adw-entry-edit.svg`, 'src/desktop/apps/adw/assets/adw-entry-edit-symbolic.svg'],
+  [`${YARU}/scalable/actions/adw-entry-apply-symbolic.svg`, 'src/desktop/apps/adw/assets/adw-entry-apply-symbolic.svg'],
   [`${YARU}/scalable/actions/go-previous-symbolic.svg`, 'src/desktop/apps/adw/assets/go-previous-symbolic.svg'],
   [`${YARU}/256x256/apps/org.gnome.TextEditor.png`, 'src/desktop/apps/text-editor/icons/org.gnome.TextEditor.png'],
 ]) {
@@ -298,17 +301,17 @@ for (const name of ['nautilus-folder-search-symbolic', 'nautilus-search-filters-
 const SETTINGS = 'src/desktop/apps/settings/icons';
 for (const name of [
   'about', 'appearance', 'applications', 'bluetooth', 'color', 'display', 'keyboard', 'mouse', 'multitasking', 'network', 'notifications', 'online-accounts',
-  'power', 'printers', 'privacy', 'region', 'search', 'sharing', 'sound', 'system', 'time', 'users',
+  'power', 'printers', 'privacy', 'region', 'remote-desktop', 'search', 'sharing', 'sound', 'system', 'time', 'users',
 ]) await downloadIcon(`scalable/org.gnome.Settings/org.gnome.Settings-${name}-symbolic.svg`, `${SETTINGS}/org.gnome.Settings-${name}-symbolic.svg`);
 for (const rel of [
   'scalable/apps/org.gnome.Settings-wellbeing-symbolic.svg', 'scalable/categories/preferences-ubuntu-panel-symbolic.svg',
-  'scalable/actions/background-selected-symbolic.svg', 'scalable/actions/list-add-symbolic.svg', '256x256/apps/org.gnome.Settings.png',
+  'scalable/actions/background-selected-symbolic.svg', 'scalable/actions/list-add-symbolic.svg', 'scalable/actions/system-update-symbolic.svg', 'scalable/apps/utilities-terminal-symbolic.svg', '256x256/apps/org.gnome.Settings.png',
 ]) await downloadIcon(rel, `${SETTINGS}/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 
 // GTK 4.22's own symbolic format ("grappa") leaves out the SVG namespace and paints with a GTK-only reference;
 // browsers need both fixed. The drawing is unchanged.
-const ext = 'src/desktop/apps/adw/assets/adw-external-link-symbolic.svg';
-writeFileSync(ext, readFileSync(ext, 'utf8').replace('<svg xmlns:cc=', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:cc=').replace('stroke="url(&quot;#gpa:foreground&quot;) rgb(0,0,0)"', 'stroke="#000"'));
+for (const ext of ['external-link', 'entry-edit'].map((n) => `src/desktop/apps/adw/assets/adw-${n}-symbolic.svg`))
+  writeFileSync(ext, readFileSync(ext, 'utf8').replace('<svg xmlns:cc=', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:cc=').replace('stroke="url(&quot;#gpa:foreground&quot;) rgb(0,0,0)"', 'stroke="#000"'));
 
 // 4. Owner avatar: 256 px head-and-shoulders square from the old site's 1600x900 photo
 //    (a centre crop leaves the face too small for the 48 px login circle).

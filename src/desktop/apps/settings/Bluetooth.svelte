@@ -10,7 +10,7 @@
   import StatusPage from '../adw/StatusPage.svelte';
   import Switch from '../adw/Switch.svelte';
   import { icon } from '../icons';
-  import { HOST } from '../host';
+  import { deviceName } from '../host';
   import active from '../../shell/icons/bluetooth-active-symbolic.svg?url';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
@@ -24,7 +24,7 @@
   </button>
 {/snippet}
 {#snippet visible()}
-  Visible as “{HOST}” and available for Bluetooth file transfers. Transferred files are placed in the
+  Visible as “{deviceName()}” and available for Bluetooth file transfers. Transferred files are placed in the
   <button class="link" onclick={() => void launch('files', { path: `${HOME}/Downloads` })}>Downloads</button> folder.
 {/snippet}
 

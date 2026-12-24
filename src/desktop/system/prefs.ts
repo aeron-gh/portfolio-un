@@ -49,6 +49,8 @@ export const PREFS = {
   tiling: true,
   tilingPopup: true,
   tileGroups: true,
+  // hostnamed's pretty hostname
+  deviceName: 'aeron',
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };
