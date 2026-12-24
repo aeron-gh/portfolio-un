@@ -31,7 +31,7 @@ describe('settings', () => {
     const s = loadSettings(memory({ [SETTINGS_KEY]: JSON.stringify({ style: 'neon', accent: 'viridian', volume: 400, brightness: -5, clock24: 'yes' }) }));
     expect(s.style).toBe('system');
     expect(s.accent).toBe('orange');
-    expect(s.volume).toBe(100);
+    expect(s.volume).toBe(153);
     expect(s.brightness).toBe(0);
     expect(s.clock24).toBeNull();
   });

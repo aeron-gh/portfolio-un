@@ -5,14 +5,14 @@
   import Scrollbar from '../adw/Scrollbar.svelte';
 
   // AdwPreferencesPage under an AdwToolbarView's header: groups 24px apart in a clamp, scrolling as one.
-  let { min, description, children }: { /** The content's minimum width, when it is over 400px. */ min?: number; description?: string; children: Snippet } = $props();
+  let { min, description, children }: { /** The content's minimum width, when it is over 400px. */ min?: number; description?: string | Snippet; children: Snippet } = $props();
   let scroller = $state<HTMLElement>();
   let scrolled = $state(false);
 </script>
 
 <div class="body">
   <div class="scroller" bind:this={scroller} onscroll={() => (scrolled = scroller!.scrollTop > 0)}>
-    <div class="adw-clamp groups" style:--clamp-min={min && `${min}px`}>{#if description}<p>{description}</p>{/if}{@render children()}</div>
+    <div class="adw-clamp groups" style:--clamp-min={min && `${min}px`}>{#if description}<p>{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}</p>{/if}{@render children()}</div>
   </div>
   {#if scrolled}<div class="undershoot"></div>{/if}
   <Scrollbar target={scroller} />

@@ -25,3 +25,11 @@ export function setRadio(r: Radios, which: keyof Radios, on: boolean): Radios {
   if (which === 'airplane') return { wifi: !on, bluetooth: !on, airplane: on };
   return { ...r, [which]: on, airplane: on ? false : r.airplane };
 }
+
+/** PA_VOLUME_UI_MAX, 11 dB over 100%: how far the volume goes with Overamplification. */
+export const MAX_AMPLIFIED = 1.525;
+
+/** Unmuting, or a click at 0, brings a silent volume back to 25% (volume.js, cc-volume-slider.c). */
+export function toggleMute({ volume, muted }: Pick<Settings, 'volume' | 'muted'>): Pick<Settings, 'volume' | 'muted'> {
+  return volume === 0 ? { volume: 25, muted: false } : { volume, muted: !muted };
+}

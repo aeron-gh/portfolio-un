@@ -78,7 +78,7 @@ selection) reads `--accent`.
 
 Icons are the real **Yaru** files, downloaded by `scripts/fetch-ubuntu-assets.ts` from a pinned Yaru commit and
 committed under `src/desktop/assets/icons/`. The login loads the address of every icon in that folder, so an icon only a
-later part draws is kept with that part: `apps/icons/` for the apps, `shell/icons/` for Quick Settings, and a folder of
+later part draws is kept with that part: `apps/icons/` for the apps, `shell/icons/` for the shell's menus, and a folder of
 its own in some apps.
 
 - **Full-colour icons** (apps, folders, file types) are PNGs at 96 px (Yaru's `48x48@2x`), so they stay sharp on

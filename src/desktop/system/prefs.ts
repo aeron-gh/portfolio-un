@@ -17,6 +17,11 @@ export const PREFS = {
   suspendOnBatteryDelay: 900,
   suspendOnAc: false,
   suspendOnAcDelay: 3600,
+  // org.gnome.desktop.sound, org.gnome.shell.ubuntu and the output's balance
+  overamplify: false,
+  alertSound: 'default',
+  startupSound: false,
+  balance: 0,
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };

@@ -26,7 +26,9 @@
 
   /** The pages built so far, each in a file of its own. */
   const VIEWS: Record<string, () => Promise<{ default: Component }>> = {
+    bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
+    sound: () => import('./Sound.svelte'),
     power: () => import('./Power.svelte'),
     background: () => import('./Appearance.svelte'),
     notifications: () => import('./Notifications.svelte'),

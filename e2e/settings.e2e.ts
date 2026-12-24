@@ -358,3 +358,80 @@ test('Night Light: a 12-hour clock has a button for AM and PM', async ({ page })
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowUp'); // 6 AM to 12 PM
   expect((await prefs(page)).nightTo).toBe(12);
 });
+
+test('Sound: the volume is the shell\'s, and Overamplification lets it go over 100%', async ({ page }) => {
+  await open(page, 'sound');
+  const volume = top(page).getByRole('slider', { name: 'Volume' });
+  await volume.focus();
+  await page.keyboard.press('PageUp');
+  expect((await saved(page)).volume).toBe(80);
+  await page.keyboard.press('End');
+  expect((await saved(page)).volume).toBe(100);
+  await top(page).getByRole('button', { name: 'Mute' }).click();
+  expect(await saved(page)).toMatchObject({ volume: 100, muted: true });
+  await expect(volume).toHaveAttribute('aria-valuetext', '0%');
+  await top(page).getByRole('button', { name: 'Unmute' }).click();
+  await flip(page, 'Overamplification');
+  await volume.focus();
+  await page.keyboard.press('End');
+  expect((await saved(page)).volume).toBe(153);
+  await page.locator('.panel .status').click();
+  await expect(page.getByRole('dialog', { name: 'System' }).getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuemax', '153');
+  await page.keyboard.press('Escape');
+  await flip(page, 'Overamplification');
+  expect((await saved(page)).volume).toBe(100);
+});
+
+/** The names of the sound files the page plays. */
+const listen = (page: Page) => page.addInitScript(() => {
+  const heard: string[] = ((window as unknown as { heard: string[] }).heard = []);
+  HTMLMediaElement.prototype.play = function () { heard.push(this.src.replace(/^.*\/|\..*$/g, '')); setTimeout(() => this.dispatchEvent(new Event('ended')), 300); return Promise.resolve(); };
+});
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+
+test('Sound: a chosen alert sound plays, and None is silent', async ({ page }) => {
+  await listen(page);
+  await open(page, 'sound');
+  const row = top(page).getByRole('button', { name: /^Alert Sound/ });
+  await expect(row).toHaveText(/Default/);
+  await row.click();
+  await top(page).getByRole('radio', { name: 'Swing' }).click();
+  await top(page).getByRole('radio', { name: 'None' }).click();
+  expect(await heard(page)).toEqual(['swing']);
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveText(/None/);
+  await expect(row).toBeFocused();
+});
+
+test('Sound: Test Speakers plays each side, and the speaker is lit while it does', async ({ page }) => {
+  await listen(page);
+  await open(page, 'sound');
+  await top(page).getByRole('button', { name: 'Test…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Test Speakers' });
+  const left = dialog.getByRole('button', { name: 'Front Left' });
+  await left.click();
+  await expect(left).toHaveClass(/playing/);
+  await expect(left).not.toHaveClass(/playing/);
+  await dialog.getByRole('button', { name: 'Front Right' }).click();
+  expect(await heard(page)).toEqual(['audio-channel-front-left', 'audio-channel-front-right']);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('Bluetooth: its switch, airplane mode, and the link to Downloads', async ({ page }) => {
+  await open(page, 'bluetooth');
+  const enable = top(page).getByRole('switch', { name: 'Enable' });
+  await expect(top(page).getByText('Searching for devices…')).toBeVisible();
+  await enable.click();
+  await expect(top(page).getByText('Bluetooth Turned Off')).toBeVisible();
+  expect((await saved(page)).bluetooth).toBe(false);
+  await page.locator('.panel .status').click();
+  await page.getByRole('dialog', { name: 'System' }).getByRole('switch', { name: 'Airplane Mode' }).click();
+  await page.keyboard.press('Escape');
+  await expect(enable).toBeDisabled();
+  await top(page).getByRole('button', { name: 'Turn Off Airplane Mode' }).click();
+  await expect(enable).toBeChecked();
+  expect(await saved(page)).toMatchObject({ airplane: false, wifi: true, bluetooth: true });
+  await top(page).getByRole('button', { name: 'Downloads' }).click();
+  await expect(page.locator('.window[data-app="files"]')).toBeVisible();
+});

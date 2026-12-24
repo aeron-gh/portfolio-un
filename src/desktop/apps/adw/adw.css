@@ -118,4 +118,5 @@
 :root[data-focus-ring] .adw-row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
 .adw-row > .titles { flex: 1; display: flex; flex-direction: column; gap: 3px; margin: 6px 0; min-width: 0; }
 .adw-row .subtitle { font-size: .8333em; opacity: .55; } /* row label.subtitle: --dim-opacity */
+.adw-row[role] > .titles:has(.subtitle) { margin-bottom: 8px; } /* a switch or radio row: 1px higher, as measured */
 .adw-row .sym { flex: none; }

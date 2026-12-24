@@ -99,7 +99,7 @@ export function loadSettings(store: StoreLike | null): Settings {
     lastPowerMode: r.lastPowerMode === 'performance' ? 'performance' : 'power-saver',
     dnd: typeof r.dnd === 'boolean' ? r.dnd : DEFAULTS.dnd,
     clock24: typeof r.clock24 === 'boolean' ? r.clock24 : null,
-    volume: clamp(r.volume, 0, 100, DEFAULTS.volume),
+    volume: clamp(r.volume, 0, 153, DEFAULTS.volume),
     muted: r.muted === true,
     brightness: clamp(r.brightness, 0, 100, DEFAULTS.brightness),
     wifi,

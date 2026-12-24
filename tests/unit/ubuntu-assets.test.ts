@@ -76,17 +76,15 @@ describe('real Ubuntu assets', () => {
     const needed = [
       'actions/view-app-grid-ubuntu-symbolic.svg', 'actions/edit-find-symbolic.svg', 
       'ui/window-close-symbolic.svg',
-      'ui/pan-start-symbolic.svg', 'ui/pan-end-symbolic.svg',
       'status/network-wireless-disabled-symbolic.svg', 'status/network-wireless-no-route-symbolic.svg',
-      'status/power-profile-balanced-symbolic.svg', 'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
+      'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
       'status/night-light-symbolic.svg', 'status/notifications-disabled-symbolic.svg', 'status/airplane-mode-symbolic.svg',
-      'status/audio-volume-muted-symbolic.svg', 'status/audio-volume-low-symbolic.svg', 'status/audio-volume-medium-symbolic.svg',
+      'status/audio-volume-muted-symbolic.svg', 'status/audio-volume-low-symbolic.svg', 'status/audio-volume-medium-symbolic.svg', 'status/audio-volume-overamplified-symbolic.svg',
       'status/user-trash-full.png', 'mimetypes/application-x-executable.png',
-      'status/no-notifications-symbolic.svg', 'actions/ornament-check-symbolic.svg',
-      'actions/ornament-dot-checked-symbolic.svg', 'actions/ornament-dot-unchecked-symbolic.svg', 'actions/preview-close-symbolic.svg', 'status/message-indicator-symbolic.svg',
-      'actions/group-collapse-symbolic.svg', 'actions/notification-expand-symbolic.svg', 'actions/cog-wheel-symbolic.svg',
+      'status/message-indicator-symbolic.svg',
+      'actions/cog-wheel-symbolic.svg',
       'org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
-      'devices/network-wireless-symbolic.svg', 'actions/object-select-symbolic.svg',
+      'actions/object-select-symbolic.svg',
     ];
     const missing = needed.filter((p) => !existsSync(`${A}/icons/${p}`));
     expect(missing).toEqual([]);
@@ -95,7 +93,8 @@ describe('real Ubuntu assets', () => {
   test('an icon only a later-loaded part draws is kept with it, so the login does not load its address', () => {
     const names = (dir: string) => readdirSync(dir).map((f) => f.replace('-symbolic.svg', '')).sort();
     expect(names('src/desktop/shell/icons')).toEqual([
-      'bluetooth-active', 'bluetooth-disabled', 'dark-mode', 'display-brightness', 'network-wireless-encrypted', 'org.gnome.Settings', 'screenshooter', 'system-lock-screen', 'system-shutdown',
+      'bluetooth-active', 'bluetooth-disabled', 'dark-mode', 'display-brightness', 'group-collapse', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand',
+      'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'screenshooter', 'system-lock-screen', 'system-shutdown',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([
       'document-open', 'document-open-recent', 'edit-clear', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',

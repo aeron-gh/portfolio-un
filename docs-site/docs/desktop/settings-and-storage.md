@@ -13,7 +13,7 @@ device and is never sent anywhere.
 | Key | What it holds | Written by |
 | --- | --- | --- |
 | `ubuntu.settings.v1` | Style, accent, wallpaper, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode, the battery percentage | `system/settings.ts` |
-| `ubuntu.prefs.v1` | Choices made only in [Settings](./settings.md): Night Light's times and temperature, power, notifications | `system/prefs.ts` |
+| `ubuntu.prefs.v1` | Choices made only in [Settings](./settings.md): Night Light's times and temperature, sound, power, notifications | `system/prefs.ts` |
 | `ubuntu.fs.v1` | The visitor's file changes (the overlay, see [File system](./file-system.md)) | `fs/vfs.ts` |
 | `ubuntu.desktop-icons.v1` | Where each desktop icon sits (`path → cell`) | `shell/DesktopIcons.svelte` |
 | `ubuntu.desktop-arrange.v1` | The "Arrange By" choices | `shell/desktop-arrange.ts` |
@@ -43,7 +43,7 @@ every component reads.
 | `powerMode` | `balanced` | The tile switches between Balanced and the last other mode |
 | `dnd` | off | Do Not Disturb: no banners, no unread dot |
 | `clock24` | `null` | `null` means "follow the visitor's locale" |
-| `volume`, `brightness` | 70, 100 | Whole numbers from 0 to 100 |
+| `volume`, `brightness` | 70, 100 | Whole numbers from 0 to 100, the volume up to 153 with Overamplification |
 | `wifi`, `bluetooth` | on | |
 | `airplane` | off | Only valid while Wi-Fi and Bluetooth are both off |
 
@@ -61,7 +61,7 @@ settings.accent;                     // 'teal', and every component that reads i
 Saved data can be old, hand-edited or half-written. So every loader checks every field before using it:
 
 - A wrong type or unknown value falls back to the default for **that field only**. The other fields are kept.
-- Numbers are rounded and clamped. A saved volume of `250` loads as `100`.
+- Numbers are rounded and clamped. A saved brightness of `250` loads as `100`.
 - Fields that depend on each other are checked together. `airplane: true` with Wi-Fi on is a damaged save, so it
   loads as off.
 - `accent` is checked with `Object.hasOwn`, so a saved value like `"toString"` can't slip through as a real key.

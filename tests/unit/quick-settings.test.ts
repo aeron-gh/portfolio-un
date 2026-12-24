@@ -1,17 +1,27 @@
 import { describe, expect, test } from 'bun:test';
-import { PROFILES, powerModeClick, setRadio } from '../../src/desktop/shell/quick-settings';
+import { PROFILES, powerModeClick, setRadio, toggleMute } from '../../src/desktop/shell/quick-settings';
 import { dimFor, statusIcons, volumeIcon, wifiIcon, type StatusInput } from '../../src/desktop/shell/status';
 
 const base: StatusInput = { nightLight: false, wifi: true, dnd: false, airplane: false, volume: 70, muted: false, powerMode: 'balanced', online: true, battery: { level: 0.47, charging: false } };
 
 describe('Quick Settings (GNOME Shell 50)', () => {
-  test('volume icon: muted or 0, then ceil(3 × level)', () => {
+  test('the speaker button mutes, and brings a silent volume back to 25%', () => {
+    expect(toggleMute({ volume: 60, muted: false })).toEqual({ volume: 60, muted: true });
+    expect(toggleMute({ volume: 60, muted: true })).toEqual({ volume: 60, muted: false });
+    expect(toggleMute({ volume: 0, muted: true })).toEqual({ volume: 25, muted: false });
+    expect(toggleMute({ volume: 0, muted: false })).toEqual({ volume: 25, muted: false });
+  });
+
+  test('volume icon: muted or 0, then ceil(3 × level), and one more over 100%', () => {
     expect(volumeIcon(0, false)).toBe('audio-volume-muted-symbolic');
     expect(volumeIcon(70, true)).toBe('audio-volume-muted-symbolic');
     expect(volumeIcon(33, false)).toBe('audio-volume-low-symbolic');
     expect(volumeIcon(34, false)).toBe('audio-volume-medium-symbolic');
     expect(volumeIcon(66, false)).toBe('audio-volume-medium-symbolic');
     expect(volumeIcon(67, false)).toBe('audio-volume-high-symbolic');
+    expect(volumeIcon(100, false)).toBe('audio-volume-high-symbolic');
+    expect(volumeIcon(101, false)).toBe('audio-volume-overamplified-symbolic');
+    expect(volumeIcon(153, false)).toBe('audio-volume-overamplified-symbolic');
   });
 
   test('Wi–Fi icon: off, connected without internet, full signal', () => {

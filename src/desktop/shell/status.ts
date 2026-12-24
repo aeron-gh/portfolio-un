@@ -2,11 +2,10 @@
 import { batteryIcon, type BatteryReading } from '../system/battery';
 import type { Settings } from '../system/settings';
 
-/** volume.js: muted or 0 → muted; otherwise ceil(3 × level) picks low, medium or high. Volume is 0–100. */
+/** volume.js: muted or 0 → muted; otherwise ceil(3 × level) picks low, medium or high. Over 100 is overamplified. */
 export function volumeIcon(volume: number, muted: boolean): string {
   if (muted || volume <= 0) return 'audio-volume-muted-symbolic';
-  const n = Math.min(3, Math.max(1, Math.ceil((3 * volume) / 100)));
-  return ['audio-volume-low-symbolic', 'audio-volume-medium-symbolic', 'audio-volume-high-symbolic'][n - 1];
+  return `audio-volume-${['low', 'medium', 'high', 'overamplified'][Math.min(4, Math.ceil((3 * volume) / 100)) - 1]}-symbolic`;
 }
 
 /** The Wi–Fi device's icon (network.js): off, connected without internet, or full signal. */

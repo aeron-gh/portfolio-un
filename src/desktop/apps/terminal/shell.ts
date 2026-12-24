@@ -1,9 +1,9 @@
 // bash 5.3 as Ubuntu 26.04's skel.bashrc sets it up: prompt, aliases, builtins, pipes, redirections.
+import { HOST } from '../host';
 import { FsError, HOME, resolvePath, type FsNode, type Vfs } from '../../fs/vfs';
 import { parse, type Command, type Word } from './parse';
 
 export const USER = 'ubuntu';
-export const HOST = 'aeron'; // /etc/hostname
 
 /** strerror's words for the file system's error codes (glibc). */
 export const STRERROR: Record<string, string> = {

@@ -4,7 +4,7 @@
   import './adw.css';
 
   // GtkScale, horizontal. With marks under it the slider is a drop that points at them.
-  let { value, min = 0, max = 1, step, page, label, text, marks = [], origin = true, inverted = false, trough, disabled = false, onchange }: {
+  let { value, min = 0, max = 1, step, page, label, text, marks = [], markText, origin = true, inverted = false, trough, disabled = false, onchange }: {
     value: number;
     min?: number;
     max?: number;
@@ -14,6 +14,8 @@
     /** What a screen reader says for the value. */
     text?: string;
     marks?: number[];
+    /** The text under each mark. */
+    markText?: string;
     /** has-origin: the part before the slider is filled. */
     origin?: boolean;
     inverted?: boolean;
@@ -92,7 +94,7 @@
     <span class="slider"></span>
   </div>
   {#if marks.length}
-    <div class="marks">{#each marks as m (m)}<span style:--v={at(m)}></span>{/each}</div>
+    <div class="marks" class:named={markText}>{#each marks as m (m)}<span style:--v={at(m)}>{#if markText}<b>{markText}</b>{/if}</span>{/each}</div>
   {/if}
 </div>
 
@@ -100,7 +102,7 @@
   /* scale (libadwaita 1.9): 12px around a 4px trough, and a 20px slider that counts for 4px of its length. */
   .scale { flex: 1; min-width: 0; padding: 15px 12px; outline: none; touch-action: none; }
   .marked { padding: 12px 12px 0; }
-  .trough { position: relative; height: 4px; border-radius: 99px; background: color-mix(in srgb, currentColor 15%, transparent); transition: background 200ms var(--ease); }
+  .trough { position: relative; z-index: 1; /* the slider covers its mark */ height: 4px; border-radius: 99px; background: color-mix(in srgb, currentColor 15%, transparent); transition: background 200ms var(--ease); }
   .thick .trough { height: 8px; }
   .scale:hover .trough { background: color-mix(in srgb, currentColor 20%, transparent); }
   .highlight { position: absolute; inset: 0 auto 0 0; width: calc((100% - 4px) * var(--v) + 2px); border-radius: 99px; background: var(--accent); }
@@ -114,5 +116,7 @@
   .marked .slider { border-bottom-right-radius: 0; rotate: 45deg; box-shadow: 0 0 0 1px rgb(0 0 6 / 10%), 1px 1px 4px rgb(0 0 6 / 20%); }
   :global(:root[data-focus-ring]) .scale:focus .slider { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: 0; }
   .marks { position: relative; height: 6px; margin-top: 6px; color: color-mix(in srgb, currentColor 55%, transparent); }
+  .marks.named { height: 24px; }
+  .marks b { position: absolute; top: 6px; left: .5px; translate: -50%; font-weight: normal; line-height: 18px; }
   .marks span { position: absolute; left: calc(round(down, (100% - 4px) * var(--v), 1px) + 2px); width: 1px; height: 6px; background: currentColor; }
 </style>

@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches, and every screen was compared with the real app in light and dark.
 
-It is **not finished**: Displays, Power, Appearance and Notifications are built. So it opens only on the test address,
+It is **not finished**: Bluetooth, Displays, Sound, Power, Appearance and Notifications are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -17,7 +17,9 @@ It is **not finished**: Displays, Power, Appearance and Notifications are built.
 | `pages.ts` | Every page with its description and keywords, and how a search finds and orders them |
 | `Panel.svelte` | One page: its header bar and content, and a page that slides over another one |
 | `Appearance.svelte` | Style, Accent Color, Background |
+| `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
+| `Sound.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
 | `texts.ts` | How times, the battery and resolutions are written |
@@ -36,7 +38,10 @@ It is **not finished**: Displays, Power, Appearance and Notifications are built.
   screen during the fade, and with reduced motion there is none.
 - **A page can open over another one** (`onback` on `Panel`). It slides in from the right on a spring. Escape,
   Alt+Left and the button back leave it, and the row that opened it gets the focus back.
-- **Power Mode, Do Not Disturb and Night Light are the shell's own settings**, so Quick Settings changes with them.
+- **Volume, Bluetooth, Power Mode, Do Not Disturb and Night Light are the shell's own settings**, so Quick Settings
+  changes with them.
+- **Overamplification** lets the volume go to 153% (11 dB), here and in Quick Settings. Turning it off brings a louder
+  volume back to 100%.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
@@ -54,6 +59,7 @@ It is **not finished**: Displays, Power, Appearance and Notifications are built.
 - **Add Picture…** does nothing yet.
 - The other pages show only their title.
 - Screen blank, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
+- *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.
 - Nothing on this desktop sends notifications yet, so the switches of each app are only saved.
 - *Hibernate* is not in the power button's list. Ubuntu shows it only where hibernation is set up.
 - Tab at the last control leaves the window. In GTK it goes back to the first one.

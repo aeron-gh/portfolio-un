@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import AppGrid from './AppGrid.svelte';
   import SearchResults from './SearchResults.svelte';
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
