@@ -14,8 +14,8 @@
     /** What a screen reader says for the value. */
     text?: string;
     marks?: number[];
-    /** The text under each mark. */
-    markText?: string;
+    /** The text under each mark: the same for all, or one for each. */
+    markText?: string | string[];
     /** has-origin: the part before the slider is filled. */
     origin?: boolean;
     inverted?: boolean;
@@ -94,7 +94,7 @@
     <span class="slider"></span>
   </div>
   {#if marks.length}
-    <div class="marks" class:named={markText}>{#each marks as m (m)}<span style:--v={at(m)}>{#if markText}<b>{markText}</b>{/if}</span>{/each}</div>
+    <div class="marks" class:named={markText}>{#each marks as m, i (m)}{@const words = typeof markText === 'string' ? markText : markText?.[i]}<span style:--v={at(m)}>{#if words}<b>{words}</b>{/if}</span>{/each}</div>
   {/if}
 </div>
 

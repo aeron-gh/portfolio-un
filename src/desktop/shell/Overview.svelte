@@ -17,11 +17,12 @@
 
   let { env }: { env: Env } = $props();
   let entry = $state<HTMLInputElement>();
-  let results: { activateFirst: () => void } | undefined = $state();
+  let results: { key: (e: KeyboardEvent) => boolean } | undefined = $state();
   let dragId: string | null = null;
 
   const count = $derived(workspaceCount(wm));
-  const picking = $derived(overview.mode === 'windows' && !overview.query);
+  const searching = $derived(overview.query.trim() !== ''); // spaces alone are no search
+  const picking = $derived(overview.mode === 'windows' && !searching);
   const thumbs = $derived(picking && showThumbnails(count, !!wm.fixed));
   const area = $derived(besideDock());
   const card = $derived(cardRect(area, thumbs, wm.area));
@@ -68,6 +69,7 @@
       else hideOverview();
       return;
     }
+    if (searching && results?.key(e)) return e.preventDefault();
     // Type to search: printable keys go to the entry, unless an input (search, folder name) has focus.
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement instanceof HTMLInputElement)) entry?.focus();
   }
@@ -123,7 +125,6 @@
       bind:value={overview.query}
       placeholder="Type to search"
       aria-label="Type to search"
-      onkeydown={(e) => e.key === 'Enter' && results?.activateFirst()}
     />
   </label>
 
@@ -188,7 +189,7 @@
     {/each}
   {/if}
 
-  {#if overview.query}
+  {#if searching}
     <SearchResults bind:this={results} />
   {:else if overview.mode === 'apps'}
     <AppGrid />

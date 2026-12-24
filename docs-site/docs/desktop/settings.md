@@ -8,8 +8,8 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications,
-Ubuntu Desktop, Privacy & Security and System are built. So it opens only on the test address,
+It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications, Search,
+Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -29,6 +29,10 @@ Ubuntu Desktop, Privacy & Security and System are built. So it opens only on the
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
 | `Multitasking.svelte`, `Illustration.svelte` | Hot corner, screen edges and workspaces, with the pictures that take the accent colour |
+| `Search.svelte`, `system/search-providers.ts` | Which apps answer a search in the Overview, and in what order |
+| `SearchLocations.svelte`, `search-locations.ts` | The folders a search looks in |
+| `Mouse.svelte`, `MouseTest.svelte` | Mouse & Touchpad with its two tabs, and the window to try clicks and scrolling |
+| `SplitRow.svelte`, `Film.svelte` | A choice between two short films, and a film drawn in the accent colour |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
 | `System.svelte` | The list of pages inside System. Each one loads when it is opened |
 | `Region.svelte`, `LanguageDialog.svelte`, `FormatsDialog.svelte`, `locales.ts` | Region & Language: the 19 countries with English, and how each one writes dates, times and numbers |
@@ -73,6 +77,12 @@ Ubuntu Desktop, Privacy & Security and System are built. So it opens only on the
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
   [desktop icons](./desktop-icons.md) and the [windows](./window-manager.md) read the choices themselves.
 - **Enhanced Tiling and Window Resize take turns.** Turning the first off turns the second on, and back.
+- **Search changes the Overview at once.** The order of the list is the order of the results, and an app that is switched
+  off gives none. Rows move by dragging or with their menu. App Center and Firefox answer through Shell extensions, so
+  they stay last and *App Search* does not stop them.
+- **Search Locations are the folders of the index**, for the Overview and for [Files](./files.md). Home and Downloads
+  count only what is straight inside them.
+- **The films of Mouse & Touchpad play under the pointer** and stop where they are.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
@@ -120,6 +130,8 @@ Ubuntu Desktop, Privacy & Security and System are built. So it opens only on the
 - The list of common passwords is short, so a few weak ones pass that Ubuntu refuses.
 - *Select a File…*, *Manage Installed Languages* and *Software Updates* do nothing yet.
 - Screen blank, the lock after it, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
+- All of Mouse & Touchpad is only saved: a page cannot change the mouse. *Test Settings* shows the visitor's real clicks.
+- The Search list has no Clocks, because this desktop has no Clocks app.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.
 - Nothing on this desktop sends notifications yet, so the switches of each app are only saved.
 - *Hibernate* is not in the power button's list. Ubuntu shows it only where hibernation is set up.

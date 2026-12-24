@@ -39,7 +39,7 @@
   import { GRID_SIZES, GRID_STANDARD, LIST_SIZES, LIST_STANDARD, zoomed, type ViewMode } from './prefs';
   import { none, selectAll } from './selection';
   import RenameFilePopover from './RenameFilePopover.svelte';
-  import { awake, canHoldStars, INACTIVITY, locations, prefs, savePrefs, showTab, starredList, writeRecents } from './session.svelte';
+  import { awake, canHoldStars, INACTIVITY, locations, prefs, savePrefs, searched, showTab, starredList, writeRecents } from './session.svelte';
   import Sidebar from './Sidebar.svelte';
   import { Slot, type SavedSearch } from './slot.svelte';
   import { defaultSort, SEARCH_SORT, sortEntries, type Entry, type Sort } from './sort';
@@ -161,6 +161,7 @@
     const from = {
       list: (dir: string, hidden: boolean) => fs().list(dir, { hidden }),
       stat: (path: string) => fs().stat(path),
+      ...searched(),
       recents: prefs.recents,
       hidden: prefs.hidden,
       content: prefs.searchContent,

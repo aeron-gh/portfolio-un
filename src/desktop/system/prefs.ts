@@ -75,6 +75,25 @@ export const PREFS = {
   monthlyReport: false,
   upgradeReport: false,
   connectivity: true,
+  // org.gnome.desktop.peripherals: the mouse, then the touchpad. A page cannot change how either one moves.
+  leftHanded: false,
+  mouseSpeed: 0,
+  mouseAcceleration: true,
+  mouseNatural: false,
+  touchpad: true,
+  touchpadTypingOff: true,
+  touchpadSpeed: 0,
+  touchpadFingers: false, // Ubuntu's click-method is 'default', which Settings shows as the corner
+  tapToClick: true,
+  twoFingerScroll: true,
+  touchpadNatural: true,
+  // org.gnome.desktop.search-providers, as app ids with commas between them. The apps not in the order follow by name.
+  appSearch: true,
+  searchOrder: 'settings,files',
+  searchOff: '',
+  // org.freedesktop.Tracker3.Miner.Files, a folder a line: searched with all below them, and without
+  searchFolders: ['Desktop', 'Documents', 'Music', 'Pictures', 'Videos'].map((name) => `/home/ubuntu/${name}`).join('\n'),
+  searchSingles: '/home/ubuntu\n/home/ubuntu/Downloads',
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',

@@ -63,7 +63,7 @@ export const APPS: AppEntry[] = [
   },
   { id: 'music', name: 'Music', icon: 'spotify-client', keywords: ['songs', 'playlist', 'spotify'], built: false, window: NORMAL },
   {
-    id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: true, snap: true,
+    id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: true, snap: true, single: true,
     window: { w: 1280, h: 800, minW: 800, minH: 600 }, // my_application.cc, less its 52px of libhandy shadow
     load: () => import('./app-center/AppCenter.svelte'),
   },

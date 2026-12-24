@@ -37,6 +37,8 @@
     background: () => import('./Appearance.svelte'),
     ubuntu: () => import('./UbuntuDesktop.svelte'),
     notifications: () => import('./Notifications.svelte'),
+    search: () => import('./Search.svelte'),
+    mouse: () => import('./Mouse.svelte'),
     privacy: () => import('./Privacy.svelte'),
     system: async (inner) => {
       const view = await import('./System.svelte');
@@ -98,13 +100,20 @@
     if (centre) scroller.scrollTop = row.offsetTop + row.offsetHeight / 2 - scroller.clientHeight / 2;
     row.focus({ preventScroll: true });
   }
-  onMount(() => void toRow());
+  /** gnome-control-center -s: the list opens as a search. */
+  const wantedSearch = () => (args as { search?: string } | undefined)?.search;
+  onMount(() => {
+    const text = wantedSearch();
+    void (text ? openSearch(text) : toRow());
+  });
   onDestroy(forget);
   // Opened again from elsewhere: the window is the same, the page asked for is new.
   let started = false;
   $effect(() => {
     const to = asked();
-    if (started && to) untrack(() => (to.id === page ? (inPage = true) : (closeSearch(), show(to), void toRow())));
+    const text = wantedSearch();
+    if (started && text) untrack(() => ((query = ''), void openSearch(text)));
+    else if (started && to) untrack(() => (to.id === page ? (inPage = true) : (closeSearch(), show(to), void toRow())));
     started = true;
   });
 
@@ -164,7 +173,7 @@
   // ---- keys -------------------------------------------------------------------
   /** move-focus, read off the real app: up and down walk through a pane, left and right a line and then the panes. */
   function move(from: HTMLElement, key: string) {
-    const stops = (pane: Element) => [...pane.querySelectorAll<HTMLElement>('.scroller :is(button:not(:disabled), [role="slider"])')].filter((b) => !b.closest('[inert]'));
+    const stops = (pane: Element) => [...pane.querySelectorAll<HTMLElement>('.scroller :is(button:not(:disabled), [role="slider"])')].filter((b) => b.tabIndex >= 0 && !b.closest('[inert]'));
     const [list, content] = root!.querySelectorAll('.pane');
     const inList = list.contains(from);
     const own = stops(inList ? list : content);

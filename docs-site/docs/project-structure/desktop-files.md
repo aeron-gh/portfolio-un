@@ -38,7 +38,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `Dock.svelte`, `dock.ts`, `dock-menu.ts` | The Ubuntu Dock: pinned and running apps, running dots, tooltips, menus, Show Apps. The menu builder (`dock-menu.ts`) loads on first right-click. |
 | `Overview.svelte`, `overview.ts`, `overview.svelte.ts` | Activities Overview: window picker, workspaces, search, app grid. |
 | `AppGrid.svelte`, `app-grid.ts` | The app grid: pages, folders, drag to reorder. |
-| `SearchResults.svelte`, `search.ts` | Overview search results and ranking. |
+| `SearchResults.svelte`, `search.ts` | Overview search results, their ranking and the arrow keys between them. |
 | `Keyboard.svelte` | Every keyboard shortcut (see [Keyboard shortcuts](../desktop/keyboard-shortcuts.md)). |
 | `Switcher.svelte`, `SwitcherList.svelte`, `switcher.svelte.ts` | Alt+Tab, Super+Tab and Alt+\` switchers. |
 | `EndSessionDialog.svelte` | Log Out / Restart / Power Off dialogs with the 60-second countdown. |

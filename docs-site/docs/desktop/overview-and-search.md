@@ -29,9 +29,20 @@ The layout rules are those of `overviewControls.js`, with ubuntu-dock's changes 
 
 The search entry ("Type to search") has no focus when the Overview opens, as in GNOME. Start typing anywhere and the
 text goes into it. App results come
-first, then one section per search provider, at most 5 rows each. Search providers belong to apps: files need Files, and
-settings pages need [Settings](./settings.md), which visitors do not have yet. Esc clears the search first, then closes
-the Overview.
+first, then one section per search provider (an app that answers searches), at most 5 rows each. Esc clears the search
+first, then closes the Overview.
+
+| Provider | Answers with |
+| --- | --- |
+| [Settings](./settings.md) | Its pages. Visitors do not have it yet |
+| [Files](./files.md) | Files and folders of the index, from two letters on |
+| [App Center](./app-center.md) | Apps that are not installed, half a second after the last key |
+| Firefox | "Search online", for every search |
+
+- The words searched for are bold in each description.
+- The app's own button on the left says how many more there are, and opens the same search in that app.
+- Enter opens the first result. Tab and the arrow keys walk through all of them, and typing goes back to the entry.
+- "No results" shows only when Firefox is switched off in Settings → Search. The order of the apps is set there too.
 
 ## App grid
 
