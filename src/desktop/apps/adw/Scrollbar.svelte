@@ -4,14 +4,16 @@
   // GtkScrollbar.overlay-indicator: it floats over the content and takes no room. A thin line while scrolling, wider
   // under the pointer, gone 2 seconds after the last movement (INDICATOR_FADE_OUT_DELAY). The element it scrolls hides
   // its own bar with `scrollbar-width: none`.
-  let { target }: { target: HTMLElement | undefined } = $props();
+  // shell: the Shell's own bar (StScrollBar), always there, as wide as its slider.
+  let { target, shell = false }: { target: HTMLElement | undefined; shell?: boolean } = $props();
+  const margin = $derived(shell ? 0 : undefined);
 
   let metrics = $state({ scrollTop: 0, scrollHeight: 0, clientHeight: 0 });
   let moved = $state(false);
   let hovering = $state(false);
   let dragging = $state(false);
-  const thumb = $derived(slider(metrics));
-  const faded = $derived(!moved && !hovering && !dragging);
+  const thumb = $derived(slider(metrics, margin));
+  const faded = $derived(!shell && !moved && !hovering && !dragging);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   function wake() {
@@ -62,12 +64,12 @@
     const bar = e.currentTarget as HTMLElement;
     const y = e.clientY - bar.getBoundingClientRect().top;
     // gtk-primary-button-warps-slider: a press outside the slider jumps there first.
-    if (y < thumb.top || y > thumb.top + thumb.length) target.scrollTop = dragToScroll(target.scrollTop, y - thumb.top - thumb.length / 2, metrics);
+    if (y < thumb.top || y > thumb.top + thumb.length) target.scrollTop = dragToScroll(target.scrollTop, y - thumb.top - thumb.length / 2, metrics, margin);
     const start = { y: e.clientY, top: target.scrollTop };
     dragging = true;
     bar.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
-      target!.scrollTop = dragToScroll(start.top, ev.clientY - start.y, metrics);
+      target!.scrollTop = dragToScroll(start.top, ev.clientY - start.y, metrics, margin);
     };
     const up = () => {
       dragging = false;
@@ -85,6 +87,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="scrollbar"
+    class:shell
     class:hovering={hovering || dragging}
     class:dragging
     class:faded
@@ -115,5 +118,14 @@
     outline: 1px solid color-mix(in srgb, var(--adw-scrollbar-outline) 35%, transparent); transition: width 200ms linear, right 200ms linear, background 200ms linear;
   }
   .hovering .slider { right: 8px; width: 8px; background: color-mix(in srgb, currentColor 40%, transparent); outline-color: color-mix(in srgb, var(--adw-scrollbar-outline) 60%, transparent); }
+  /* Yaru's shell theme. See-through, as a row under the pointer shows below it. */
+  .shell.scrollbar { width: 8px; }
+  .shell .trough { display: none; }
+  .shell .slider { right: 0; width: 8px; outline: none; background: rgb(0 0 0 / .108); transition: background 500ms ease; }
+  :global(:root[data-style='dark']) .shell .slider { background: rgb(255 255 255 / .16); }
+  .shell .slider:hover { background: #919191; }
+  :global(:root[data-style='dark']) .shell .slider:hover { background: #9b9b9d; }
   .dragging .slider { background: color-mix(in srgb, currentColor 60%, transparent); }
+  .shell.dragging .slider:hover { background: #a7a7a7; }
+  :global(:root[data-style='dark']) .shell.dragging .slider:hover { background: #868689; }
 </style>

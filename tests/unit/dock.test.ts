@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { PINNED_DEFAULT, type AppId } from '../../src/desktop/apps/registry';
 import { TRASH } from '../../src/desktop/fs/vfs';
 import { PINS_KEY, clickAction, dockItems, hotkeyApp, loadPins, owner, pinApp, savePins, unpinApp } from '../../src/desktop/shell/dock';
-import { dockMenu } from '../../src/desktop/shell/dock-menu';
+import { dockMenu, inOrder, previewSize } from '../../src/desktop/shell/dock-menu';
 
 const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };
@@ -107,60 +107,55 @@ describe('pins', () => {
 });
 
 describe('dock right-click menu (ubuntu-dock)', () => {
+  const win = (id: string, title: string, here = true) => ({ id, title, here });
+  /** One line per item: | a line, > the fold, . inside it, ~ indented. */
+  const lines = (...a: Parameters<typeof dockMenu>) =>
+    dockMenu(...a).map((i) => (i.inside ? '.' : '') + (i.kind === 'separator' ? `|${i.label ?? ''}` : `${i.fold ? '>' : ''}${i.ornament ? '~' : ''}${i.label}${i.disabled ? ' (off)' : ''}`));
+
   test('an app with no windows', () => {
-    expect(dockMenu('Test Window', false, [])).toEqual([
-      { kind: 'separator', label: 'Test Window' },
-      { kind: 'item', id: 'new-window', label: 'New Window' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'pin', label: 'Pin to Dock' },
-    ]);
+    expect(lines('Test Window', false, [])).toEqual(['|Test Window', 'New Window', '|', 'Pin to Dock']);
   });
 
-  test('a pinned app with two windows', () => {
-    expect(dockMenu('Test Window', true, [{ id: 'w1', title: 'One' }, { id: 'w2', title: 'Two' }])).toEqual([
-      { kind: 'separator', label: 'Test Window' },
-      { kind: 'separator', label: 'Open Windows' },
-      { kind: 'item', id: 'win:w1', label: 'One' },
-      { kind: 'item', id: 'win:w2', label: 'Two' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'new-window', label: 'New Window' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'unpin', label: 'Unpin' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'quit', label: 'Quit 2 Windows' },
-    ]);
+  test('a pinned app with two windows: they are inside All Windows', () => {
+    const wins = [win('w1', 'One'), win('w2', 'Two')];
+    expect(lines('Test Window', true, wins)).toEqual(['|Test Window', '>All Windows', '.One', '.Two', '|', 'New Window', '|', 'Unpin', '|', 'Quit 2 Windows']);
+    expect(dockMenu('Test Window', true, wins)[2]).toEqual({ kind: 'item', id: 'win:w1', label: 'One', inside: true });
   });
 
-  test('one window says just Quit', () => {
-    expect(dockMenu('Test Window', false, [{ id: 'w1', title: 'One' }]).at(-1)).toEqual({ kind: 'item', id: 'quit', label: 'Quit' });
+  test('a line before the windows of other workspaces, unless there are only those', () => {
+    expect(lines('A', true, [win('w1', 'One'), win('w2', 'Two', false), win('w3', 'Three', false)]).slice(1, 6)).toEqual(['>All Windows', '.One', '.|', '.Two', '.Three']);
+    expect(lines('A', true, [win('w2', 'Two', false)]).slice(1, 4)).toEqual(['>All Windows', '.Two', '|']);
   });
 
-  test('an app whose launcher has its own New Window lists it once, with its other actions', () => {
+  test('one window says just Quit; after the last one closed the menu keeps both rows', () => {
+    expect(lines('Test Window', false, [win('w1', 'One')]).at(-1)).toBe('Quit');
+    expect(lines('Test Window', true, [], { quit: 1 })).toEqual(['|Test Window', 'All Windows (off)', '|', 'New Window', '|', 'Unpin', '|', 'Quit'].map((l) => l.replace(/^All/, '>All')));
+  });
+
+  test('an app whose launcher has its own New Window lists it once, with its other actions; a snap has App Details', () => {
     const actions = [{ id: 'new-window', label: 'New Window' }, { id: 'new-private-window', label: 'New Private Window' }];
-    expect(dockMenu('Firefox', true, [], actions)).toEqual([
-      { kind: 'separator', label: 'Firefox' },
-      { kind: 'item', id: 'new-window', label: 'New Window' },
-      { kind: 'item', id: 'new-private-window', label: 'New Private Window' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'unpin', label: 'Unpin' },
-    ]);
+    expect(lines('Firefox', true, [], { actions, snap: true })).toEqual(['|Firefox', 'New Window', 'New Private Window', '|', 'Unpin', '|', 'App Details']);
+  });
+
+  test('what the app adds comes under New Window, indented, with no line between', () => {
+    expect(lines('Files', true, [], { added: [{ id: 'folder:/d', label: 'Documents' }] })).toEqual(['|Files', 'New Window', '~Documents', '|', 'Unpin']);
   });
 
   test('the Trash cannot be pinned, and offers Empty Trash only when full', () => {
-    expect(dockMenu('Trash', null, [])).toEqual([
-      { kind: 'separator', label: 'Trash' },
-      { kind: 'item', id: 'new-window', label: 'New Window' },
-    ]);
-    expect(dockMenu('Trash', null, [{ id: 'w1', title: 'Trash' }], [{ id: 'empty-trash', label: 'Empty Trash' }])).toEqual([
-      { kind: 'separator', label: 'Trash' },
-      { kind: 'separator', label: 'Open Windows' },
-      { kind: 'item', id: 'win:w1', label: 'Trash' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'new-window', label: 'New Window' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'empty-trash', label: 'Empty Trash' },
-      { kind: 'separator' },
-      { kind: 'item', id: 'quit', label: 'Quit' },
-    ]);
+    expect(lines('Trash', null, [])).toEqual(['|Trash', 'New Window']);
+    expect(lines('Trash', null, [win('w1', 'Trash')], { actions: [{ id: 'empty-trash', label: 'Empty Trash' }] })).toEqual(['|Trash', '>All Windows', '.Trash', '|', 'New Window', '|', 'Empty Trash', '|', 'Quit']);
+  });
+
+  test('its windows: this workspace first, minimised ones after the others, then the one used last', () => {
+    const w = (id: string, workspace: number, z: number, minimized = false) => ({ id, workspace, z, minimized });
+    expect(inOrder([w('far', 1, 9), w('old', 0, 1), w('small', 0, 8, true), w('new', 0, 5)], 0).map((x) => x.id)).toEqual(['new', 'old', 'small', 'far']);
+  });
+
+  test('a picture is 250 by 150 at most, with the shadow of a window that is not maximised', () => {
+    expect(previewSize(890, 550, 'gtk4')).toEqual({ w: 235, h: 150, scale: 0.25, x: 25, y: 25 }); // measured
+    const full = previewSize(1853, 1048, 'none');
+    expect([full.w.toFixed(2), full.h.toFixed(2), full.x, full.y]).toEqual(['250.00', '141.39', 0, 0]); // measured
+    expect(previewSize(50, 40, 'gtk4')).toEqual({ w: 100, h: 90, scale: 1, x: 25, y: 25 });
+    expect(previewSize(48, 48, 'firefox')).toEqual({ w: 100, h: 100, scale: 1, x: 26, y: 23 });
   });
 });

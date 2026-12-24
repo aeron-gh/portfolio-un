@@ -39,7 +39,7 @@
   import { GRID_SIZES, GRID_STANDARD, LIST_SIZES, LIST_STANDARD, zoomed, type ViewMode } from './prefs';
   import { none, selectAll } from './selection';
   import RenameFilePopover from './RenameFilePopover.svelte';
-  import { canHoldStars, locations, prefs, savePrefs, showTab, starredList } from './session.svelte';
+  import { awake, canHoldStars, INACTIVITY, locations, prefs, savePrefs, showTab, starredList } from './session.svelte';
   import Sidebar from './Sidebar.svelte';
   import { Slot, type SavedSearch } from './slot.svelte';
   import { defaultSort, SEARCH_SORT, sortEntries, type Entry, type Sort } from './sort';
@@ -116,6 +116,7 @@
   onDestroy(() => {
     delete locations[winId];
     delete showTab[winId];
+    awake.until = performance.now() + INACTIVITY;
     if (chooser) reply(winId, null); // closed without choosing: the app gets null
   });
   // A new window's keyboard goes to its view, as a GtkWindow's default focus does.

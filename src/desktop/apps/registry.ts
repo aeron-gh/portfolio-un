@@ -29,13 +29,15 @@ export type AppEntry = {
   gtk3?: boolean;
   /** The launcher's desktop actions (Actions= in its .desktop file), listed in the dock menu. */
   actions?: { id: string; label: string }[];
+  /** It comes as a snap: the dock menu offers App Details. */
+  snap?: boolean;
 };
 
 const NORMAL = { w: 900, h: 640, minW: 360, minH: 240 };
 
 export const APPS: AppEntry[] = [
   {
-    id: 'firefox', name: 'Firefox', icon: 'firefox', keywords: ['web', 'browser', 'internet'], built: true, gtk3: true,
+    id: 'firefox', name: 'Firefox', icon: 'firefox', keywords: ['web', 'browser', 'internet'], built: true, gtk3: true, snap: true,
     window: { w: 1280, h: 1040, minW: 500, minH: 120 }, // Firefox's first size (browser-init.js), then fitted to the screen
     load: () => import('./firefox/Firefox.svelte'),
     open: (target) => import('./firefox/session.svelte').then((m) => m.open(target)),
@@ -61,7 +63,7 @@ export const APPS: AppEntry[] = [
   },
   { id: 'music', name: 'Music', icon: 'spotify-client', keywords: ['songs', 'playlist', 'spotify'], built: false, window: NORMAL },
   {
-    id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: true,
+    id: 'app-center', name: 'App Center', icon: 'snap-store', keywords: ['software', 'install', 'store'], built: true, snap: true,
     window: { w: 1280, h: 800, minW: 800, minH: 600 }, // my_application.cc, less its 52px of libhandy shadow
     load: () => import('./app-center/AppCenter.svelte'),
   },

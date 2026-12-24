@@ -12,7 +12,7 @@ export const loadRenamePopover = () => import('./RenamePopover.svelte');
 export const loadSwitcher = () => import('./Switcher.svelte');
 export const loadDialog = () => import('./Dialog.svelte');
 export const loadDesktopMenu = () => import('./desktop-menu');
-export const loadDockMenu = () => import('./dock-menu');
+export const loadDockMenu = () => import('./DockMenu.svelte');
 export const loadTilingPopup = () => import('../wm/TilingPopup.svelte');
 export const loadPowerOff = () => import('../boot/PowerOff.svelte');
 

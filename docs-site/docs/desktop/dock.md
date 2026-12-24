@@ -51,6 +51,20 @@ Overview and the desktop icons always keep the dock's place free.
 
 ## Right-click menu
 
-The app name as a header, then **Open Windows** with each window's title (when running), **New Window**, **Pin to
-Dock** or **Unpin**, and **Quit** (when running). Arrow keys and Enter work; Esc closes only the menu. Pins are saved
-(`ubuntu.dock.v1`); broken saved data falls back to the default pins.
+From top to bottom:
+
+| Row | When | What it does |
+| --- | --- | --- |
+| **All Windows** | The app has windows | Unfolds a small picture of each window |
+| **New Window**, and the launcher's own actions | Always | Opens a window |
+| Files' bookmarks, by name | Files runs, and 12 seconds longer | Opens the folder in a new window |
+| **Pin to Dock** or **Unpin** | Not for the Trash | Saved in `ubuntu.dock.v1`; broken saved data falls back to the default pins |
+| **App Details** | Firefox and App Center, which are snaps | Opens App Center |
+| **Quit** | The app has windows | Closes them all |
+
+The pictures come in the order the windows were used. Windows of other workspaces come last, after a line. A click brings
+the window to the front, and the cross in its corner closes it while the menu stays open. A picture is 250 by 150 px at
+most, with the window's shadow. It is a copy taken when the part unfolds, so it does not move as the real one does. When
+the menu would be higher than the work area, only the pictures scroll.
+
+Arrow keys and Enter work. Right unfolds **All Windows** and Left folds it back. Esc closes only the menu.
