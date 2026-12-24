@@ -23,7 +23,7 @@ describe('dock items', () => {
     expect(dockItems(input())).toEqual([]);
   });
 
-  test('pinned apps first, then running unpinned apps, then the trash after a divider', () => {
+  test('pinned apps first, a divider, then running unpinned apps and the trash', () => {
     const items = dockItems(input({
       pins: ['test-utility'],
       running: ['test-window', 'test-utility'],
@@ -34,10 +34,16 @@ describe('dock items', () => {
     }));
     expect(items).toEqual([
       { kind: 'app', app: 'test-utility', pinned: true, windows: 0, focused: false },
-      { kind: 'app', app: 'test-window', pinned: false, windows: 2, focused: true },
       { kind: 'separator' },
+      { kind: 'app', app: 'test-window', pinned: false, windows: 2, focused: true },
       { kind: 'trash', full: false, windows: 0, focused: false },
     ]);
+  });
+
+  test('no divider without pinned apps, or with nothing after them', () => {
+    const kinds = (over: Parameters<typeof input>[0]) => dockItems(input({ available: () => true, ...over })).map((i) => i.kind);
+    expect(kinds({ pins: [], running: ['test-window'], trash: { show: true, full: false } })).toEqual(['app', 'trash']);
+    expect(kinds({ pins: ['test-window'] })).toEqual(['app']);
   });
 
   test('the trash shows its own windows and focus', () => {

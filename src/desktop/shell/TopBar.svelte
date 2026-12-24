@@ -9,8 +9,7 @@
   import { statusIcons } from './status';
   import { unseen } from '../system/notifications.svelte';
   import { workspaceCount } from '../wm/windows';
-  import { wm } from '../wm/wm.svelte';
-  import { DOCK_W } from './layout';
+  import { middleShift, wm } from '../wm/wm.svelte';
 
   let { mode }: { mode: 'login' | 'session' } = $props();
 
@@ -33,7 +32,7 @@
   $effect(() => watchDevices());
 </script>
 
-<div class="panel" role="banner" style:--work-x={mode === 'session' ? `${DOCK_W}px` : '0px'}>
+<div class="panel" role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'}>
   <div class="panel-left">
     {#if mode === 'session'}
       <button class="ws" class:checked={overview.mode !== 'hidden'} aria-label="Activities" aria-pressed={overview.mode !== 'hidden'} onclick={toggleOverview}>
@@ -82,7 +81,7 @@
   .dot.active { width: calc(8px * var(--grow)); opacity: 1; scale: 1; }
   .ws.checked, .status.checked { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .28); }
   /* The clock button has no background of its own: the pill is drawn on the time, the unread dot sits beside it. */
-  .panel button.clock-display { display: flex; align-items: center; gap: 2px; padding: 0; translate: calc(var(--work-x) / 2) 0; } /* panel.js: centred in the work area */
+  .panel button.clock-display { display: flex; align-items: center; gap: 2px; padding: 0; translate: var(--shift) 0; } /* panel.js: centred in the work area */
   .panel button.clock-display:hover { background: none; }
   .clock { display: flex; align-items: center; height: 100%; padding: 0 .818em; border-radius: 999px; white-space: pre; transition: box-shadow var(--dur) var(--ease); }
   .clock-display:hover .clock, .clock-display:focus-visible .clock { box-shadow: inset 0 0 0 100px var(--panel-hover); }

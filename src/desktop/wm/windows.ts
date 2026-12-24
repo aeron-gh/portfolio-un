@@ -15,6 +15,8 @@ export type Win = {
   /** The frame on screen (for maximised or tiled windows: the area they fill). */
   rect: Rect;
   state: WinState;
+  /** The tiled windows it was tiled beside: they come to the front together. */
+  group?: string[];
   minimized: boolean;
   /** The normal frame to go back to after maximise or tile. */
   restore: Rect | null;
@@ -34,7 +36,10 @@ export type Win = {
   parent?: string;
 };
 
-export type Wm = { wins: Win[]; focused: string | null; z: number; seq: number; workspace: number; area: Rect };
+export type Wm = { wins: Win[]; focused: string | null; z: number; seq: number; workspace: number; area: Rect;
+  /** How many workspaces there are when their number is fixed. */
+  fixed?: number;
+};
 
 /** New windows cascade by this much while their centred spot is taken. */
 export const CASCADE = 50;
@@ -139,6 +144,9 @@ export function focusWin(wm: Wm, id: string): void {
     wm.focused = w.id;
     for (const d of dialogsOf(wm, w.id).sort((a, b) => a.z - b.z)) raise(d);
   };
+  for (const w of wm.wins) {
+    if (w.id !== id && win.state.startsWith('tiled') && win.group?.includes(w.id) && w.state.startsWith('tiled') && !w.minimized && w.workspace === win.workspace) raise(w);
+  }
   raise(win);
   if (win.workspace !== wm.workspace) {
     wm.workspace = win.workspace;
@@ -208,6 +216,19 @@ export function tileWin(wm: Wm, id: string, tile: Tile): void {
   win.rect = tileRect(wm.area, tile);
   settle(wm, win);
   focusWin(wm, id);
+}
+
+/** Tiling Assistant's tile group: the tiled windows in view, down to the first maximised one. */
+export function groupTiles(wm: Wm): void {
+  const group: Win[] = [];
+  const seen: Win[] = [];
+  for (const w of visibleWins(wm).filter((v) => !v.parent).sort((a, b) => b.z - a.z)) {
+    if (w.state === 'maximized') break;
+    const covered = seen.some(({ rect: r }) => r.x < w.rect.x + w.rect.w && w.rect.x < r.x + r.w && r.y < w.rect.y + w.rect.h && w.rect.y < r.y + r.h);
+    if (!covered && w.state !== 'normal') group.push(w);
+    seen.push(w);
+  }
+  for (const w of group) w.group = group.map((g) => g.id);
 }
 
 /** Back to the normal frame (Super+Down, double-click a maximised header, untile). Normal windows stay as they are. */
@@ -308,12 +329,14 @@ export function runningApps(wm: Wm): AppId[] {
 
 /** Dynamic workspaces: every workspace in use, plus exactly one empty one at the end. */
 export function workspaceCount(wm: Wm): number {
+  if (wm.fixed) return wm.fixed;
   const lastUsed = Math.max(-1, ...wm.wins.map((w) => w.workspace));
   return Math.max(2, lastUsed + 2, wm.workspace + 1); // 2: windowManager.js MIN_NUM_WORKSPACES
 }
 
 /** Drop empty workspaces other than the active one, renumbering the rest. */
 export function normalizeWorkspaces(wm: Wm): void {
+  if (wm.fixed) return;
   const used = new Set(wm.wins.map((w) => w.workspace));
   const last = Math.max(wm.workspace, -1, ...used);
   const map: number[] = [];
@@ -321,6 +344,18 @@ export function normalizeWorkspaces(wm: Wm): void {
   for (let i = 0; i <= last; i++) if (used.has(i) || i === wm.workspace) map[i] = n++;
   for (const w of wm.wins) w.workspace = map[w.workspace];
   wm.workspace = map[wm.workspace];
+}
+
+/** A fixed number of workspaces, or 0 for dynamic ones. Windows of a removed workspace move to the last one. */
+export function setWorkspaces(wm: Wm, fixed: number): void {
+  const before = wm.workspace;
+  wm.fixed = fixed;
+  if (fixed) {
+    for (const w of wm.wins) w.workspace = Math.min(w.workspace, fixed - 1);
+    wm.workspace = Math.min(before, fixed - 1);
+  }
+  normalizeWorkspaces(wm);
+  if (wm.workspace !== before) refocus(wm);
 }
 
 export function switchWorkspace(wm: Wm, n: number): void {

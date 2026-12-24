@@ -1,23 +1,28 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type DialogView from './Dialog.svelte';
   import type GtkMenuView from './GtkMenu.svelte';
   import type RenamePopoverView from './RenamePopover.svelte';
   import { loadDesktopMenu, loadDialog, loadGtkMenu, loadRenamePopover } from './surfaces';
-  import { SPACING, cellAt, cellToXY, gridSize, layout, nearestFree, neighbor, type Cell } from './desktop-grid';
+  import { SPACING, cellAt, cellIn, cellToXY, gridSize, layout, nearestFree, neighbor, sizeOf, type Cell } from './desktop-grid';
   import { arrangeOrder, loadArrange, saveArrange, type Arrange, type SortOrder } from './desktop-arrange';
   import type { GtkItem } from './desktop-menu';
   import { openPath } from '../apps/opener';
-  import { focusDesktop, launch } from '../wm/wm.svelte';
+  import { besideDock, focusDesktop, launch } from '../wm/wm.svelte';
   import { iconFor, imageUrl, noAppDialog } from './file-icons';
   import { clipboard } from './clipboard.svelte';
   import { fs, fsState } from '../fs/fs.svelte';
   import { basename, HOME, type FsNode } from '../fs/vfs';
   import { safeStorage } from '../system/settings';
   import { icon } from '../icons';
-  import { DOCK_W as LEFT, TOP_BAR as TOP } from './layout';
-  // Yaru's 256px folders are Scalable down to 64, so GTK draws a 64px icon from the 256 art.
-  const art = import.meta.glob('../apps/files/icons/256/*.png', { base: '../apps/files/icons/256', eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-  const art64 = (name: string) => art[`./${name}.png`] ?? icon(name);
+  import { prefs } from '../system/prefs.svelte';
+  import { TOP_BAR as TOP } from './layout';
+  // Yaru's 256px art is Scalable down to 64, so GTK draws the two bigger sizes from it.
+  const art = import.meta.glob('./*.png', { base: '../apps/files/icons/256', eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const artFor = (name: string) => (size.icon < 64 ? null : art[`./${name}.png`]) ?? icon(name);
+  const size = $derived(sizeOf(prefs.iconSize));
 
   const KEY = 'ubuntu.desktop-icons.v1';
   const DESKTOP = `${HOME}/Desktop`;
@@ -29,7 +34,7 @@
   const store = safeStorage();
 
   type Item = { path: string; label: string; node: FsNode };
-  let area = $state({ w: window.innerWidth - LEFT, h: window.innerHeight - TOP });
+  const area = $derived(besideDock());
   let saved = $state<Record<string, Cell>>(read());
   let arrange = $state<Arrange>(loadArrange(store));
   let selected = $state<string[]>([]);
@@ -71,26 +76,44 @@
     const folder = fs().stat(DESKTOP);
     const files = folder?.kind === 'dir' && !folder.denied ? fs().list(DESKTOP) : [];
     const desktop = files.map((n) => ({ path: `${DESKTOP}/${n.name}`, label: n.name, node: n }));
-    return [{ path: HOME, label: 'Home', node: home }, ...desktop];
+    return prefs.showHome ? [{ path: HOME, label: 'Home', node: home }, ...desktop] : desktop;
   });
-  const grid = $derived(gridSize(area.w, area.h));
+  const grid = $derived(gridSize(area.w, area.h, prefs.iconSize));
+  const special = $derived(prefs.showHome ? [HOME] : []);
+
+  /** Cells to save, with the icon size of their grid. */
+  const placed = (all: Record<string, Cell>, at = prefs.iconSize) => Object.fromEntries(Object.entries(all).map(([p, { col, row }]) => [p, { col, row, at }]));
+  const here = $derived(Object.fromEntries(Object.entries(saved).map(([p, c]) => [p, cellIn(c, area.w, area.h, prefs.iconSize)])));
+
+  // DING saves a place for every icon, so a new size, a new start corner or Home going away moves none of the others.
+  let last: Record<string, Cell> = {};
+  let was = settings();
+  function settings() {
+    return { size: prefs.iconSize, corner: prefs.iconCorner, home: prefs.showHome };
+  }
+  $effect.pre(() => {
+    const now = settings();
+    if (now.size === was.size && now.corner === was.corner && now.home === was.home) return;
+    untrack(() => {
+      saved = { ...placed(last, was.size), ...saved };
+      persist();
+    });
+    was = now;
+  });
+  $effect(() => {
+    last = cells;
+  });
 
   /** Icons in sort order; Home keeps its place unless "Sort Home/Drives/Trash" is on (DING). */
   function arranged(order: SortOrder, current: Record<string, Cell>): Record<string, Cell> {
     const list = items.map((i) => ({ path: i.path, label: i.label, special: i.path === HOME, dir: i.node.kind === 'dir', launcher: i.node.mime === 'application/x-desktop', mime: i.node.mime ?? '', mtime: i.node.mtime, size: i.node.size }));
     const keepHome = !arrange.sortSpecial && current[HOME] ? { [HOME]: current[HOME] } : {};
     const sorted = arrangeOrder(arrange.sortSpecial ? list : list.filter((i) => !i.special), order);
-    return layout(arrange.sortSpecial ? sorted : [HOME, ...sorted], keepHome, grid.cols, grid.rows);
+    return layout(arrange.sortSpecial ? sorted : [...special, ...sorted], keepHome, grid.cols, grid.rows, prefs.iconCorner);
   }
   const cells = $derived.by(() => {
-    const free = layout(items.map((i) => i.path), saved, grid.cols, grid.rows);
+    const free = layout(items.map((i) => i.path), here, grid.cols, grid.rows, prefs.iconCorner);
     return arrange.keepArranged ? arranged(arrange.order, free) : free;
-  });
-
-  $effect(() => {
-    const onResize = () => (area = { w: window.innerWidth - LEFT, h: window.innerHeight - TOP });
-    addEventListener('resize', onResize);
-    return () => removeEventListener('resize', onResize);
   });
 
   const byPath = (p: string) => items.find((i) => i.path === p);
@@ -106,7 +129,7 @@
     arrange = { ...arrange, ...next };
     saveArrange(store, arrange);
     if (rearrange) {
-      saved = arranged(arrange.order, cells);
+      saved = placed(arranged(arrange.order, cells));
       persist();
     }
   }
@@ -114,8 +137,8 @@
   /** Arrange Icons: close the gaps, keeping the icons in the order they are in now. */
   function compact() {
     const order = [...items.map((i) => i.path)].sort((a, b) => cells[a].col - cells[b].col || cells[a].row - cells[b].row);
-    const keepHome = arrange.sortSpecial ? {} : { [HOME]: cells[HOME] };
-    saved = layout(arrange.sortSpecial ? order : [HOME, ...order.filter((p) => p !== HOME)], keepHome, grid.cols, grid.rows);
+    const keepHome = arrange.sortSpecial || !cells[HOME] ? {} : { [HOME]: cells[HOME] };
+    saved = placed(layout(arrange.sortSpecial ? order : [...special, ...order.filter((p) => p !== HOME)], keepHome, grid.cols, grid.rows, prefs.iconCorner));
     persist();
   }
 
@@ -127,7 +150,7 @@
     for (const p of from) fs().move(p, path);
     if (at) {
       const used = new Set(Object.entries(cells).map(([, c]) => `${c.col},${c.row}`));
-      saved = { ...saved, [path]: nearestFree(at, used, grid.cols, grid.rows) };
+      saved = { ...saved, ...placed({ [path]: nearestFree(at, used, grid.cols, grid.rows) }) };
       persist();
     }
     selected = [path];
@@ -184,7 +207,7 @@
       for (const p of sel) fs().trash(p);
       selected = [];
     } else if (id === 'rename') startRename(selected[0], false);
-    else if (id === 'new-folder') newFolder(cellAt(click.x - LEFT, click.y - TOP, area.w, area.h, grid.cols, grid.rows));
+    else if (id === 'new-folder') newFolder(cellAt(click.x - area.x, click.y - TOP, area.w, area.h, prefs.iconSize));
     else if (id === 'new-folder-with') newFolder(null, sel);
     else if (id === 'select-all') selected = items.map((i) => i.path);
     else if (id === 'arrange') compact();
@@ -227,13 +250,13 @@
     }
     if (!selected.includes(item.path)) selected = [item.path];
     if (arrange.keepArranged) return; // arranged icons stay where the order puts them
-    const pos = cellToXY(cells[item.path], area.w, area.h);
-    drag = { path: item.path, dx: e.clientX - LEFT - pos.x, dy: e.clientY - TOP - pos.y, x: pos.x, y: pos.y, moved: false };
+    const pos = cellToXY(cells[item.path], area.w, area.h, prefs.iconSize);
+    drag = { path: item.path, dx: e.clientX - area.x - pos.x, dy: e.clientY - TOP - pos.y, x: pos.x, y: pos.y, moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
     if (!drag) return;
-    const x = e.clientX - LEFT - drag.dx;
+    const x = e.clientX - area.x - drag.dx;
     const y = e.clientY - TOP - drag.dy;
     if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 4) return;
     drag = { ...drag, x, y, moved: true };
@@ -241,10 +264,10 @@
   function up() {
     if (!drag) return;
     if (drag.moved) {
-      const target = cellAt(drag.x + grid.cw / 2 - SPACING, drag.y + grid.ch / 2 - SPACING, area.w, area.h, grid.cols, grid.rows);
+      const target = cellAt(drag.x + grid.cw / 2 - SPACING, drag.y + grid.ch / 2 - SPACING, area.w, area.h, prefs.iconSize);
       const used = new Set(Object.entries(cells).filter(([p]) => p !== drag!.path).map(([, c]) => `${c.col},${c.row}`));
       // Save every icon's current cell, so the others stay put instead of re-flowing.
-      saved = { ...cells, [drag.path]: nearestFree(target, used, grid.cols, grid.rows) };
+      saved = placed({ ...cells, [drag.path]: nearestFree(target, used, grid.cols, grid.rows) });
       persist();
     }
     drag = null;
@@ -277,7 +300,8 @@
 
 <div
   class="desktop"
-  style:left="{LEFT}px"
+  style:left="{area.x}px"
+  style:width="{area.w}px"
   role="listbox"
   aria-label="Desktop"
   aria-multiselectable="true"
@@ -289,7 +313,7 @@
   {#each items as item (item.path)}
     {@const cell = cells[item.path]}
     {#if cell}
-      {@const pos = drag?.path === item.path && drag.moved ? { x: drag.x, y: drag.y } : cellToXY(cell, area.w, area.h)}
+      {@const pos = drag?.path === item.path && drag.moved ? { x: drag.x, y: drag.y } : cellToXY(cell, area.w, area.h, prefs.iconSize)}
       <div
         class="desktop-icon"
         class:dragging={drag?.path === item.path && drag.moved}
@@ -320,7 +344,7 @@
           }
         }}
       >
-        <img src={customIcon(item.node) ?? art64(iconFor(item.path, item.node))} alt="" width="64" height="64" draggable="false" />
+        <img src={customIcon(item.node) ?? artFor(iconFor(item.path, item.node))} alt="" width={size.icon} height={size.icon} draggable="false" />
         <span>{item.label}</span>
       </div>
     {/if}
@@ -345,7 +369,7 @@
 {#if dialog && Dialog}<Dialog title={dialog.title} body={dialog.body} buttons={['Select App', 'OK']} onclose={() => (dialog = null)} />{/if}
 
 <style>
-  .desktop { position: absolute; inset: 32px 0 0; } /* left: right of the dock */
+  .desktop { position: absolute; inset: 32px auto 0 0; } /* beside the dock */
   /* Desktop Icons NG: .file-item, .file-label, and the selection colours it builds from the GTK3 .view colour. */
   .desktop-icon {
     position: absolute; left: 0; top: 0; display: grid; justify-items: center; align-content: start;

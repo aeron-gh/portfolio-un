@@ -2,8 +2,12 @@
   import type TilingPopupView from './TilingPopup.svelte';
   import { loadTilingPopup } from '../shell/surfaces';
   import Window from './Window.svelte';
+  import { untrack } from 'svelte';
   import { snapRect } from './tiling';
+  import { setArea, setWorkspaces } from './windows';
   import { drag, fitToViewport, shown, tiling, wm } from './wm.svelte';
+  import { workArea } from '../shell/layout';
+  import { prefs } from '../system/prefs.svelte';
   import { overview } from '../shell/overview.svelte';
 
   const preview = $derived(drag.id ? snapRect(drag.snap, wm.area) : null);
@@ -12,6 +16,16 @@
   $effect(() => {
     addEventListener('resize', fitToViewport);
     return () => removeEventListener('resize', fitToViewport);
+  });
+
+  // The dock moved or changed its size: the windows fit into what is left.
+  $effect(() => {
+    const area = workArea(innerWidth, innerHeight, prefs);
+    untrack(() => setArea(wm, area));
+  });
+  $effect(() => {
+    const fixed = prefs.dynamicWorkspaces ? 0 : prefs.workspaces;
+    untrack(() => setWorkspaces(wm, fixed));
   });
 
   // Switching workspace slides the new one in (GNOME: 250ms).

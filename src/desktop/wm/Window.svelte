@@ -3,12 +3,13 @@
   import { layers } from '../system/layers.svelte';
   import { owner } from '../shell/dock';
   import { openLocations } from '../shell/file-manager.svelte';
-  import { snapFor, TOP_HOLD_MS } from './tiling';
+  import { edgeSnap, snapFor, TOP_HOLD_MS } from './tiling';
   import { grabFromMaximized, moveWin, resizeRect, rootOf, setRect, type Edge, type Win } from './windows';
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
   import { ADW_ACCENTS } from '../system/settings';
+  import { prefs } from '../system/prefs.svelte';
   import { currentStyle, settings } from '../system/settings.svelte';
 
   let { win, hidden = false }: { win: Win; hidden?: boolean } = $props();
@@ -78,13 +79,14 @@
         }
       }
       moveWin(wm, grab.id, start.x + ev.clientX - sx, start.y + ev.clientY - sy);
-      const snap = grab.alert ? null : snapFor(ev.clientX, ev.clientY, grab.rect, wm.area); // can't tile: no preview
+      const rule = prefs.tiling ? snapFor : prefs.edgeTiling ? edgeSnap : null;
+      const snap = (!grab.alert && rule?.(ev.clientX, ev.clientY, grab.rect, wm.area)) || null; // an alert can't tile: no preview
       if (snap === 'maximize') {
         if (drag.snap !== 'maximize' && drag.snap !== 'top') {
           drag.snap = 'maximize';
           clearTimeout(hold);
           hold = setTimeout(() => {
-            if (drag.snap === 'maximize') drag.snap = 'top';
+            if (drag.snap === 'maximize' && prefs.tiling) drag.snap = 'top';
           }, TOP_HOLD_MS);
         }
       } else {

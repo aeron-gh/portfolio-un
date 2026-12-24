@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import MessageCard from './MessageCard.svelte';
+  import { middleShift } from '../wm/wm.svelte';
   import { bannerDone, dismiss, notifications } from '../system/notifications.svelte';
 
   // messageTray.js: it drops in below the top bar, stays 4 s once it has arrived, waits while the pointer is on it,
@@ -25,7 +26,7 @@
   onMount(() => () => clearTimeout(timer));
 </script>
 
-<div class="banner-area">
+<div class="banner-area" style:translate="{middleShift()}px 0">
   <div
     class="notification-banner"
     class:leaving

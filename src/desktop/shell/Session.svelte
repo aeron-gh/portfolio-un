@@ -1,6 +1,10 @@
+<script module lang="ts">
+  // Fetched while the login screen shows, so the icons are there right after the shell.
+  if (typeof window !== 'undefined') loadDesktopIcons().catch(() => {});
+</script>
+
 <script lang="ts">
   import TopBar from './TopBar.svelte';
-  import DesktopIcons from './DesktopIcons.svelte';
   import WindowLayer from '../wm/WindowLayer.svelte';
   import Dock from './Dock.svelte';
   import Keyboard from './Keyboard.svelte';
@@ -8,8 +12,9 @@
   import { switcher } from './switcher.svelte';
   import { onMount, type Component } from 'svelte';
   import { hideOverview, overview } from './overview.svelte';
-  import { loadBanner, loadDateMenu, loadEndSession, loadOverview, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
+  import { loadBanner, loadDateMenu, loadDesktopIcons, loadEndSession, loadHotCorner, loadOverview, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
   import { loginNotices, notifications, resetNotifications } from '../system/notifications.svelte';
+  import { prefs } from '../system/prefs.svelte';
   import { safeStorage } from '../system/settings';
   import { fsState } from '../fs/fs.svelte';
   import { closePanel, panel } from './panel.svelte';
@@ -99,6 +104,13 @@
   $effect(() => {
     if (notifications.banner && !BannerView) loadBanner().then((m) => (BannerView = m.default)).catch(resetNotifications);
   });
+  // DING is a program of its own: the icons come a moment after the shell.
+  let DesktopIcons = $state.raw<Component | null>(null);
+  loadDesktopIcons().then((m) => (DesktopIcons = m.default)).catch(() => {});
+  let HotCorner = $state.raw<Component | null>(null);
+  $effect(() => {
+    if (prefs.hotCorner && !HotCorner) loadHotCorner().then((m) => (HotCorner = m.default)).catch(() => {});
+  });
   let Switcher = $state.raw<typeof SwitcherView | null>(null);
   $effect(() => {
     if (switcher.visible && !Switcher) loadSwitcher().then((m) => (Switcher = m.default)).catch(endSwitch);
@@ -125,10 +137,11 @@
     <div class="wall real" class:show={shown} style:animation-duration={`${fade}ms`} style:background-image={shown && `url(${shown})`}></div>
   {/key}
   <TopBar mode="session" />
-  <DesktopIcons />
+  {#if DesktopIcons}<DesktopIcons />{/if}
   <WindowLayer />
   {#if OverviewView && overview.mode !== 'hidden'}<OverviewView {env} />{/if}
   <Dock />
+  {#if prefs.hotCorner && HotCorner}<HotCorner />{/if}
   {#if QuickSettingsView && panel.open === 'quick-settings'}<QuickSettingsView />{/if}
   {#if DateMenuView && panel.open === 'date-menu'}<DateMenuView />{/if}
   {#if BannerView && notifications.banner}{#key notifications.banner.id}<BannerView />{/key}{/if}

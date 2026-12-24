@@ -28,6 +28,14 @@ export function snapFor(px: number, py: number, frame: Rect, area: Rect): Snap {
   return null;
 }
 
+/** Without the tiling extension, Mutter's own rules (update_move_maybe_tile): halves at the sides, full size at the top. */
+export function edgeSnap(px: number, py: number, _frame: Rect, area: Rect): Snap {
+  const near = 48; // 6 × the 8px drag threshold
+  if (px < area.x + near) return 'left';
+  if (px >= area.x + area.w - near) return 'right';
+  return py <= area.y ? 'maximize' : null;
+}
+
 export function snapRect(snap: Snap, area: Rect): Rect | null {
   if (!snap) return null;
   return snap === 'maximize' ? { ...area } : tileRect(area, snap);

@@ -234,6 +234,12 @@ for (const rel of ICONS) {
 }
 for (const rel of PANEL_ICONS) await downloadIcon(rel, `src/desktop/shell/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 await downloadIcon('scalable/actions/dark-mode-symbolic.svg', 'src/desktop/shell/icons/dark-mode-symbolic.svg', 3, YARU_SHELL);
+// The dock's icons at its other sizes: Yaru draws each one anew.
+for (const [size, dir] of [['16', '16x16@2x'], ['24', '24x24@2x'], ['32', '32x32@2x'], ['256', '256x256']]) {
+  for (const rel of ['apps/org.gnome.Loupe', 'apps/org.gnome.Nautilus', 'apps/org.gnome.Papers', 'apps/org.gnome.Ptyxis', 'apps/org.gnome.Settings', 'apps/org.gnome.TextEditor', 'places/user-trash', 'status/user-trash-full']) {
+    await downloadIcon(`${dir}/${rel}.png`, `src/desktop/shell/dock-icons/${size}/${rel.slice(rel.indexOf('/') + 1)}.png`);
+  }
+}
 for (const rel of APP_ICONS) await downloadIcon(rel, `src/desktop/apps/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 for (const rel of SHELL_ICONS) {
   await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^scalable\//, '')}`, 3, YARU_SHELL);

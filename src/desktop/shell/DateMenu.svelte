@@ -4,7 +4,7 @@
   import MessageCard from './MessageCard.svelte';
   import { icon } from './panel-icons';
   import { eventsTitle, sameDay, todayLabels } from '../system/calendar';
-  import { DOCK_W } from './layout';
+  import { middleShift } from '../wm/wm.svelte';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { groupByApp } from '../system/notifications';
   import { acknowledgeAll, clearAll, dismiss, notifications } from '../system/notifications.svelte';
@@ -60,7 +60,7 @@
 <svelte:window {onkeydown} />
 
 <!-- boxpointer.js centres it under the clock, in the middle of the work area, and floors the x. -->
-<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {Math.floor(DOCK_W / 2)}px)">
+<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {middleShift()}px)">
   <section class="message-list" aria-label="Notifications">
     {#if groups.length}
       <div class="message-view">

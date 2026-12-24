@@ -1,4 +1,4 @@
-// Alt+Tab (windows of this workspace) and Super+Tab (apps of every workspace), most recently used first.
+// Alt+Tab (windows of this workspace) and Super+Tab (apps, of every workspace or only this one), most recently used first.
 import type { AppId } from '../apps/registry';
 import { rootOf, type Win, type Wm } from './windows';
 
@@ -9,8 +9,8 @@ export function windowOrder(wm: Wm): Win[] {
   return [...new Set(recentFirst(wm.wins.filter((w) => w.workspace === wm.workspace)).map((w) => rootOf(wm, w)))];
 }
 
-export function appOrder(wm: Wm): AppId[] {
-  return [...new Set(recentFirst(wm.wins).map((w) => w.app))];
+export function appOrder(wm: Wm, onlyHere = false): AppId[] {
+  return [...new Set(recentFirst(wm.wins.filter((w) => !onlyHere || w.workspace === wm.workspace)).map((w) => w.app))];
 }
 
 /** Alt+`: the focused app's windows on this workspace. */

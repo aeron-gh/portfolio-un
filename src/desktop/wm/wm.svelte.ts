@@ -3,7 +3,8 @@
 import type { Component } from 'svelte';
 import { appById, isAvailable, type AppId, type AppProps } from '../apps/registry';
 import type { Owner } from '../shell/dock';
-import { workArea } from '../shell/layout';
+import { workArea, type Rect } from '../shell/layout';
+import { prefs } from '../system/prefs.svelte';
 import { freeTile, popupCandidates, type Snap } from './tiling';
 import * as W from './windows';
 
@@ -11,7 +12,7 @@ export type Phase = 'opening' | 'closing' | 'minimizing' | 'unminimizing';
 
 const browser = typeof window !== 'undefined';
 
-export const wm: W.Wm = $state(W.createWm(browser ? workArea(innerWidth, innerHeight) : { x: 0, y: 0, w: 0, h: 0 }));
+export const wm: W.Wm = $state(W.createWm(browser ? workArea(innerWidth, innerHeight, prefs) : { x: 0, y: 0, w: 0, h: 0 }));
 export const phases: Record<string, Phase> = $state({});
 /** Loaded app components (functions are stored as they are, not proxied). */
 export const views: Record<string, Component<AppProps>> = $state({});
@@ -129,14 +130,24 @@ export const unmaximize = (id: string) => W.unmaximizeWin(wm, id);
 /** Tile a window; when it fills a half, Tiling Assistant offers the other windows for the free half. */
 export function tile(id: string, where: W.Tile, opts: { popup?: boolean } = {}): void {
   W.tileWin(wm, id, where);
+  if (prefs.tiling && prefs.tileGroups) W.groupTiles(wm);
   const win = find(id);
-  const free = opts.popup !== false && win?.state === `tiled-${where}` ? freeTile(where) : null;
+  const free = opts.popup !== false && prefs.tiling && prefs.tilingPopup && win?.state === `tiled-${where}` ? freeTile(where) : null;
   tiling.popup = free && popupCandidates(wm, id).length > 0 ? { tile: free, tiledId: id } : null;
 }
 
 export function fitToViewport(): void {
-  W.setArea(wm, workArea(innerWidth, innerHeight));
+  W.setArea(wm, workArea(innerWidth, innerHeight, prefs));
 }
+
+/** The room beside the dock, also when it hides: the Overview and the desktop icons keep it free. */
+export function besideDock(): Rect {
+  void wm.area; // read again after each new size
+  return workArea(innerWidth, innerHeight, { ...prefs, dockAutohide: false });
+}
+
+/** panel.js: the clock, the calendar and the banners sit in the middle of the work area, not of the screen. */
+export const middleShift = (): number => Math.floor((wm.area.x || wm.area.w - innerWidth) / 2);
 
 /** Visible now: on the active workspace and not minimised (minimising ones stay while they animate). */
 export function shown(win: W.Win): boolean {

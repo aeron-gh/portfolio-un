@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { EDGE, freeTile, popupCandidates, snapFor, snapRect } from '../../src/desktop/wm/tiling';
+import { EDGE, edgeSnap, freeTile, popupCandidates, snapFor, snapRect } from '../../src/desktop/wm/tiling';
 import { createWm, minimizeWin, openWin, tileRect } from '../../src/desktop/wm/windows';
 
 const AREA = { x: 67, y: 32, w: 1213, h: 768 };
@@ -36,6 +36,18 @@ describe('edge snapping (Tiling Assistant)', () => {
     expect(snapRect('maximize', AREA)).toEqual(AREA);
     expect(snapRect('left', AREA)).toEqual(tileRect(AREA, 'left'));
     expect(snapRect(null, AREA)).toBeNull();
+  });
+});
+
+describe('without the extension (Mutter)', () => {
+  const at = (x: number, y: number) => edgeSnap(x, y, MID, AREA);
+  test('halves within 48px of the sides, full size at the top bar, nothing at the bottom', () => {
+    expect([at(67 + 47, 400), at(67 + 48, 400)]).toEqual(['left', null]);
+    expect([at(1280 - 48, 400), at(1280 - 49, 400)]).toEqual(['right', null]);
+    expect([at(600, 32), at(600, 33), at(600, 799)]).toEqual(['maximize', null, null]);
+  });
+  test('a corner is a side, not a quarter', () => {
+    expect([at(67, 32), at(1279, 799)]).toEqual(['left', 'right']);
   });
 });
 

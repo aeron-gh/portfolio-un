@@ -1,25 +1,31 @@
 import { describe, expect, test } from 'bun:test';
-import { PREVIEW_MAX, cardRect, pickerSlots, showThumbnails } from '../../src/desktop/shell/overview';
+import { PREVIEW_MAX, cardGap, cardRect, pickerSlots, showThumbnails, thumbRect } from '../../src/desktop/shell/overview';
 
 const AREA_1080 = { x: 67, y: 32, w: 1853, h: 1048 };
 const AREA = { x: 67, y: 32, w: 1213, h: 768 };
 
 describe('overview geometry', () => {
-  test('the workspace card matches the real 26.04 screenshot at 1920×1080', () => {
-    const c = cardRect(AREA_1080, false);
-    expect(c.y).toBe(109);
-    expect(c.h).toBe(902);
-    expect(Math.abs(c.w - 1591)).toBeLessThanOrEqual(8);
-    expect(Math.abs(c.x - 198)).toBeLessThanOrEqual(4);
+  // x, y, width and height of the card on Ubuntu at 1920×1080, for each side of the dock
+  test.each([
+    ['left', AREA_1080, false, [197, 111, 1592, 900]],
+    ['left, with thumbnails', AREA_1080, true, [250, 171, 1486, 840]],
+    ['right', { x: 0, y: 32, w: 1853, h: 1048 }, false, [130, 111, 1592, 900]],
+    ['bottom', { x: 0, y: 32, w: 1920, h: 981 }, false, [142, 110, 1635, 835]],
+  ] as const)('the workspace card with the dock at the %s', (_, area, thumbs, want) => {
+    const c = cardRect({ ...area }, thumbs);
+    expect([c.x, c.y, c.w, c.h]).toEqual([...want]);
   });
 
-  test('the thumbnails strip pushes the card down', () => {
-    expect(cardRect(AREA, true).y).toBeGreaterThan(cardRect(AREA, false).y);
+  test('the gap between two cards, and the small workspaces of the strip', () => {
+    expect(cardGap(AREA_1080)).toBe(66);
+    expect(cardGap({ x: 0, y: 32, w: 1920, h: 981 })).toBe(71);
+    expect(thumbRect(AREA_1080)).toMatchObject({ top: 73, w: 71, h: 40 });
   });
 
   test('thumbnails show only with more than two workspaces', () => {
     expect(showThumbnails(2)).toBe(false);
     expect(showThumbnails(3)).toBe(true);
+    expect([1, 2].map((n) => showThumbnails(n, true))).toEqual([false, true]); // a fixed number
   });
 });
 

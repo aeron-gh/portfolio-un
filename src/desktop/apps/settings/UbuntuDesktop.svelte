@@ -22,6 +22,8 @@
     const view = (await import('./DockDialog.svelte')).default;
     void launch('settings', undefined, { view, size: { w: 386, h: 314, minW: 386, minH: 314 }, title: 'Dock', parent: w.win.id });
   }
+  /** The extension turns GNOME's own edge tiling off, and gives it back when it goes. */
+  const enhance = () => updatePrefs({ tiling: !prefs.tiling, edgeTiling: prefs.tiling });
   const names = (list: readonly (readonly [string, string])[]) => list.map(([, name]) => name);
   const find = (list: readonly (readonly [string, string])[], id: string) => Math.max(0, list.findIndex(([i]) => i === id));
 </script>
@@ -54,7 +56,7 @@
     <div class="adw-group lower last">
       <div class="header">
         <h2 class="heading">Enhanced Tiling</h2>
-        <button role="switch" aria-checked={prefs.tiling} aria-label="Enhanced Tiling" onclick={() => updatePrefs({ tiling: !prefs.tiling })}><Switch checked={prefs.tiling} /></button>
+        <button role="switch" aria-checked={prefs.tiling} aria-label="Enhanced Tiling" onclick={enhance}><Switch checked={prefs.tiling} /></button>
       </div>
       <div class="adw-boxed-list">
         <SwitchRow title="Tiling Popup" subtitle="Show a list of open apps to fill empty screen space after tiling a window" disabled={!prefs.tiling} checked={prefs.tilingPopup} onchange={(tilingPopup) => updatePrefs({ tilingPopup })} />
