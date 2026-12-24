@@ -316,6 +316,7 @@
 
   function keys(e: KeyboardEvent) {
     if (tabKeys(e)) return;
+    if (e.key === 'F10' && !e.shiftKey) return e.preventDefault(), void (menuOpen = true); // win.show-primary-menu
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.altKey && (e.key === 'PageUp' || e.key === 'PageDown') && doc) {
       e.preventDefault();
       return moveTab(doc.id, e.key === 'PageUp' ? -1 : 1);

@@ -153,7 +153,7 @@
   /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
   @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the dialog's own close button. */
-  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
+  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .back { grid-column: 1; justify-self: start; }
   .hb-title { grid-column: 2; font-weight: bold; }
   .close { grid-column: 3; justify-self: end; min-width: 24px; padding: 5px; display: grid; place-items: center; }
