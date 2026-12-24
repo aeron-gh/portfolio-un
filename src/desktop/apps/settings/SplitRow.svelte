@@ -60,5 +60,5 @@
   .frame { display: grid; place-items: center; margin: 9px; padding: 6px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px; background: var(--win-bg); }
   .text { display: flex; align-items: center; gap: 6px; margin: 0 0 9px 15px; }
   .titles { display: flex; flex-direction: column; gap: 3px; margin: 6px 0; min-width: 0; line-height: 18px; }
-  .subtitle { font-size: .8333em; opacity: .55; }
+  .subtitle { font-size: .8333em; line-height: 15px; opacity: .55; }
 </style>

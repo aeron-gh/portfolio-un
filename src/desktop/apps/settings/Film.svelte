@@ -43,5 +43,4 @@
 <style>
   svg { position: absolute; }
   video { display: block; height: 128px; max-width: 100%; pointer-events: none; }
-  :global(button:disabled) video { opacity: .5; }
 </style>

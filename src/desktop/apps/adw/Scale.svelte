@@ -26,6 +26,7 @@
   } = $props();
 
   let bar = $state<HTMLElement>();
+  const widths: number[] = $state([]);
   const at = (v: number) => {
     const part = Math.min(1, Math.max(0, (v - min) / (max - min)));
     return inverted ? 1 - part : part;
@@ -94,7 +95,7 @@
     <span class="slider"></span>
   </div>
   {#if marks.length}
-    <div class="marks" class:named={markText}>{#each marks as m, i (m)}{@const words = typeof markText === 'string' ? markText : markText?.[i]}<span style:--v={at(m)}>{#if words}<b>{words}</b>{/if}</span>{/each}</div>
+    <div class="marks" class:named={markText}>{#each marks as m, i (m)}{@const words = typeof markText === 'string' ? markText : markText?.[i]}<span style:--v={at(m)} class:even={words && widths[i] % 2 === 0}>{#if words}<b bind:offsetWidth={widths[i]}>{words}</b>{/if}</span>{/each}</div>
   {/if}
 </div>
 
@@ -115,8 +116,11 @@
   .scale:hover .slider { background: white; }
   .marked .slider { border-bottom-right-radius: 0; rotate: 45deg; box-shadow: 0 0 0 1px rgb(0 0 6 / 10%), 1px 1px 4px rgb(0 0 6 / 20%); }
   :global(:root[data-focus-ring]) .scale:focus .slider { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: 0; }
+  .scale[aria-disabled='true'] .slider { box-shadow: 0 0 0 1px rgb(0 0 6 / 10%); }
+  .scale[aria-disabled='true'] .marks b { opacity: .5; } /* a label that is off in a scale that is off */
   .marks { position: relative; height: 6px; margin-top: 6px; color: color-mix(in srgb, currentColor 55%, transparent); }
   .marks.named { height: 24px; }
   .marks b { position: absolute; top: 6px; left: .5px; translate: -50%; font-weight: normal; line-height: 18px; }
   .marks span { position: absolute; left: calc(round(down, (100% - 4px) * var(--v), 1px) + 2px); width: 1px; height: 6px; background: currentColor; }
+  .marks .even { translate: -1px; } /* the middle of an even width is the pixel before it */
 </style>

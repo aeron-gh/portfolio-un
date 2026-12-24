@@ -40,13 +40,13 @@
 
   async function test() {
     const { default: view } = await import('./MouseTest.svelte');
-    void launch('settings', undefined, { view, size: { w: 400, h: 540, minW: 360, minH: 200 }, title: 'Test Mouse & Touchpad', parent: w.win.id });
+    void launch('settings', undefined, { view, size: { w: 640, h: 526, minW: 360, minH: 200 }, title: 'Test Mouse & Touchpad', parent: w.win.id });
   }
 </script>
 
 {#snippet switcher()}<ViewSwitcher views={VIEWS} bind:selected={view} />{/snippet}
 {#snippet speed(value: number, disabled: boolean, onchange: (value: number) => void)}
-  <div class="adw-row" aria-disabled={disabled || undefined}>
+  <div class="adw-row speed" aria-disabled={disabled || undefined}>
     <span class="titles">Pointer Speed</span>
     <Scale label="Pointer Speed" {value} min={-1} max={1} step={0.1} page={0.1} marks={[-1, 0, 1]} markText={['Slow', '', 'Fast']} {disabled} {onchange} />
   </div>
@@ -136,6 +136,9 @@
 <style>
   .view { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .view[hidden] { display: none; }
+  /* Both take half of the room that is left, and the scale is 85px wide by itself. */
+  .speed > .titles { flex-basis: auto; }
+  .speed > :global(.scale) { flex-basis: 85px; }
   .off { opacity: .5; }
   .bar { flex: none; display: grid; justify-content: center; padding: 6px 10px; }
 </style>
