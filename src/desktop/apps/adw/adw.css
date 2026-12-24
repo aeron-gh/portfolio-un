@@ -21,7 +21,8 @@
   --adw-destructive-bg: #d3273b; /* Yaru's @red_3 */
   --adw-destructive: oklab(from #d3273b min(l, 0.5) a b);
   --adw-warning: oklab(from #f99b11 min(l, 0.5) a b); /* Yaru's @yellow_5 */
-  --adw-success: oklab(from #219e34 min(l, 0.5) a b); /* @green_4 */
+  --adw-success-bg: #219e34; /* @green_4 */
+  --adw-success: oklab(from var(--adw-success-bg) min(l, 0.5) a b);
   --adw-toggle-bg: #fff;
   --adw-scrollbar-outline: #fff;
   --adw-sidebar-bg: #ebebeb;
@@ -42,7 +43,8 @@
   --adw-destructive-bg: #c7162b; /* Yaru's @red_4 */
   --adw-destructive: oklab(from #c7162b max(l, 0.85) a b);
   --adw-warning: oklab(from #cd9309 max(l, 0.85) a b);
-  --adw-success: oklab(from #0e8420 max(l, 0.85) a b); /* @green_5 */
+  --adw-success-bg: #0e8420; /* @green_5 */
+  --adw-success: oklab(from var(--adw-success-bg) max(l, 0.85) a b);
   --adw-toggle-bg: rgb(255 255 255 / 20%);
   --adw-scrollbar-outline: rgb(0 0 12 / 95%);
   --adw-sidebar-bg: #393939;

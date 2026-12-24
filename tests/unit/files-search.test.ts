@@ -38,6 +38,7 @@ const vfs = new Vfs(
 const from = (extra: Partial<SearchFrom> = {}): SearchFrom => ({
   list: (d, hidden) => vfs.list(d, { hidden }),
   stat: (p) => vfs.stat(p),
+  folders: [HOME],
   recents: [],
   hidden: false,
   content: true,
@@ -204,6 +205,11 @@ describe('Search Everywhere: the index and recent files', () => {
   test('all of Home by word, never a hidden or ignored item, and Home itself', () => {
     expect(found(searchFolder(q('report'), null, from({ content: false })))).toEqual(['Documents/old report.md', 'Documents/reports', 'report.txt']);
     expect(found(searchFolder(q('ubuntu'), null, from()))).toEqual([HOME]);
+  });
+  test('only in the folders Settings names', () => {
+    const where = (extra: Partial<SearchFrom>) => found(searchFolder(q('report'), null, from({ content: false, ...extra })));
+    expect(where({ folders: [] })).toEqual([]);
+    expect(where({ folders: [`${HOME}/Documents`, `${HOME}/Gone`] })).toEqual(['Documents/old report.md', 'Documents/reports']);
   });
   test('the last word may be the start of one', () => expect(found(searchFolder(q('repor'), null, from({ content: false })))).toContain('report.txt'));
   test('but not the middle of one', () => expect(searchFolder(q('epor'), null, from({ content: false }))).toEqual([]));

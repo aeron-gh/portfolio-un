@@ -69,7 +69,8 @@ test('Esc clears the search first, then closes the overview', async ({ page }) =
   await session(page, false);
   await activities(page).click();
   await page.keyboard.type('xyz');
-  await expect(page.locator('.search-statustext')).toHaveText('No results');
+  await expect(page.locator('.search-results section')).toHaveCount(1); // nothing here has it, so only the web is left
+  await expect(page.locator('.search-results')).toContainText('Search "xyz" on the web');
   await page.keyboard.press('Escape');
   await expect(page.locator('input.search-entry')).toHaveValue('');
   await expect(page.locator('.ov-back')).toBeVisible();
@@ -91,7 +92,8 @@ test('a visitor\'s search has no settings results until Settings exists', async 
   await session(page, false);
   await activities(page).click();
   await page.keyboard.type('appearance');
-  await expect(page.locator('.search-statustext')).toHaveText('No results');
+  await expect(page.getByRole('button', { name: /^Search online/ })).toBeVisible();
+  await expect(page.locator('.search-section-content[aria-label="Settings"]')).toHaveCount(0);
 });
 
 test('Files answers a search, under its own icon; a result opens with its default app', async ({ page }) => {
@@ -100,6 +102,7 @@ test('Files answers a search, under its own icon; a result opens with its defaul
   await page.keyboard.type('readme');
   const section = page.locator('.search-section-content[aria-label="Files"]');
   await expect(section).toContainText('README.md');
+  await expect(section).toContainText('/home/ubuntu/Desktop');
   await expect(section.locator('.provider img')).toHaveAttribute('src', /org\.gnome\.Nautilus/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'README.md (~/Desktop) - Text Editor' })).toBeVisible();

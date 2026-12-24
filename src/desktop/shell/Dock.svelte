@@ -219,7 +219,7 @@
   .tile:hover .icon-box { background: rgb(255 255 255 / .1); }
   .tile.focused .icon-box { background: var(--dock-hover); }
   .show-apps.checked .icon-box { background: rgb(255 255 255 / .25); }
-  .tile:focus-visible .icon-box { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .tile:focus-visible .icon-box { box-shadow: inset 0 0 0 2px var(--focus-ring); }
   /* Running dots (ubuntu-dock DOTS): one per window up to 4, on the side facing the screen edge, 1/11 of the box wide. */
   .dots { --d: calc((var(--s) + 12px) / 11); position: absolute; left: 3px; top: 50%; translate: 0 -50%; display: grid; gap: calc(var(--d) / 2); }
   .dots i { width: var(--d); height: var(--d); border-radius: 50%; background: var(--accent); }

@@ -51,7 +51,12 @@ const INSIDE: readonly Page[] = [
   page('region', 'Region & Language', 'region', 'Select your display language and formats', 'Language;Layout;Keyboard;Input'),
   page('users', 'Users', 'users', 'Add or remove users and change your password', 'Login;Name;Fingerprint;Avatar;Logo;Face;Password;Parental;Restrictions;Usage;Kid;Child'),
 ].map((p) => ({ ...p, parent: 'system' }));
-export const FOUND: readonly Page[] = [...PAGES, ...INSIDE];
+/** CC_PANEL_VISIBLE_IN_SEARCH: the list has them only on a computer with that hardware. */
+const HARDWARE: readonly Page[] = [
+  page('wacom', 'Graphics Tablets', 'wacom', 'Set button mappings and adjust stylus sensitivity for graphics tablets', 'Tablet;Wacom;Stylus;Eraser;Mouse'),
+  page('wwan', 'Mobile Network', 'mobile-network', 'Configure Telephony and mobile data connections', 'cellular;wwan;telephony;sim;mobile'),
+];
+export const FOUND: readonly Page[] = [...PAGES, ...INSIDE, ...HARDWARE];
 
 /** cc_util_normalize_casefold_and_unaccent. */
 const plain = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();

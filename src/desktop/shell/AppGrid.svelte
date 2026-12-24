@@ -193,7 +193,7 @@
   .overview-tile { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; padding: 12px; border-radius: 24px; min-width: 0; }
   .overview-tile:hover { background: #343434; }
   .overview-tile:active { background: #393939; }
-  .overview-tile:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .overview-tile:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
   .tile-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* .app-folder: st-mix(#f2f2f2, #222222, 12%) in Yaru. */
   .overview-tile.folder { background: #3a3a3a; }
@@ -222,14 +222,14 @@
   .folder-name h2 { margin: 9px 0 0; }
   .folder-name-entry {
     width: calc(12em + 18px); padding: 9px; border: 0; border-radius: 8px; text-align: center; font-family: inherit; outline: none;
-    background: color-mix(in srgb, var(--accent) 5%, #3b3b3b); color: #f2f2f2;
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); animation: fade-in 300ms both;
+    background: color-mix(in srgb, var(--focus-base) 5%, var(--search-bg)); color: #f2f2f2;
+    box-shadow: inset 0 0 0 2px var(--focus-ring); animation: fade-in 300ms both;
   }
   /* .app-folder-dialog .icon-button: st-mix(#f2f2f2, #373737, 12%). */
   .icon-button { grid-column: 3; width: 40px; height: 40px; margin-top: 5px; display: grid; place-items: center; border-radius: 999px; background: #4d4d4d; color: #f2f2f2; }
   .icon-button:hover { background: #575757; } /* 4% lighter */
   .icon-button:active { background: #646464; } /* 9% lighter */
-  .icon-button:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
+  .icon-button:focus { box-shadow: inset 0 0 0 2px var(--focus-ring); }
   .icon-button .sym { width: 16px; height: 16px; }
   @keyframes fade-in { from { opacity: 0; } }
   /* A 3 × 3 FolderGrid of 112px tiles, 32px apart, centred: the first tile sits at 74, 37. */

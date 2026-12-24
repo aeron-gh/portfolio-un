@@ -3,6 +3,7 @@
 
 <script lang="ts">
   // App Center (snap-store 0+git.bbc2ed78): store_app.dart's pane and pages, in yaru 12.0.0's sizes.
+  import { untrack } from 'svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import { keepFocus } from '../adw/keep-focus';
   import Scrollbar from '../adw/Scrollbar.svelte';
@@ -15,7 +16,7 @@
   const icons = import.meta.glob('./icons/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
   const sym = (name: string) => `url(${icons[`./icons/${name}.svg`]})`;
 
-  let {}: AppProps = $props(); // one window, no file to open: winId and args go unused
+  let { args }: AppProps = $props();
   const apps: CatalogApp[] = JSON.parse(document.getElementById('catalog')?.textContent || '[]'); // pages/desktop
   const byId = (id: string) => apps.find((a) => a.id === id);
   const inCategory = (cat: Category) => apps.filter((a) => a.categories.includes(cat));
@@ -56,6 +57,15 @@
     e.preventDefault();
     if (query.trim()) go({ page: 'search', q: query.trim() });
   }
+
+  // A snap:// address, and --search. The window that is open takes them too.
+  $effect(() => {
+    const asked = args as { app?: string; search?: string } | undefined;
+    untrack(() => {
+      if (asked?.app) openApp(asked.app);
+      if (asked?.search) go({ page: 'search', q: (query = asked.search) });
+    });
+  });
 
   // ---- installs: snapd's change, as a progress that runs to 100% -------------------------------
   let installed = $state(loadInstalled(globalThis.localStorage ?? null));

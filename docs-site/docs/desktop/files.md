@@ -53,6 +53,7 @@ The rules are plain TypeScript with unit tests:
 | `location.ts` | What a typed path means, and its completions |
 | `bookmarks.ts` | The bookmarks: adding, moving, renaming, following a folder that moves |
 | `query.ts`, `search.ts`, `stem.ts` | What a search finds and in what order (`search.ts` and `stem.ts` load when first needed) |
+| `shell-search.ts` | What Files answers to a search in the Overview |
 | `drop.ts` | What a drop does, and which action the keys pick |
 | `properties.ts` | What Properties says about the items, and which lines it shows |
 | `chooser.ts` | What a file chooser can pick, its labels and filters, and where Move to… and Copy to… start |
@@ -104,7 +105,7 @@ Network shows its real "No Known Connections" page. **Email…** is hidden, as o
 - **Recent** lists the files opened from Files, the last first. *File History* in [Settings](./settings.md)
   says for how long, or turns it off. **Starred** takes items inside Home only.
 - **Search** begins when you type in the view. Four engines look at once, as in the real one: the folder you are in,
-  recent files, an index of Home, and every folder below. The index finds whole words, and the start of the last word
+  recent files, an index of your folders, and every folder below. The index finds whole words, and the start of the last word
   typed; words are cut to their English root (Snowball 3.0.1, as `localsearch` runs it), so "reports" finds `report.txt`.
   It also reads what is inside text and Markdown files, and shows the match in **Full Text Match**. Results are ranked
   as `nautilus-search-hit.c` ranks them: nearer first, then newer, then the better match (SQLite's bm25).
@@ -126,7 +127,7 @@ Network shows its real "No Known Connections" page. **Email…** is hidden, as o
   or several, a folder or several, or a name to save as. Its bar at the bottom has the app's filters and choices. A
   chooser that opens always offers **Open Read-Only** first, but, as in Ubuntu, the app is never told it was ticked. Its
   path bar only browses: no menus, no new tabs, no drops.
-- **Search Everywhere** (Ctrl+Shift+F) searches the index only: all of Home but hidden files.
+- **Search Everywhere** (Ctrl+Shift+F) searches the index only: the folders in Settings → Search → Search Locations.
 - **Dragging** moves on the same disk and copies what cannot be removed from where it is. **Shift** moves, **Ctrl**
   copies (a copy into the same folder is a duplicate), **Esc** cancels and the picture slides back. Holding a drag over a
   folder, a sidebar row, a path bar button or a tab for half a second opens it. A drop on **Starred** stars, on **Trash**

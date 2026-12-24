@@ -36,6 +36,9 @@ export function writeRecents(list: Recent[]): void {
   savePrefs();
 }
 
+/** The folders localsearch looks in, from Settings. */
+export const searched = () => ({ folders: system.searchFolders.split('\n').filter(Boolean) });
+
 /** The starred items, in the form setStarred changes. */
 export const starredList = {
   get paths() {
