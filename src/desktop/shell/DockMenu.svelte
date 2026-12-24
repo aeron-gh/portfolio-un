@@ -124,7 +124,7 @@
 
 <style>
   /* The 7px under the picture come off its own height, so the window in it is a little flat (_cloneBin). */
-  .shot { position: relative; display: block; width: var(--w); height: var(--h); left: round(down, (100% - var(--w)) / 2, 1px); }
+  .shot { position: relative; display: block; width: var(--w); height: var(--h); left: calc(round(down, (100% + 15px - var(--w)) / 2, 1px) - 7.5px); } /* on a whole pixel, 7px of padding */
   .copy { position: absolute; inset: 0 0 7px; overflow: clip; isolation: isolate; }
   .copy > :global(.window) { transform: scale(var(--sx), var(--sy)) translate(var(--x), var(--y)); }
   .title { display: block; max-width: 250px; margin: 0 auto; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

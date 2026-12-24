@@ -58,6 +58,7 @@ test.describe('All Windows', () => {
     await expect(page.locator(`[data-win="${id}"]`)).toHaveCount(1);
     await expect(page.locator('#only-once')).toHaveCount(1);
     const box = (await copies.boundingBox())!;
+    expect(box.x - (await menu(page).boundingBox())!.x).toBeCloseTo(22 + 25 * 0.25, 2); // measured
     expect(box.width).toBeCloseTo(890 * 0.25, 1);
     expect(box.height).toBeCloseTo((550 * 0.25 * 143) / 150, 1);
   });
