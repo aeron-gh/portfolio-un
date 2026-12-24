@@ -8,12 +8,20 @@
   import Scale from '../adw/Scale.svelte';
   import Switch from '../adw/Switch.svelte';
   import SwitchRow from '../adw/SwitchRow.svelte';
+  import { useWindow } from '../../wm/window-context';
+  import { launch } from '../../wm/wm.svelte';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
 
   const SIZES = [['small', 'Small'], ['standard', 'Normal'], ['large', 'Large'], ['tiny', 'Tiny']] as const;
   const CORNERS = [['top-left', 'Top Left'], ['top-right', 'Top Right'], ['bottom-left', 'Bottom Left'], ['bottom-right', 'Bottom Right']] as const;
   const SIDES = [['left', 'Left'], ['bottom', 'Bottom'], ['right', 'Right']] as const;
+  const w = useWindow();
+  /** A window of its own, attached to this one. */
+  async function configure() {
+    const view = (await import('./DockDialog.svelte')).default;
+    void launch('settings', undefined, { view, size: { w: 386, h: 314, minW: 386, minH: 314 }, title: 'Dock', parent: w.win.id });
+  }
   const names = (list: readonly (readonly [string, string])[]) => list.map(([, name]) => name);
   const find = (list: readonly (readonly [string, string])[], id: string) => Math.max(0, list.findIndex(([i]) => i === id));
 </script>
@@ -40,7 +48,7 @@
         </div>
         <ComboRow title="Show on" items={['All displays', 'Primary Display (1)']} bind:selected={() => (prefs.dockEverywhere ? 0 : 1), (i) => updatePrefs({ dockEverywhere: i === 0 })} />
         <ComboRow title="Position on Screen" items={names(SIDES)} bind:selected={() => find(SIDES, prefs.dockSide), (i) => updatePrefs({ dockSide: SIDES[i][0] })} />
-        <ListRow title="Configure Dock Behavior" dim />
+        <ListRow title="Configure Dock Behavior" dim onactivate={configure} />
       </div>
     </div>
     <div class="adw-group lower last">
