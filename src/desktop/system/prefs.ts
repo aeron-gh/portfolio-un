@@ -33,6 +33,18 @@ export const PREFS = {
   primaryOnly: true,
   currentWorkspaceOnly: false,
   eachMonitorOnly: false,
+  // Ubuntu's extensions: desktop icons (ding), dash-to-dock and tiling-assistant
+  iconSize: 'standard',
+  iconCorner: 'bottom-right',
+  showHome: true,
+  dockAutohide: false,
+  dockPanel: true,
+  dockSize: 48,
+  dockEverywhere: false,
+  dockSide: 'left',
+  tiling: true,
+  tilingPopup: true,
+  tileGroups: true,
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };

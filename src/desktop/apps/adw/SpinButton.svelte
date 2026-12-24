@@ -80,8 +80,10 @@
   /* row.spin spinbutton: the number at the right, then less and more as round buttons. */
   .row { flex: 1; flex-direction: row; align-items: center; gap: 6px; width: auto; background: none; }
   .row:focus-within { outline: none; }
-  .row input { flex: 1; min-width: 0; text-align: right; }
+  .row input { flex: 1; min-width: 0; padding-right: 6px; text-align: right; }
   .row button, .row button:last-child { flex: none; width: 30px; height: 30px; margin: 10px 2px; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); }
   .row button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
   .row button:active { background: color-mix(in srgb, currentColor 30%, transparent); }
+  .row button:disabled { opacity: .5; }
+  :global([aria-disabled='true']) > .row button { opacity: 1; } /* the row is pale already */
 </style>

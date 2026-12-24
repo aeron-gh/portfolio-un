@@ -687,3 +687,32 @@ test('Multitasking: a row with a picture is as high as the real one, and a click
   await page.reload();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1')!).hotCorner)).toBe(true);
 });
+
+test('Ubuntu Desktop: the icon size goes in steps of two from 16 to 64, and Enhanced Tiling turns its rows off', async ({ page }) => {
+  await open(page, 'ubuntu');
+  const panel = top(page);
+  const size = panel.getByRole('slider', { name: 'Icon Size' });
+  await expect(size).toHaveAttribute('aria-valuetext', '48');
+  await size.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(size).toHaveAttribute('aria-valuetext', '50'); // the slider holds half of it
+  await page.keyboard.press('End');
+  await expect(size).toHaveAttribute('aria-valuetext', '64');
+  await page.keyboard.press('Home');
+  await expect(size).toHaveAttribute('aria-valuetext', '16');
+  const popup = panel.getByRole('switch', { name: 'Tiling Popup' });
+  await expect(popup).toBeEnabled();
+  await panel.getByRole('switch', { name: 'Enhanced Tiling' }).click();
+  await expect(popup).toBeDisabled();
+  await expect(popup).toHaveAttribute('aria-checked', 'true'); // it keeps its value
+});
+
+test('Ubuntu Desktop: a choice from a list is saved', async ({ page }) => {
+  await open(page, 'ubuntu');
+  await top(page).getByRole('button', { name: 'Position on Screen' }).click();
+  const list = page.getByRole('listbox', { name: 'Position on Screen' });
+  await expect(list.getByRole('option')).toHaveText(['Left', 'Bottom', 'Right']);
+  await list.getByRole('option', { name: 'Bottom' }).click();
+  await expect(top(page).getByRole('button', { name: 'Position on Screen' })).toContainText('Bottom');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1')!).dockSide)).toBe('bottom');
+});

@@ -33,6 +33,7 @@
     power: () => import('./Power.svelte'),
     multitasking: () => import('./Multitasking.svelte'),
     background: () => import('./Appearance.svelte'),
+    ubuntu: () => import('./UbuntuDesktop.svelte'),
     notifications: () => import('./Notifications.svelte'),
   };
 

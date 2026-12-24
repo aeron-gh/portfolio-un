@@ -43,14 +43,14 @@
       </div>
     </div>
     <div class="adw-group">
-      <h2 class="heading">Multi-Monitor</h2>
+      <h2 class="heading" class:off={single}>Multi-Monitor</h2>
       <div class="adw-boxed-list" role="radiogroup" aria-label="Multi-Monitor">
-        <RadioRow title="Workspaces on primary display only" disabled={single} checked={prefs.primaryOnly} onselect={() => updatePrefs({ primaryOnly: true })}><Illustration src={primaryDisplay} /></RadioRow>
-        <RadioRow title="Workspaces on all displays" disabled={single} checked={!prefs.primaryOnly} onselect={() => updatePrefs({ primaryOnly: false })}><Illustration src={spanDisplays} /></RadioRow>
+        <RadioRow title="Workspaces on primary display only" disabled={single} checked={prefs.primaryOnly} onselect={() => updatePrefs({ primaryOnly: true })}><Illustration src={primaryDisplay} width={326} /></RadioRow>
+        <RadioRow title="Workspaces on all displays" disabled={single} checked={!prefs.primaryOnly} onselect={() => updatePrefs({ primaryOnly: false })}><Illustration src={spanDisplays} width={326} /></RadioRow>
       </div>
     </div>
     <div class="adw-group">
-      <h2 class="heading">App Switching</h2>
+      <h2 class="heading" class:off={single}>App Switching</h2>
       <div class="adw-boxed-list" role="radiogroup" aria-label="App Switching">
         <RadioRow title="Include apps from all workspaces" disabled={single} checked={!prefs.currentWorkspaceOnly} onselect={() => updatePrefs({ currentWorkspaceOnly: false })} />
         <RadioRow title="Include apps from the current workspace only" disabled={single} checked={prefs.currentWorkspaceOnly} onselect={() => updatePrefs({ currentWorkspaceOnly: true })} />
@@ -67,4 +67,5 @@
 
 <style>
   .separate { display: flex; flex-direction: column; gap: 12px; } /* separate-rows */
+  .off { opacity: .5; }
 </style>
