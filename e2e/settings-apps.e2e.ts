@@ -62,7 +62,7 @@ test('An app page: Search and Notifications are the switches of those two pages'
 });
 
 test('A permission of a snap waits for the password, and Cancel leaves it', async ({ page }) => {
-  await open(page, 'Firefox');
+  await open(page, 'Mozilla Firefox');
   const camera = toggle(page, 'Use your camera');
   await expect(camera).toBeChecked();
   await camera.click();
@@ -80,7 +80,7 @@ test('A permission of a snap waits for the password, and Cancel leaves it', asyn
 });
 
 test('Autostart opens the app at the next login, and a snap needs Run in Background for it', async ({ page }) => {
-  await open(page, 'Firefox');
+  await open(page, 'Mozilla Firefox');
   await toggle(page, 'Run in Background').click();
   await expect(toggle(page, 'Autostart')).toBeDisabled();
   await page.keyboard.press('Escape');
@@ -93,19 +93,19 @@ test('Autostart opens the app at the next login, and a snap needs Run in Backgro
 });
 
 test('Files & Links: Undo brings back every removed type, and Reset is there after one is gone', async ({ page }) => {
-  await open(page, 'Firefox');
+  await open(page, 'Mozilla Firefox');
   await top(page).getByRole('button', { name: /^Files & Links/ }).click();
   const bins = top(page).getByRole('button', { name: 'Remove File Type' });
   const reset = row(page, 'Reset');
-  await expect(bins).toHaveCount(20);
+  await expect(bins).toHaveCount(19);
   await expect(reset).toBeDisabled();
   await bins.first().click();
   await expect(top(page)).toContainText('Type removed');
   await bins.first().click();
   await expect(top(page)).toContainText('2 types removed');
-  await expect(bins).toHaveCount(18);
+  await expect(bins).toHaveCount(17);
   await top(page).getByRole('button', { name: 'Undo' }).click();
-  await expect(bins).toHaveCount(20);
+  await expect(bins).toHaveCount(19);
   await expect(reset).toBeDisabled();
   await top(page).getByRole('button', { name: 'Remove Link Type' }).first().click();
   await expect(top(page).getByRole('button', { name: 'Remove Link Type' })).toHaveCount(3);
@@ -117,7 +117,7 @@ test('Photos: with Firefox chosen, a picture opens as a page that names its size
   await open(page);
   await top(page).getByRole('button', { name: /^Default Apps/ }).click();
   await top(page).getByRole('button', { name: /^Photos/ }).first().click();
-  await page.getByRole('option', { name: 'Firefox' }).click();
+  await page.getByRole('option', { name: 'Mozilla Firefox' }).click();
   await launch(page, 'files', { path: '/home/ubuntu/Pictures' });
   await page.locator('.window[data-app="files"] [data-path$="/abhishek.avif"]').first().dblclick();
   const firefox = page.locator('.window[data-app="firefox"]');
@@ -128,10 +128,13 @@ test('Photos: with Firefox chosen, a picture opens as a page that names its size
   expect(await windows(page)).not.toContain('image-viewer');
 });
 
-test('Removable media: each kind keeps its action, and Media Autostart turns them all off', async ({ page }) => {
+test('Removable media: Media Autostart turns the rows on, and each kind keeps its action', async ({ page }) => {
   await open(page);
   await top(page).getByRole('button', { name: /^Default Apps/ }).click();
   const cd = top(page).getByRole('button', { name: 'CD Audio' });
+  await expect(cd).toBeDisabled();
+  await expect(top(page).getByRole('button', { name: 'Other Media Types' })).toBeDisabled();
+  await toggle(page, 'Media Autostart').click();
   await expect(top(page).getByRole('button', { name: 'Software' })).toContainText('Run Software');
   await cd.click();
   await page.getByRole('menuitem', { name: 'Open folder' }).click();
@@ -146,8 +149,4 @@ test('Removable media: each kind keeps its action, and Media Autostart turns the
   await dialog.getByRole('button', { name: 'Type' }).click();
   await page.getByRole('menuitem', { name: 'Audio DVD' }).click();
   await expect(dialog.getByRole('button', { name: 'Action' })).toContainText('Do nothing');
-  await dialog.getByRole('button', { name: 'Close' }).click();
-  await toggle(page, 'Media Autostart').click();
-  await expect(cd).toBeDisabled();
-  await expect(top(page).getByRole('button', { name: 'Other Media Types' })).toBeDisabled();
 });

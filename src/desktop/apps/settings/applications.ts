@@ -58,19 +58,23 @@ export function plugsOf(id: AppId, apps: Record<string, boolean>): Plug[] {
   });
 }
 
-/** compare_rows: by name. The test windows are no apps of the machine. */
-export const listed = (apps: AppEntry[]) => apps.filter((a) => !a.id.startsWith('test-')).sort((a, b) => a.name.localeCompare(b.name));
+/** g_app_info_get_display_name: X-GNOME-FullName of the launcher, when it has one. */
+export const titleOf = (app: AppEntry) => (app.id === 'firefox' ? 'Mozilla Firefox' : app.name);
+/** compare_rows: by title. The test windows are no apps of the machine. */
+export const listed = (apps: AppEntry[]) => apps.filter((a) => !a.id.startsWith('test-')).sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
 /** cc_util_normalize_casefold_and_unaccent */
 const plain = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-/** filter_func: only from the second character on. */
+/** filter_func: only from the second character on, and in the short name: "mozilla" finds nothing. */
 export const found = (apps: AppEntry[], text: string) => ([...text].length < 2 ? apps : apps.filter((a) => plain(a.name).includes(plain(text))));
 
+/** parse_search_providers: App Center and Firefox answer through Shell extensions, and have no file there. */
+export const answersSearch = (app: AppEntry) => app.id === 'files' || app.id === 'settings';
 /** update_sandbox_banner: no snap, and none of the desktop's own apps. */
 export const sandboxed = (app: AppEntry) => !!app.snap || app.id === 'settings' || app.id === 'files';
 /** munge_app_id: where org.gnome.desktop.notifications.application keeps an app. */
 export const notificationId = (app: AppEntry) => (app.snap ? app.id : app.icon.replace(/[^\dA-Za-z-]/g, '-').toLowerCase());
 
-/** The name and the last glob of each type, as shared-mime-info has them. */
+/** Name and last glob of each type, from shared-mime-info. text/xml is only a second name of application/xml. */
 const KINDS: Record<string, [name: string, glob?: string]> = {
   'application/json': ['JSON document', '*.json'],
   'application/pdf': ['PDF document', '*.pdf'],
@@ -89,7 +93,6 @@ const KINDS: Record<string, [name: string, glob?: string]> = {
   'image/svg+xml': ['SVG image', '*.svg'],
   'image/webp': ['WebP image', '*.webp'],
   'text/html': ['HTML document', '*.htm'],
-  'text/xml': ['XML document'],
   'video/ogg': ['Ogg video', '*.ogv'],
   'video/webm': ['WebM video', '*.webm'],
   'application/vnd.debian.binary-package': ['Debian package', '*.deb'],
@@ -101,7 +104,7 @@ export function kindsOf(id: AppId, choices: Choices): { files: Kind[]; links: Ki
   const all = TYPES[id] ?? [];
   const left = all.filter((type) => takes(id, type, choices));
   return {
-    files: left.filter((t) => !t.startsWith(SCHEME)).map((type) => ({ type, title: KINDS[type][0], glob: KINDS[type][1] })),
+    files: left.filter((t) => t in KINDS).map((type) => ({ type, title: KINDS[type][0], glob: KINDS[type][1] })),
     links: left.filter((t) => t.startsWith(SCHEME)).map((type) => ({ type, title: `${type.slice(SCHEME.length)}://` })),
     removed: left.length < all.length,
   };

@@ -96,7 +96,7 @@ export const PREFS = {
   // The app that opens pictures (mimeapps.list), and org.gnome.desktop.media-handling: "autorun-never" turned round, and
   // what to do for each kind of disc or device, as "type=action" with commas between them
   photosApp: 'image-viewer',
-  mediaAutostart: true,
+  mediaAutostart: false,
   media: 'unix-software=run',
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,

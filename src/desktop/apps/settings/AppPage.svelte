@@ -4,7 +4,8 @@
   // One app's page in Apps: cc-applications-panel.blp and .c, and cc-snap-row.c for a snap's permissions.
   import { authorize } from '../../system/polkit.svelte';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
-  import { isOff, PROVIDERS, switched } from '../../system/search-providers';
+  import { isOff, switched } from '../../system/search-providers';
+  import { dockArt } from '../../shell/dock-art';
   import { launch } from '../../wm/wm.svelte';
   import Banner from '../adw/Banner.svelte';
   import InfoButton from '../adw/InfoButton.svelte';
@@ -15,7 +16,7 @@
   import type { AppEntry } from '../registry';
   import AppFiles from './AppFiles.svelte';
   import AppStorage from './AppStorage.svelte';
-  import { kindsOf, notificationId, plugsOf, sandboxed, sizeOf, type Plug } from './applications';
+  import { answersSearch, kindsOf, notificationId, plugsOf, sandboxed, sizeOf, titleOf, type Plug } from './applications';
   import Group from './Group.svelte';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
@@ -23,7 +24,7 @@
   let { app, onback }: { app: AppEntry; onback: () => void } = $props();
   let page = $state<'files' | 'storage' | null>(null);
 
-  const answers = $derived(PROVIDERS.includes(app.id));
+  const answers = $derived(answersSearch(app));
   const kinds = $derived(kindsOf(app.id, prefs));
   const types = $derived(kinds.files.length + kinds.links.length);
   const get = (key: string, otherwise = true) => prefs.apps[key] ?? otherwise;
@@ -36,7 +37,7 @@
   }
 </script>
 
-<Panel title={app.name} from="Apps" covered={!!page} {onback}>
+<Panel title={titleOf(app)} from="Apps" covered={!!page} {onback}>
   {#if !sandboxed(app)}
     <Banner title="App is not sandboxed">
       {#snippet end()}
@@ -46,8 +47,8 @@
   {/if}
   <PreferencesPage>
     <div class="head">
-      <img src={icon(app.icon)} alt="" width="96" height="96" draggable="false" />
-      <h1>{app.name}</h1>
+      <img src={dockArt(app.icon, 96) ?? icon(app.icon)} alt="" width="96" height="96" draggable="false" />
+      <h1>{titleOf(app)}</h1>
       <div class="buttons">
         {#if app.id !== 'settings'}<button class="adw-button pill suggested" onclick={() => void launch(app.id)}>Open</button>{/if}
         <!-- ponytail: opens the first page, our catalogue has no page for the snaps Ubuntu comes with -->
@@ -91,7 +92,7 @@
   .head { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   img { filter: drop-shadow(0 1px 12px rgb(0 0 6 / 5%)) drop-shadow(0 1px rgb(0 0 6 / 30%)); } /* .icon-dropshadow */
   h1 { margin: 0; font-size: 181%; font-weight: 800; text-align: center; } /* .title-1 */
-  .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 18px; margin: 12px 0; } /* AdwWrapBox, and one size for both */
-  .buttons:empty { grid-auto-columns: 0; }
+  .buttons { display: flex; justify-content: center; gap: 18px; margin: 12px 0; } /* AdwWrapBox */
+  .buttons button { min-width: 144px; } /* the size group: as wide as App Details, also where that one is hidden */
   .value { opacity: .55; }
 </style>

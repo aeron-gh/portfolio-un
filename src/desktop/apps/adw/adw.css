@@ -122,6 +122,7 @@
 .adw-row .subtitle { font-size: .8333em; opacity: .55; } /* row label.subtitle: --dim-opacity */
 .adw-row > .titles:has(.subtitle) { margin-bottom: 8px; } /* two lines sit 1px higher, as measured */
 /* row.property: the title small and dim, the value at full size. */
+.adw-row.property .titles { gap: 4px; } /* Pango's small line is 1px higher than ours */
 .adw-row.property .titles > :first-child { font-size: smaller; opacity: .55; }
 .adw-row.property .subtitle { font-size: inherit; opacity: 1; }
 .adw-row .sym { flex: none; }

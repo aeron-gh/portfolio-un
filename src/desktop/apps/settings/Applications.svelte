@@ -2,12 +2,13 @@
 
 <script lang="ts">
   // The Apps page: cc-applications-panel.blp and .c, with its rows (cc-applications-row.blp).
+  import { dockArt } from '../../shell/dock-art';
   import SearchEntry from '../adw/SearchEntry.svelte';
   import ListRow from '../adw/ListRow.svelte';
   import StatusPage from '../adw/StatusPage.svelte';
   import { icon } from '../icons';
   import { availableApps, type AppEntry } from '../registry';
-  import { found, listed } from './applications';
+  import { found, listed, titleOf } from './applications';
   import AppPage from './AppPage.svelte';
   import DefaultApps from './DefaultApps.svelte';
   import Panel from './Panel.svelte';
@@ -37,8 +38,8 @@
       </div>
       <div class="adw-boxed-list">
         {#each shown as a (a.id)}
-          <ListRow title={a.name} onactivate={() => (app = a)}>
-            {#snippet prefix()}<img src={icon(a.icon)} alt="" width="32" height="32" draggable="false" />{/snippet}
+          <ListRow title={titleOf(a)} onactivate={() => (app = a)}>
+            {#snippet prefix()}<img src={dockArt(a.icon, 32) ?? icon(a.icon)} alt="" width="32" height="32" draggable="false" />{/snippet}
           </ListRow>
         {/each}
       </div>

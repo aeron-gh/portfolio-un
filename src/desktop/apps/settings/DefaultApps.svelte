@@ -10,7 +10,8 @@
   import ListRow from '../adw/ListRow.svelte';
   import SwitchRow from '../adw/SwitchRow.svelte';
   import { appById } from '../registry';
-  import { defaults, MEDIA, OTHER_MEDIA } from './applications';
+  import { defaults, MEDIA, OTHER_MEDIA, titleOf } from './applications';
+  import ChooserRow from './ChooserRow.svelte';
   import Group from './Group.svelte';
   import MediaRow from './MediaRow.svelte';
   import Panel from './Panel.svelte';
@@ -27,8 +28,8 @@
   {#if other}
     <Dialog title="Other Media Types" width={360} height={294} onclose={() => (other = false)}>
       <div class="other adw-boxed-list">
-        <div class="adw-row activatable"><span class="titles">Type</span><ComboBox bind:value={kind} options={others.map(([, name]) => name)} label="Type" /></div>
-        <MediaRow title="Action" type={others.find(([, name]) => name === kind)![0]} />
+        <ChooserRow title="Type" first><ComboBox bind:value={kind} options={others.map(([, name]) => name)} label="Type" /></ChooserRow>
+        <MediaRow title="Action" type={others.find(([, name]) => name === kind)![0]} alone />
       </div>
     </Dialog>
   {/if}
@@ -41,7 +42,7 @@
         {#each rows as { title, ids } (title)}
           {#if ids.length}
             <!-- Only Photos has more than one app here. -->
-            <ComboRow {title} items={ids.map((id) => appById(id).name)} bind:selected={() => Math.max(0, ids.findIndex((id) => id === prefs.photosApp)), (i) => updatePrefs({ photosApp: ids[i] })} />
+            <ComboRow {title} items={ids.map((id) => titleOf(appById(id)))} bind:selected={() => Math.max(0, ids.findIndex((id) => id === prefs.photosApp)), (i) => updatePrefs({ photosApp: ids[i] })} />
           {:else}
             <div class="adw-row"><span class="titles">{title}</span><span class="none">No Apps Available</span></div>
           {/if}
@@ -53,7 +54,7 @@
         <SwitchRow title="Media Autostart" subtitle="Start apps or prompt when media is connected" checked={prefs.mediaAutostart} onchange={(mediaAutostart) => updatePrefs({ mediaAutostart })} />
       </div>
     </Group>
-    <div class="adw-boxed-list">
+    <div class="adw-boxed-list media">
       {#each Object.entries(MEDIA) as [type, title] (type)}<MediaRow {title} {type} disabled={!prefs.mediaAutostart} />{/each}
       <ListRow title="Other Media Types" disabled={!prefs.mediaAutostart} onactivate={() => (other = true)} />
     </div>
@@ -63,4 +64,5 @@
 <style>
   .none { opacity: .55; }
   .other { margin: 24px 12px; }
+  .media > :global(.adw-row:disabled > .sym) { filter: none; } /* cc-list-row.c dims it for the row itself, not for its group */
 </style>

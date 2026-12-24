@@ -7,7 +7,7 @@
   import Toast from '../adw/Toast.svelte';
   import { TYPES } from '../open';
   import type { AppEntry } from '../registry';
-  import { kindsOf, type Kind } from './applications';
+  import { kindsOf, titleOf, type Kind } from './applications';
   import Group from './Group.svelte';
   import remove from './icons/edit-delete-symbolic.svg?url';
   import Panel from './Panel.svelte';
@@ -39,9 +39,9 @@
     {/each}
   </div>
 {/snippet}
-{#snippet description()}<b>{app.name}</b> is used to open the following types of files and links{/snippet}
+{#snippet description()}<b>{titleOf(app)}</b> is used to open the following types of files and links{/snippet}
 
-<Panel title="Files & Links" from={app.name} {onback}>
+<Panel title="Files & Links" from={titleOf(app)} {onback}>
   <PreferencesPage {description}>
     {#if kinds.files.length}<Group title="File Types">{@render rows(kinds.files, 'Remove File Type')}</Group>{/if}
     {#if kinds.links.length}<Group title="Link Types">{@render rows(kinds.links, 'Remove Link Type')}</Group>{/if}

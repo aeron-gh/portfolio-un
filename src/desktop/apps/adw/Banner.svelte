@@ -18,7 +18,7 @@
 </script>
 
 {#if shown}
-  <div class="banner" role="group" aria-label={title} transition:slide={{ duration: prefersReducedMotion.current ? 0 : 250 }}>
+  <div class="banner" class:plain={end} role="group" aria-label={title} transition:slide={{ duration: prefersReducedMotion.current ? 0 : 250 }}>
     <span>{title}</span>
     {#if end}<div class="end">{@render end()}</div>{:else}<button class="adw-button text suggested" onclick={onbutton}>{button}</button>{/if}
   </div>
@@ -30,5 +30,6 @@
   :global(.window.backdrop) .banner > * { opacity: .5; }
   span { grid-column: 2; text-align: center; font-weight: bold; }
   button, .end { justify-self: end; }
+  .plain { min-height: 42px; padding: 0; } /* its padding belongs to the button it lacks */
   .end { margin-right: 3px; }
 </style>
