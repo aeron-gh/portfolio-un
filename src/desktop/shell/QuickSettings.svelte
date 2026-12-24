@@ -11,7 +11,8 @@
   import { updateLook } from '../system/look';
   import { currentStyle, settings, updateSettings } from '../system/settings.svelte';
   import { closePanel } from './panel.svelte';
-  import { PROFILES, powerModeClick, profileOf, setRadio, volumeIcon, wifiIcon, type Radios } from './quick-settings';
+  import { PROFILES, powerModeClick, profileOf, setRadio, type Radios } from './quick-settings';
+  import { volumeIcon, wifiIcon } from './status';
   let layer: Layer | undefined;
 
   type MenuId = 'power' | 'wifi' | 'bluetooth' | 'power-mode';

@@ -8,16 +8,22 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches, and every screen was compared with the real app in light and dark.
 
-It is **not finished**: only the Appearance page is built. So it opens only on the test address,
+It is **not finished**: Displays, Power, Appearance and Notifications are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
 | --- | --- |
 | `Settings.svelte` | The window: the list, the search, the menu, going back, the keys |
 | `pages.ts` | Every page with its description and keywords, and how a search finds and orders them |
+| `Panel.svelte` | One page: its header bar and content, and a page that slides over another one |
 | `Appearance.svelte` | Style, Accent Color, Background |
+| `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
+| `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
+| `Notifications.svelte` | Do Not Disturb, and a page for each app |
+| `texts.ts` | How times, the battery and resolutions are written |
 | `PreferencesPage.svelte` | The scrolling column of groups each page is made of |
 | `page-icon.ts` | A page's icon, also used by the Overview's search |
+| `system/prefs.svelte.ts`, `system/prefs.ts` | The choices only this app shows, saved apart from the shell's settings |
 | `system/look.ts` | A change of style or accent, under GNOME's screen fade |
 | `system/wallpaper.svelte.ts`, `system/wallpapers.ts` | The picture every screen draws, and the list of the 19 wallpapers |
 
@@ -28,6 +34,13 @@ It is **not finished**: only the Appearance page is built. So it opens only on t
 - **The screen fade.** A new style or accent keeps the old screen for 250 ms and fades it out over 500 ms
   (`ScreenTransition` in GNOME Shell's `layout.js`). The browser's View Transitions do this. Clicks reach the new
   screen during the fade, and with reduced motion there is none.
+- **A page can open over another one** (`onback` on `Panel`). It slides in from the right on a spring. Escape,
+  Alt+Left and the button back leave it, and the row that opened it gets the focus back.
+- **Power Mode, Do Not Disturb and Night Light are the shell's own settings**, so Quick Settings changes with them.
+- **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
+  Temperature* shows the colour for five seconds.
+- **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
+  message, "Changes Cannot be Applied", with *Cancel*.
 - **A wallpaper fades in over one second**, over the old one. Under the screen fade it changes at once.
 - **No wallpaper is ticked at first**, as on a fresh install. Seven wallpapers have a second picture for the dark style.
 - **Each wallpaper is its own file** and loads only when it is chosen. The list shows small copies.
@@ -39,5 +52,8 @@ It is **not finished**: only the Appearance page is built. So it opens only on t
 ## Known differences
 
 - **Add Picture…** does nothing yet.
-- The pages other than Appearance show only their title.
+- The other pages show only their title.
+- Screen blank, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
+- Nothing on this desktop sends notifications yet, so the switches of each app are only saved.
+- *Hibernate* is not in the power button's list. Ubuntu shows it only where hibernation is set up.
 - Tab at the last control leaves the window. In GTK it goes back to the first one.

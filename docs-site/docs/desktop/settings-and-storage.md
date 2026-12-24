@@ -12,7 +12,8 @@ device and is never sent anywhere.
 
 | Key | What it holds | Written by |
 | --- | --- | --- |
-| `ubuntu.settings.v1` | Style, accent, wallpaper, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode | `system/settings.ts` |
+| `ubuntu.settings.v1` | Style, accent, wallpaper, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode, the battery percentage | `system/settings.ts` |
+| `ubuntu.prefs.v1` | Choices made only in [Settings](./settings.md): Night Light's times and temperature, power, notifications | `system/prefs.ts` |
 | `ubuntu.fs.v1` | The visitor's file changes (the overlay, see [File system](./file-system.md)) | `fs/vfs.ts` |
 | `ubuntu.desktop-icons.v1` | Where each desktop icon sits (`path → cell`) | `shell/DesktopIcons.svelte` |
 | `ubuntu.desktop-arrange.v1` | The "Arrange By" choices | `shell/desktop-arrange.ts` |

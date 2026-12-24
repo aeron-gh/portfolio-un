@@ -30,8 +30,9 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | --- | --- |
 | `Session.svelte` | The logged-in session: wallpaper, top bar, desktop icons, windows, dock, and the on-demand surfaces. Quits every app when the session ends. |
 | `TopBar.svelte` | The top bar: workspace dots, clock (with the unread dot), status icons. |
+| `status.ts` | The top bar's status icons, and how far the brightness slider dims. |
 | `QuickSettings.svelte`, `quick-settings.ts`, `Slider.svelte` | Quick Settings: system row, volume and brightness sliders, the seven tiles and their menus. |
-| `ScreenFilters.svelte` | Night Light (warm overlay) and brightness (dimming overlay). |
+| `ScreenFilters.svelte`, `NightLight.svelte` | Brightness (dimming overlay), and Night Light (warm overlay, loaded when it is first on). |
 | `DateMenu.svelte`, `Calendar.svelte` | The date menu: notifications on the left; Today, calendar and events on the right. |
 | `Banner.svelte`, `MessageCard.svelte` | Notification banners and the notification card used everywhere. |
 | `Dock.svelte`, `dock.ts`, `dock-menu.ts` | The Ubuntu Dock: pinned and running apps, running dots, tooltips, menus, Show Apps. The menu builder (`dock-menu.ts`) loads on first right-click. |
@@ -75,6 +76,8 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | --- | --- |
 | `session.ts`, `session.svelte.ts` | The session state machine: boot → login → session ⇄ lock, power off, restart. |
 | `settings.ts`, `settings.svelte.ts` | Settings (style, accent, Night Light, Power Mode, radios, volume, brightness…), loaded safely from storage. |
+| `prefs.ts`, `prefs.svelte.ts` | The choices only the Settings app shows, loaded with it. |
+| `night-light.ts`, `night-light.svelte.ts` | Night Light's colour for each hour, and its preview. |
 | `look.ts` | A change of style or accent, under GNOME's screen fade. |
 | `wallpaper.svelte.ts`, `wallpapers.ts` | The wallpaper in use, and the list of all of them (loaded when needed). |
 | `shortcuts.ts` | Key event → action table. |

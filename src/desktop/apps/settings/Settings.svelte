@@ -11,7 +11,6 @@
   import { safeStorage } from '../../system/settings';
   import { useWindow } from '../../wm/window-context';
   import { close } from '../../wm/wm.svelte';
-  import back from '../adw/assets/go-previous-symbolic.svg?url';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import { keepFocus } from '../adw/keep-focus';
   import Popover from '../adw/Popover.svelte';
@@ -22,10 +21,16 @@
   import type { AppProps } from '../registry';
   import appIcon from './icons/org.gnome.Settings.png?url';
   import { pageIcon } from './page-icon';
+  import Panel, { providePanes } from './Panel.svelte';
   import { FOUND, GROUPS, matches, PAGES, sorted, type Page } from './pages';
 
   /** The pages built so far, each in a file of its own. */
-  const VIEWS: Record<string, () => Promise<{ default: Component }>> = { background: () => import('./Appearance.svelte') };
+  const VIEWS: Record<string, () => Promise<{ default: Component }>> = {
+    display: () => import('./Displays.svelte'),
+    power: () => import('./Power.svelte'),
+    background: () => import('./Appearance.svelte'),
+    notifications: () => import('./Notifications.svelte'),
+  };
 
   let { args }: AppProps = $props();
   const w = useWindow();
@@ -142,7 +147,7 @@
   // ---- keys -------------------------------------------------------------------
   /** move-focus, read off the real app: up and down walk through a pane, left and right a line and then the panes. */
   function move(from: HTMLElement, key: string) {
-    const stops = (pane: Element) => [...pane.querySelectorAll<HTMLElement>('.scroller button:not(:disabled)')];
+    const stops = (pane: Element) => [...pane.querySelectorAll<HTMLElement>('.scroller :is(button:not(:disabled), [role="slider"])')].filter((b) => !b.closest('[inert]'));
     const [list, content] = root!.querySelectorAll('.pane');
     const inList = list.contains(from);
     const own = stops(inList ? list : content);
@@ -176,7 +181,7 @@
   let width = $state(untrack(() => w.win.rect.w));
   const collapsed = $derived(width <= 550);
   let listTitle = $state(0);
-  let pageTitle = $state(0);
+  providePanes({ get collapsed() { return collapsed; }, toList: () => (inPage = false) });
 </script>
 
 {#snippet row(p: Page, found = false)}
@@ -241,17 +246,8 @@
   <div class="pane content" inert={collapsed && !inPage}>
     {#key page}
       <div class="page" data-page={page}>
-        <HeaderBar flat natural={pageTitle + 24}>
-          {#snippet start()}
-            {#if collapsed}
-              <button class="adw-button flat image" aria-label="Back" title="Settings" onclick={() => (inPage = false)}>
-                <span class="sym" style:--icon={`url(${back})`}></span>
-              </button>
-            {/if}
-          {/snippet}
-          {#snippet title()}<span class="title"><span bind:offsetWidth={pageTitle}>{current.name}</span></span>{/snippet}
-        </HeaderBar>
-        {#await VIEWS[page]?.() then view}{#if view}<view.default />{/if}{/await}
+        <!-- Until a page's code is here, and for the pages not built yet, its title alone. -->
+        {#await VIEWS[page]?.()}<Panel title={current.name} />{:then view}{#if view}<view.default />{:else}<Panel title={current.name} />{/if}{/await}
       </div>
     {/key}
   </div>
@@ -337,7 +333,7 @@
   .separator { flex: none; height: 1px; margin: 6px 0 4px; background: color-mix(in srgb, currentColor 15%, transparent); }
 
   .content { container-type: inline-size; overflow: hidden; }
-  .page { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .page { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
   /* The accent buttons in one row need this much. As in the real app, a narrower window cuts the page off. */
   .page[data-page='background'] { min-width: 436px; }
   @container (max-width: 420px) { .page[data-page='background'] { min-width: 382px; } }

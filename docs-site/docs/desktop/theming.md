@@ -132,8 +132,10 @@ waits.
 
 ## Night Light and brightness
 
-- **Night Light** puts a warm layer over the whole screen with `mix-blend-mode: multiply`. Its colour matches GNOME's
-  default 2700 K. Multiply lowers green and blue the same way GNOME's colour ramp does.
+- **Night Light** puts a warm layer over the whole screen with `mix-blend-mode: multiply`, in the evening and at night
+  (`system/night-light.ts`). It warms in the hour before its first time, and cools in the hour before its last one. The
+  colour matches GNOME's, 2700 K unless [Settings](./settings.md) says otherwise. Multiply lowers green and blue the
+  same way GNOME's colour ramp does. A change takes five seconds.
 - **Brightness** below 100 puts a black layer on top with some opacity. Neither layer catches clicks.
 
 ## Reduced motion

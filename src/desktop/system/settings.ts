@@ -50,6 +50,8 @@ export type Settings = {
   wifi: boolean;
   bluetooth: boolean;
   airplane: boolean;
+  /** The charge beside the top bar's battery. */
+  batteryPercentage: boolean;
 };
 
 export const DEFAULTS: Settings = {
@@ -67,6 +69,7 @@ export const DEFAULTS: Settings = {
   wifi: true,
   bluetooth: true,
   airplane: false,
+  batteryPercentage: false,
 };
 
 export const SETTINGS_KEY = 'ubuntu.settings.v1';
@@ -103,6 +106,7 @@ export function loadSettings(store: StoreLike | null): Settings {
     bluetooth,
     // Airplane mode means every radio is off; anything else is a damaged save.
     airplane: r.airplane === true && !wifi && !bluetooth,
+    batteryPercentage: r.batteryPercentage === true,
   };
 }
 

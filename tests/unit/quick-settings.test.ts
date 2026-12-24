@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { PROFILES, dimFor, powerModeClick, setRadio, statusIcons, volumeIcon, wifiIcon, type StatusInput } from '../../src/desktop/shell/quick-settings';
+import { PROFILES, powerModeClick, setRadio } from '../../src/desktop/shell/quick-settings';
+import { dimFor, statusIcons, volumeIcon, wifiIcon, type StatusInput } from '../../src/desktop/shell/status';
 
 const base: StatusInput = { nightLight: false, wifi: true, dnd: false, airplane: false, volume: 70, muted: false, powerMode: 'balanced', online: true, battery: { level: 0.47, charging: false } };
 

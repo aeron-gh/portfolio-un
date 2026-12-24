@@ -212,3 +212,149 @@ test('a narrow window shows the list or the page, with nothing of the list over 
   await settings(page).locator('.row[data-id="sound"]').click();
   await expect(settings(page).locator('[data-page="sound"]')).toBeInViewport();
 });
+
+const prefs = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1') ?? '{}'));
+/** A control of the page on top: a page pushed over another one makes it inert. */
+const top = (page: Page) => settings(page).locator('.panel:not([inert])');
+const flip = (page: Page, name: string, nth = 0) => top(page).getByRole('switch', { name }).nth(nth).click();
+
+test('Power: the mode is Quick Settings\' own, and the percentage shows beside the top bar\'s battery', async ({ page }) => {
+  await open(page, 'power');
+  await expect(top(page).getByRole('radio', { name: 'Balanced' })).toBeChecked();
+  await top(page).getByRole('radio', { name: 'Performance' }).click();
+  expect(await saved(page)).toMatchObject({ powerMode: 'performance', lastPowerMode: 'performance' });
+  await expect(page.locator('.panel .percentage')).toHaveCount(0);
+  await flip(page, 'Show Battery Percentage');
+  await expect(page.locator('.panel .percentage')).toHaveText(/^\d+%$/);
+  await top(page).getByRole('button', { name: /^Power Button Behavior/ }).click();
+  await page.getByRole('option', { name: 'Suspend' }).click();
+  expect((await prefs(page)).powerButton).toBe('suspend');
+  await page.reload();
+  await login(page);
+  await expect(page.locator('.panel .percentage')).toBeVisible();
+});
+
+test('Power Saving: a delay waits for its switch, and the note stays until both suspend switches are on', async ({ page }) => {
+  await open(page, 'power');
+  await top(page).getByRole('tab', { name: 'Power Saving' }).click();
+  const delays = top(page).getByRole('button', { name: /^Delay/ });
+  await expect(delays.nth(0)).toHaveText(/5 minutes/);
+  await expect(delays.nth(2)).toHaveText(/1 hour/);
+  await expect(delays.nth(0)).toBeEnabled();
+  await expect(delays.nth(2)).toBeDisabled();
+  await flip(page, 'Automatic Screen Blank');
+  await expect(delays.nth(0)).toBeDisabled();
+  const note = top(page).getByText('Disabling automatic suspend will result in higher power consumption.');
+  await expect(note).toBeVisible();
+  await flip(page, 'When Plugged In');
+  await expect(note).toHaveCount(0);
+  await flip(page, 'On Battery Power');
+  await expect(note).toBeVisible();
+  expect(await prefs(page)).toMatchObject({ blank: false, suspendOnAc: true, suspendOnBattery: false });
+});
+
+test('a narrow Power page has its two views at the bottom', async ({ page }) => {
+  await open(page, 'power');
+  const tab = top(page).getByRole('tab', { name: 'General' });
+  const y = async () => (await tab.boundingBox())!.y - (await settings(page).boundingBox())!.y;
+  await expect(tab).toBeVisible();
+  expect(await y()).toBeLessThan(47);
+  const box = (await settings(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width + 2, box.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 380, box.y + 300, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(y).toBeGreaterThan(500);
+});
+
+test('Notifications: an app\'s page slides in, its switches follow each other, and going back gives the row its focus', async ({ page }) => {
+  await open(page, 'notifications');
+  const files = top(page).getByRole('button', { name: /^Files/ });
+  await files.click();
+  await expect(top(page).getByText('Show in notifications list')).toBeVisible();
+  expect(await focused(page)).toBe('Back');
+  const banners = top(page).getByRole('switch', { name: 'Show Banners' });
+  const content = top(page).getByRole('switch', { name: 'Show Content' });
+  await expect(content.nth(0)).toBeEnabled();
+  await banners.nth(0).click();
+  await expect(content.nth(0)).toBeDisabled();
+  await flip(page, 'Notifications');
+  for (const s of [banners.nth(0), banners.nth(1), content.nth(1)]) await expect(s).toBeDisabled();
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(files).toHaveText(/Off/);
+  await expect(files).toBeFocused();
+  expect((await prefs(page)).apps).toEqual({ 'org-gnome-nautilus/show-banners': false, 'org-gnome-nautilus/enable': false });
+});
+
+test('Notifications: Do Not Disturb is the shell\'s, and turns the banner switches of every app off', async ({ page }) => {
+  await open(page, 'notifications');
+  await flip(page, 'Do Not Disturb');
+  expect((await saved(page)).dnd).toBe(true);
+  await top(page).getByRole('button', { name: /^Files/ }).click();
+  const banners = top(page).getByRole('switch', { name: 'Show Banners' });
+  await expect(banners.nth(0)).toBeDisabled();
+  await expect(banners.nth(0)).not.toBeChecked();
+  await expect(banners.nth(1)).toBeEnabled();
+});
+
+test('Displays: another orientation or scale cannot be applied, and Cancel or Escape goes back', async ({ page }) => {
+  await open(page, 'display');
+  const turn = top(page).getByRole('button', { name: /^Orientation/ });
+  await expect(top(page).getByText(/^\d+\u2005×\u2005\d+/)).toBeVisible();
+  for (const undo of [() => top(page).getByRole('button', { name: 'Cancel' }).click(), () => page.keyboard.press('Escape')]) {
+    await turn.click();
+    await page.getByRole('option', { name: 'Portrait Left' }).click();
+    await expect(top(page).getByText('Changes Cannot be Applied')).toBeVisible();
+    await expect(top(page).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await expect(top(page).getByRole('button', { name: 'Close' })).toHaveCount(0);
+    await undo();
+    await expect(turn).toHaveText(/Landscape/);
+    await expect(top(page).getByRole('button', { name: 'Close' })).toBeVisible();
+  }
+});
+
+test('Night Light: nothing changes by day, and a moved temperature shows for five seconds', async ({ page }) => {
+  await page.clock.install({ time: '2026-12-14T12:00:00' });
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  const heat = top(page).getByRole('slider', { name: 'Color Temperature' });
+  await expect(heat).toHaveAttribute('aria-disabled', 'true');
+  await flip(page, 'Night Light');
+  await page.clock.runFor(6000);
+  const layer = page.locator('.night-light');
+  await expect(layer).toHaveCount(0);
+  await heat.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(1000);
+  await expect(layer).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.clock.runFor(5000);
+  await expect(layer).toHaveCount(0, { timeout: 8000 }); // the way back takes five real seconds
+});
+
+test('Night Light: the hours go round, and typed minutes count', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ubuntu.settings.v1', JSON.stringify({ clock24: true, nightLight: true, ...JSON.parse(localStorage.getItem('ubuntu.settings.v1') ?? '{}') })));
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  const hour = top(page).getByRole('spinbutton', { name: 'To, Hour' });
+  await hour.focus();
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown'); // 6 to 23
+  expect((await prefs(page)).nightTo).toBe(23);
+  const minute = top(page).getByRole('spinbutton', { name: 'To, Minute' });
+  await minute.fill('45');
+  await page.keyboard.press('Enter');
+  expect((await prefs(page)).nightTo).toBe(23.75);
+  await expect(minute).toHaveValue('45');
+});
+
+test('Night Light: a 12-hour clock has a button for AM and PM', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ubuntu.settings.v1', JSON.stringify({ clock24: false, nightLight: true })));
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  await expect(top(page).getByRole('spinbutton', { name: 'From, Hour' })).toHaveValue('8');
+  await top(page).getByRole('button', { name: 'PM', exact: true }).click();
+  await expect(top(page).getByRole('button', { name: 'AM', exact: true })).toHaveCount(2);
+  expect((await prefs(page)).nightFrom).toBe(8);
+  await top(page).getByRole('spinbutton', { name: 'To, Hour' }).focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowUp'); // 6 AM to 12 PM
+  expect((await prefs(page)).nightTo).toBe(12);
+});

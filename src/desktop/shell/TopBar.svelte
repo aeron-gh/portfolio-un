@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { batteryLabel } from '../system/battery';
   import { formatClock } from '../system/clock';
   import { devices, watchDevices } from '../system/devices.svelte';
   import { settings } from '../system/settings.svelte';
   import { icon } from '../icons';
   import { overview, toggleOverview } from './overview.svelte';
   import { panel, togglePanel } from './panel.svelte';
-  import { statusIcons } from './quick-settings';
+  import { statusIcons } from './status';
   import { unseen } from '../system/notifications.svelte';
   import { workspaceCount } from '../wm/windows';
   import { wm } from '../wm/wm.svelte';
@@ -16,7 +17,7 @@
   let now = $state(new Date());
   const clock = $derived(formatClock(now, settings.clock24));
   // Night Light and Do Not Disturb belong to the logged-in user; the login screen has its own (off).
-  const icons = $derived(statusIcons({ ...settings, nightLight: mode === 'session' && settings.nightLight, dnd: mode === 'session' && settings.dnd, online: devices.online, battery: devices.battery }));
+  const icons = $derived(statusIcons({ ...settings, nightLight: mode === 'session' && devices.nightLight, dnd: mode === 'session' && settings.dnd, online: devices.online, battery: devices.battery }));
   const qsOpen = $derived(mode === 'session' && panel.open === 'quick-settings');
   const dmOpen = $derived(mode === 'session' && panel.open === 'date-menu');
   // The dot by the clock: notifications nobody has seen, hidden while Do Not Disturb is on.
@@ -60,6 +61,7 @@
       onclick={() => mode === 'session' && togglePanel('quick-settings')}
     >
       {#each icons as name (name)}<span class="sym" data-icon={name} style:--icon={`url(${icon(name)})`}></span>{/each}
+      {#if settings.batteryPercentage}<span class="percentage">{batteryLabel(devices.battery)}</span>{/if}
     </button>
   </div>
 </div>
