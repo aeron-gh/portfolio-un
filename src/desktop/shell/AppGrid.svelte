@@ -3,15 +3,13 @@
   import { appById, availableApps, type AppId } from '../apps/registry';
   import { icon } from '../icons';
   import { safeStorage } from '../system/settings';
-  import { wallpaper } from '../system/wallpaper.svelte';
   import { switchWorkspace, workspaceCount } from '../wm/windows';
-  import { launch, wm } from '../wm/wm.svelte';
+  import { besideDock, launch, wm } from '../wm/wm.svelte';
   import { FOLDER_NAME_KEY, folderName, gridLayout, loadOrder, moveTile, pages, saveOrder, tiles, type GridTile } from './app-grid';
+  import { SEARCH_H, spacing } from './overview';
   import { hideOverview, overview, showOverview } from './overview.svelte';
   import { dock } from './pins.svelte';
-  import type { Env } from '../env';
 
-  let { env }: { env: Env } = $props();
   const store = safeStorage();
   let order = $state(loadOrder(store));
   let page = $state(0);
@@ -19,14 +17,15 @@
   let lastWheel = 0;
 
   const count = $derived(workspaceCount(wm));
+  const area = $derived(besideDock());
   // overviewControls.js: the workspaces at the top, the grid box in the room left below them.
-  const prevW = $derived(Math.round(wm.area.w * 0.15)); // SMALL_WORKSPACE_RATIO
-  const prevH = $derived(Math.round(wm.area.h * 0.15));
-  const gridH = $derived(Math.max(0, wm.area.h - 75 - prevH - 42)); // workspaces 75px down, 21px spacing above and below
-  const shape = $derived(gridLayout(wm.area.w, gridH));
+  const gap = $derived(spacing(area));
+  const prevW = $derived(Math.round(area.w * 0.15)); // SMALL_WORKSPACE_RATIO
+  const prevH = $derived(Math.round(area.h * 0.15));
+  const gridH = $derived(Math.max(0, area.h - SEARCH_H - gap - prevH - 2 * gap));
+  const shape = $derived(gridLayout(area.w, gridH));
   const all = $derived(tiles(availableApps().filter((a) => !dock.pins.includes(a.id)), order));
   const paged = $derived(pages(all, shape.cols * shape.rows));
-  const picture = $derived(wallpaper(env));
   const folder = $derived(all.find((t): t is Extract<GridTile, { kind: 'folder' }> => t.kind === 'folder' && t.id === overview.folder));
   let name = $state(folderName(store));
   let editing = $state(false);
@@ -89,15 +88,15 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="app-grid" role="presentation" onclick={(e) => e.target === e.currentTarget && hideOverview()}>
+<div class="app-grid" role="presentation" style="padding-top: {SEARCH_H + gap}px; gap: {gap}px" onclick={(e) => e.target === e.currentTarget && hideOverview()}>
   <!-- Clutter snaps boxes to whole pixels, so the centred row starts on one too. -->
-  <div class="ws-previews" style:margin-left="{Math.floor((wm.area.w - count * prevW - (count - 1) * 24) / 2)}px">
+  <div class="ws-previews" style:margin-left="{Math.floor((area.w - count * prevW - (count - 1) * 24) / 2)}px">
     {#each { length: count } as _, i (i)}
       <button
-        class="ws-preview"
+        class="ws-preview ws-pic"
         class:current={i === wm.workspace}
         aria-label="Workspace {i + 1}"
-        style="width: {prevW}px; height: {prevH}px; background-image: url({picture})"
+        style="width: {prevW}px; height: {prevH}px; --k: {prevW / wm.area.w}"
         onclick={() => {
           switchWorkspace(wm, i);
           showOverview('windows');
@@ -105,7 +104,7 @@
       ></button>
     {/each}
   </div>
-  <div class="viewport" style:width="{wm.area.w}px" style:height="{gridH}px" {onwheel}>
+  <div class="viewport" style:width="{area.w}px" style:height="{gridH}px" {onwheel}>
     <div class="pages" style:translate="{-page * 100}% 0">
       {#each paged as list, p (p)}
         <div class="page" style="grid-template-columns: repeat({shape.cols}, {shape.tile}px); grid-auto-rows: {shape.tile}px; gap: {shape.gapY}px {shape.gapX}px; padding: {Math.floor(shape.top)}px 0 0 {Math.floor(shape.left)}px">
@@ -152,7 +151,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="folder-backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && (overview.folder = null)}>
     <!-- Centred on the monitor, not the work area. -->
-    <div class="app-folder-dialog" role="dialog" aria-label={name} style:translate="{-wm.area.x / 2}px 0">
+    <div class="app-folder-dialog" role="dialog" aria-label={name} style:translate="{-(area.x || area.w - innerWidth) / 2}px 0">
       <div class="folder-name">
         {#if editing}
           <input
@@ -183,10 +182,10 @@
 {/if}
 
 <style>
-  .app-grid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 75px; gap: 21px; color: #f2f2f2; }
+  .app-grid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #f2f2f2; }
   /* Square, with no outline. */
   .ws-previews { display: flex; gap: 24px; align-self: start; }
-  .ws-preview { background: center / cover; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
+  .ws-preview { position: relative; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
   .ws-preview:not(.current) { scale: .94; } /* the other workspaces shrink around their centre */
   .viewport { overflow: hidden; }
   .pages { display: flex; transition: translate 400ms var(--ease); }

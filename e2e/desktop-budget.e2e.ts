@@ -4,7 +4,7 @@ test('icons downloaded by boot, login and session are at most 54 KB', async ({ p
   const sizes = new Map<string, number>();
   const pending: Promise<void>[] = [];
   page.on('response', (res) => {
-    if (!/\/_astro\/.+\.(svg|png)$/.test(new URL(res.url()).pathname)) return;
+    if (!/\/_astro\/.+\.(svg|png|webp)$/.test(new URL(res.url()).pathname)) return;
     pending.push(res.body().then((b) => void sizes.set(res.url(), b.length)));
   });
   await page.goto('/desktop/');
@@ -25,7 +25,7 @@ test('each code-split surface is its own file, at most 25 KB gzipped (Files 30 K
   // Each of these loads only when first used; if one became part of the first download, its file would be missing.
   // Apps too: each app is its own file, and the shared header bar loads with the first app, not at start.
   // Files' search code loads when first used, and its drag code when a view opens: both apart from Files.
-  const surfaces = ['Overview', 'QuickSettings', 'DateMenu', 'Banner', 'EndSessionDialog', 'PopupMenu', 'GtkMenu', 'RenamePopover', 'Switcher', 'TilingPopup', 'Dialog', 'PowerOff', 'desktop-menu', 'TextEditor', 'HeaderBar', 'Files', 'search', 'dnd', 'DocumentViewer', 'AppCenter', 'ImageViewer', 'Terminal', 'Firefox', 'panels', 'FindBar', 'AboutFirefox', 'Settings', 'Appearance', 'Panel', 'WiFi', 'NetworkOptions', 'HiddenNetwork', 'Hotspot', 'Bluetooth', 'Displays', 'Sound', 'Power', 'Notifications', 'NightLight', 'ShortcutsDialog', 'wallpapers'];
+  const surfaces = ['Overview', 'QuickSettings', 'DateMenu', 'Banner', 'EndSessionDialog', 'PopupMenu', 'GtkMenu', 'RenamePopover', 'Switcher', 'TilingPopup', 'Dialog', 'PowerOff', 'desktop-menu', 'TextEditor', 'HeaderBar', 'Files', 'search', 'dnd', 'DesktopIcons', 'HotCorner', 'DocumentViewer', 'AppCenter', 'ImageViewer', 'Terminal', 'Firefox', 'panels', 'FindBar', 'AboutFirefox', 'Settings', 'Appearance', 'Panel', 'WiFi', 'NetworkOptions', 'Multitasking', 'UbuntuDesktop', 'DockDialog', 'HiddenNetwork', 'Hotspot', 'Bluetooth', 'Displays', 'Sound', 'Power', 'Notifications', 'NightLight', 'ShortcutsDialog', 'wallpapers'];
   // Files is the largest app, as Nautilus is, and all of it is needed when it opens.
   const limit = (name: string) => (name === 'Files' ? 30 : 25) * 1024;
   for (const name of surfaces) {

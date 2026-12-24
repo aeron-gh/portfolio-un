@@ -1,4 +1,6 @@
 // Surfaces a visitor does not need at first paint load on demand; prefetchSurfaces() warms them once the browser is idle.
+export const loadDesktopIcons = () => import('./DesktopIcons.svelte');
+export const loadHotCorner = () => import('./HotCorner.svelte');
 export const loadOverview = () => import('./Overview.svelte');
 export const loadQuickSettings = () => import('./QuickSettings.svelte');
 export const loadEndSession = () => import('./EndSessionDialog.svelte');

@@ -2,7 +2,7 @@
 // The outputs are committed. Needs: bsdtar, tar (zstd), ImageMagick (`magick`), libavif (`avifenc`).
 // Run: bun scripts/fetch-ubuntu-assets.ts
 import { $ } from 'bun';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -234,6 +234,12 @@ for (const rel of ICONS) {
 }
 for (const rel of PANEL_ICONS) await downloadIcon(rel, `src/desktop/shell/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 await downloadIcon('scalable/actions/dark-mode-symbolic.svg', 'src/desktop/shell/icons/dark-mode-symbolic.svg', 3, YARU_SHELL);
+// The dock's icons at its other sizes: Yaru draws each one anew.
+for (const [size, dir] of [['16', '16x16@2x'], ['24', '24x24@2x'], ['32', '32x32@2x'], ['256', '256x256']]) {
+  for (const rel of ['apps/org.gnome.Loupe', 'apps/org.gnome.Nautilus', 'apps/org.gnome.Papers', 'apps/org.gnome.Ptyxis', 'apps/org.gnome.Settings', 'apps/org.gnome.TextEditor', 'places/user-trash', 'status/user-trash-full']) {
+    await downloadIcon(`${dir}/${rel}.png`, `src/desktop/shell/dock-icons/${size}/${rel.slice(rel.indexOf('/') + 1)}.png`);
+  }
+}
 for (const rel of APP_ICONS) await downloadIcon(rel, `src/desktop/apps/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 for (const rel of SHELL_ICONS) {
   await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^scalable\//, '')}`, 3, YARU_SHELL);
@@ -266,7 +272,11 @@ for (const rel of [
 ]) {
   const name = rel.slice(rel.indexOf('/') + 1);
   await downloadIcon(`48x48@2x/${rel}.png`, `${FILES}/48/${name}.png`);
-  await downloadIcon(`256x256/${rel}.png`, `${FILES}/256/${name}.png`);
+  // Two of the big ones load with the desktop: lossless WebP has the same pixels in half the bytes.
+  const big = `${FILES}/256/${name}`;
+  await downloadIcon(`256x256/${rel}.png`, `${big}.png`);
+  await $`magick ${big}.png -strip -quality 100 -define webp:lossless=true -define webp:method=6 -define webp:exact=true ${big}.webp`;
+  rmSync(`${big}.png`);
 }
 for (const rel of [
   'places/user-home-symbolic', 'actions/bookmark-new-symbolic', 'status/info-outline-symbolic', 'actions/view-more-horizontal-symbolic', 'devices/camera-video-symbolic', 'mimetypes/audio-x-generic-symbolic', 'mimetypes/x-office-spreadsheet-symbolic', 'places/user-desktop-symbolic', 'places/folder-publicshare-symbolic', 'places/folder-templates-symbolic', 'status/starred-symbolic', 'org.gnome.Nautilus/network-computer-symbolic', 'places/user-trash-symbolic',

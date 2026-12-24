@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cellAt, cellToXY, gridSize, layout, nearestFree, neighbor } from '../../src/desktop/shell/desktop-grid';
+import { cellAt, cellIn, cellToXY, gridSize, layout, nearestFree, neighbor } from '../../src/desktop/shell/desktop-grid';
 import { iconFor, noAppDialog, typeLabel } from '../../src/desktop/shell/file-icons';
 
 describe('desktop icon grid', () => {
@@ -13,11 +13,11 @@ describe('desktop icon grid', () => {
     expect(l).toEqual({ home: { col: 0, row: 0 }, a: { col: 0, row: 1 }, b: { col: 1, row: 0 } });
   });
 
-  test('saved positions win; clashes and off-grid cells are re-placed', () => {
+  test('saved positions win; the second icon of a cell goes to the nearest free one', () => {
     const l = layout(['home', 'a', 'b'], { a: { col: 2, row: 1 }, b: { col: 2, row: 1 } }, 3, 2);
     expect(l.a).toEqual({ col: 2, row: 1 });
     expect(l.home).toEqual({ col: 0, row: 0 });
-    expect(l.b).toEqual({ col: 0, row: 1 });
+    expect(l.b).toEqual({ col: 2, row: 0 });
   });
 
   test('saved cells outside the grid are re-placed', () => {
@@ -28,13 +28,32 @@ describe('desktop icon grid', () => {
   test('cell ↔ pixel position, as measured on Ubuntu (Home at 1789,965 on screen)', () => {
     expect(cellToXY({ col: 0, row: 0 }, 1853, 1048)).toEqual({ x: 1789 - 67, y: 965 - 32 });
     expect(cellToXY({ col: 0, row: 1 }, 1853, 1048)).toEqual({ x: 1722, y: 817 }); // README.md, one row up
-    expect(cellAt(1722 + 64, 933 + 56, 1853, 1048, 14, 9)).toEqual({ col: 0, row: 0 });
-    expect(cellAt(0, 0, 1853, 1048, 14, 9)).toEqual({ col: 13, row: 8 });
+    expect(cellAt(1722 + 64, 933 + 56, 1853, 1048)).toEqual({ col: 0, row: 0 });
+    expect(cellAt(0, 0, 1853, 1048)).toEqual({ col: 13, row: 8 });
   });
 
-  test('nearest free cell spirals out from the target', () => {
-    const used = new Set(['0,0', '0,1']);
-    expect(nearestFree({ col: 0, row: 0 }, used, 3, 3)).toEqual({ col: 1, row: 0 });
+  test('the four icon sizes make the grids measured on Ubuntu', () => {
+    expect(['tiny', 'small', 'standard', 'large'].map((s) => { const g = gridSize(1853, 1048, s); return [g.cols, g.rows]; })).toEqual([[23, 11], [18, 10], [14, 9], [13, 7]]);
+  });
+
+  test('another start corner fills from there', () => {
+    const at = (corner: string) => Object.values(layout(['a', 'b'], {}, 3, 2, corner)).map((c) => [c.col, c.row]);
+    expect(at('top-left')).toEqual([[2, 1], [2, 0]]);
+    expect(at('top-right')).toEqual([[0, 1], [0, 0]]);
+    expect(at('bottom-left')).toEqual([[2, 0], [2, 1]]);
+  });
+
+  test('a new icon size keeps the place on the screen, as measured on Ubuntu: one cell from the corner at tiny', () => {
+    const tiny = (c: { col: number; row: number }) => cellIn(c, 1853, 1048, 'tiny');
+    expect(tiny({ col: 0, row: 0 })).toEqual({ col: 1, row: 1 });
+    expect(tiny({ col: 0, row: 1 })).toEqual({ col: 1, row: 2 });
+    expect(cellIn({ col: 0, row: 0 }, 1853, 1048, 'large')).toEqual({ col: 0, row: 0 });
+    expect(cellIn({ col: 4, row: 3, at: 'tiny' }, 1853, 1048, 'tiny')).toEqual({ col: 4, row: 3 });
+  });
+
+  test('nearest free cell: above or below before beside', () => {
+    expect(nearestFree({ col: 1, row: 1 }, new Set(['1,1']), 3, 3)).toEqual({ col: 1, row: 0 });
+    expect(nearestFree({ col: 0, row: 0 }, new Set(['0,0', '0,1']), 3, 3)).toEqual({ col: 1, row: 0 });
   });
 });
 

@@ -25,6 +25,30 @@ export const PREFS = {
   // the "System Sounds" stream, in percent (the sound server's, not GSettings')
   systemVolume: 100,
   systemMuted: false,
+  // org.gnome.desktop.interface, org.gnome.mutter, org.gnome.shell.app-switcher and the dock's isolate-monitors
+  hotCorner: false,
+  edgeTiling: false, // Ubuntu's tiling extension turns it off
+  dynamicWorkspaces: true,
+  workspaces: 4,
+  primaryOnly: true,
+  currentWorkspaceOnly: false,
+  eachMonitorOnly: false,
+  // Ubuntu's extensions: desktop icons (ding), dash-to-dock and tiling-assistant
+  iconSize: 'standard',
+  iconCorner: 'bottom-right',
+  showHome: true,
+  dockAutohide: false,
+  dockPanel: true,
+  dockSize: 48,
+  dockEverywhere: false,
+  dockSide: 'left',
+  dockVolumes: true,
+  dockUnmounted: true,
+  dockNetwork: true,
+  dockTrash: true,
+  tiling: true,
+  tilingPopup: true,
+  tileGroups: true,
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };

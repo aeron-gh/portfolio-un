@@ -1,32 +1,51 @@
-// Overview geometry, measured on a real 26.04 screenshot (the workspace card fills about 0.86 of the work area,
-// 77px under the top bar and 69px above the bottom), and GNOME's window-picker rules.
+// Overview geometry (overviewControls.js with ubuntu-dock's changes), and GNOME's window-picker rules.
 import type { Rect } from './layout';
 
-export const CARD_TOP = 77;
-export const CARD_BOTTOM = 69;
-/** Gap to the neighbouring workspace's card (its sliver shows at the side). */
-export const CARD_GAP = 93;
-/** workspaceThumbnail.js: MAX_THUMBNAIL_SCALE; thumbnails show above NUM_WORKSPACES_THRESHOLD (2). */
-export const THUMB_SCALE = 0.05;
+/** The search entry with its margins. */
+export const SEARCH_H = 54;
+/** ubuntu-dock leaves this free above and below each workspace. */
+const PAD_Y = 12;
+/** The room of GNOME's own dash, which ubuntu-dock hides. */
+const DASH_H = 48;
+/** workspacesView.js WORKSPACE_MIN_SPACING */
+const MIN_GAP = 24;
+/** workspaceThumbnail.js MAX_THUMBNAIL_SCALE, with the strip's 6px of padding inside it. */
+const THUMBS_RATIO = 0.05;
+const THUMBS_PAD = 6;
 /** workspace.js: WINDOW_PREVIEW_MAXIMUM_SCALE. */
 export const PREVIEW_MAX = 0.95;
 const PAD = 24;
 
 export type Slot = { x: number; y: number; scale: number };
 
-export function showThumbnails(workspaces: number): boolean {
-  return workspaces > 2;
+/** overviewControls.js VERTICAL_SPACING_RATIO */
+export const spacing = (area: Rect) => Math.round(area.h * 0.02);
+
+/** Thumbnails show above NUM_WORKSPACES_THRESHOLD (2), or with any second one when their number is fixed. */
+export function showThumbnails(workspaces: number, fixed = false): boolean {
+  return workspaces > (fixed ? 1 : 2);
 }
 
-/** The active workspace: the work area scaled to fit between the search band (and thumbnails) and the bottom. */
-export function cardRect(area: Rect, thumbs: boolean): Rect {
-  const top = area.y + CARD_TOP + (thumbs ? Math.round(area.h * THUMB_SCALE) + 12 : 0);
-  const availH = Math.max(0, area.y + area.h - CARD_BOTTOM - top);
-  const scale = Math.max(0, Math.min(availH / area.h, (area.w - 96) / area.w));
-  const w = Math.round(area.w * scale);
-  const h = Math.round(area.h * scale);
-  return { x: Math.round(area.x + (area.w - w) / 2), y: top + Math.round((availH - h) / 2), w, h };
+/** One small workspace of the strip: its size, and where the strip starts in the area. */
+export function thumbRect(area: Rect, work = area): { top: number; w: number; h: number; scale: number } {
+  const h = Math.floor(area.h * THUMBS_RATIO) - 2 * THUMBS_PAD;
+  const scale = Math.max(0, h / work.h);
+  return { top: SEARCH_H + Math.round(spacing(area) * 0.6) + THUMBS_PAD, w: Math.round(work.w * scale), h, scale };
 }
+
+/** The active workspace: the work area scaled to fit between the search entry (and thumbnails) and the bottom. */
+export function cardRect(area: Rect, thumbs: boolean, work = area): Rect {
+  const gap = spacing(area);
+  const top = Math.floor(area.y + SEARCH_H + Math.round(gap * 0.6) + (thumbs ? area.h * THUMBS_RATIO + Math.round(gap * 0.4) : 0) + PAD_Y);
+  const availH = Math.max(0, area.y + area.h - DASH_H - gap - top);
+  const scale = Math.max(0, Math.min(availH / work.h, (area.w - 96) / work.w));
+  const w = Math.ceil(work.w * scale);
+  const h = Math.round(work.h * scale);
+  return { x: Math.floor(area.x + (area.w - w) / 2), y: top + Math.round((availH - h) / 2), w, h };
+}
+
+/** Between two cards: the free 12px round a workspace widen it in the shape of the work area. */
+export const cardGap = (work: Rect) => Math.round(MIN_GAP + (2 * PAD_Y * work.w) / work.h);
 
 /** Windows laid out in rows inside the card, in their on-screen order, each no larger than its workspace-scaled size. */
 export function pickerSlots(wins: { id: string; rect: Rect }[], card: Rect, area: Rect): Record<string, Slot> {

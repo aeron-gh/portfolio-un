@@ -13,13 +13,17 @@ title: Overview, search and app grid
 | The workspace dots in the top bar | The window picker |
 | **Super+A** or **Show Apps** in the dock | The app grid |
 
-Ubuntu turns off GNOME's top-left hot corner, so moving the mouse there does nothing (as on real Ubuntu).
+Ubuntu turns off GNOME's top-left **hot corner**. With *Hot Corner* on in Settings → Multitasking, the pointer in that
+corner opens or closes the Overview, with three ripples (`shell/HotCorner.svelte`). A page cannot feel a push against its
+edge, so touching the corner is enough.
 
 ## Window picker
 
 The real windows shrink into their places (they are the live windows, transformed, not copies), with a 250 ms
 animation. Hover shows the title and a close button; click a window to focus it; drag a window onto a workspace
 thumbnail to move it there. Workspace thumbnails appear when there is more than one workspace in use.
+The card shows the wallpaper of the whole screen, cut to the work area. The next workspace's card is beside it at 94%.
+The layout rules are those of `overviewControls.js`, with ubuntu-dock's changes (`shell/overview.ts`).
 
 ## Search
 

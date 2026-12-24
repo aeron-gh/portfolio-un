@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, minimizeWin, moveToWorkspace,
-  moveWin, openWin, resizeRect, rootOf, runningApps, setArea, setRect, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
+  CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, groupTiles, minimizeWin, moveToWorkspace,
+  moveWin, openWin, resizeRect, rootOf, runningApps, setArea, setRect, setWorkspaces, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
   visibleWins, workspaceCount, type Wm,
 } from '../../src/desktop/wm/windows';
 
@@ -334,6 +334,74 @@ describe('moving and resizing', () => {
     expect(r.w).toBeLessThanOrEqual(600);
     expect(r.x).toBeLessThanOrEqual(small.x + small.w - HEADER_KEEP);
     expect(r.y).toBeLessThanOrEqual(small.y + small.h - HEADER_KEEP);
+  });
+});
+
+describe('tile groups', () => {
+  const setup = () => {
+    const wm = fresh();
+    const [a, b, c] = ['A', 'B', 'C'].map((t) => openWin(wm, 'test-window', SIZE, t));
+    tileWin(wm, a, 'left');
+    groupTiles(wm);
+    tileWin(wm, b, 'right');
+    groupTiles(wm);
+    focusWin(wm, c);
+    return { wm, a, b, c };
+  };
+  const front = (wm: Wm) => [...wm.wins].sort((p, q) => q.z - p.z).map((w) => w.title);
+
+  test('one of two windows tiled side by side brings the other along, itself on top', () => {
+    const { wm, a } = setup();
+    expect(front(wm)[0]).toBe('C');
+    focusWin(wm, a);
+    expect(front(wm)).toEqual(['A', 'B', 'C']);
+  });
+
+  test('a window that left its tile comes alone, and nobody brings it', () => {
+    const { wm, a, b, c } = setup();
+    grabFromMaximized(wm, a, 300);
+    focusWin(wm, c);
+    focusWin(wm, a);
+    expect(front(wm)).toEqual(['A', 'C', 'B']);
+    focusWin(wm, b);
+    expect(front(wm)).toEqual(['B', 'A', 'C']);
+  });
+
+  test('a tile under another window is not in the group', () => {
+    const wm = fresh();
+    const [a, b, c] = ['A', 'B', 'C'].map((t) => openWin(wm, 'test-window', SIZE, t));
+    tileWin(wm, a, 'left');
+    tileWin(wm, b, 'left'); // over a
+    tileWin(wm, c, 'right');
+    groupTiles(wm);
+    expect(win(wm, b).group?.sort()).toEqual([b, c].sort());
+    expect(win(wm, a).group).toBeUndefined();
+  });
+});
+
+describe('a fixed number of workspaces', () => {
+  test('stays, empty or not', () => {
+    const wm = fresh();
+    setWorkspaces(wm, 4);
+    expect(workspaceCount(wm)).toBe(4);
+    const a = openWin(wm, 'test-window', SIZE, 'A');
+    moveToWorkspace(wm, a, 3);
+    closeWin(wm, a);
+    expect(workspaceCount(wm)).toBe(4);
+    setWorkspaces(wm, 1);
+    expect(workspaceCount(wm)).toBe(1);
+  });
+
+  test('with fewer, windows and the view move to the last one; back to dynamic, the empty ones go', () => {
+    const wm = fresh();
+    setWorkspaces(wm, 4);
+    const a = openWin(wm, 'test-window', SIZE, 'A');
+    moveToWorkspace(wm, a, 3);
+    switchWorkspace(wm, 3);
+    setWorkspaces(wm, 2);
+    expect([win(wm, a).workspace, wm.workspace, wm.focused]).toEqual([1, 1, a]);
+    setWorkspaces(wm, 0);
+    expect([win(wm, a).workspace, wm.workspace, workspaceCount(wm)]).toEqual([0, 0, 2]);
   });
 });
 

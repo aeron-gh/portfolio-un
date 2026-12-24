@@ -1,6 +1,7 @@
 // Alt+Tab, Super+Tab and Alt+`: the popup shows after 150ms (switcherPopup.js POPUP_DELAY_TIMEOUT); releasing the
 // modifier picks the selected entry, so a quick press-and-release switches without showing anything.
 import { appById, type AppId } from '../apps/registry';
+import { prefs } from '../system/prefs.svelte';
 import { openLayer, type Layer } from '../system/layers.svelte';
 import { appOrder, firstIndex, groupOrder, step, windowOrder } from '../wm/switcher';
 import { appWindows } from '../wm/windows';
@@ -16,7 +17,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let layer: Layer | null = null;
 
 function itemsFor(kind: SwitchKind): SwitcherItem[] {
-  if (kind === 'apps') return appOrder(wm).map((a) => ({ id: a, icon: appById(a).icon, label: appById(a).name }));
+  if (kind === 'apps') return appOrder(wm, prefs.currentWorkspaceOnly).map((a) => ({ id: a, icon: appById(a).icon, label: appById(a).name }));
   const wins = kind === 'group' ? groupOrder(wm) : windowOrder(wm);
   return wins.map((w) => ({ id: w.id, icon: appById(w.app).icon, label: w.title }));
 }

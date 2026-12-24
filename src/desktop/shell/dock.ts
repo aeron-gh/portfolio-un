@@ -26,12 +26,13 @@ export const owner = (win: { id: string; app: AppId }, places: Record<string, st
   win.app === 'files' && places[win.id]?.some((p) => p === TRASH || p.startsWith(`${TRASH}/`)) ? 'trash' : win.app;
 
 export function dockItems(i: DockInput): DockItem[] {
-  const apps = [...i.pins.filter(i.available), ...i.running.filter((a) => !i.pins.includes(a) && i.available(a))];
-  const items: DockItem[] = apps.map((app) => ({ kind: 'app', app, pinned: i.pins.includes(app), windows: i.windows(app), focused: app === i.focusedApp }));
-  if (i.trash.show) {
-    if (items.length) items.push({ kind: 'separator' });
-    items.push({ kind: 'trash', full: i.trash.full, windows: i.windows('trash'), focused: i.focusedApp === 'trash' });
-  }
+  const app = (id: AppId, pinned: boolean): DockItem => ({ kind: 'app', app: id, pinned, windows: i.windows(id), focused: id === i.focusedApp });
+  const items = i.pins.filter(i.available).map((a) => app(a, true));
+  const rest = i.running.filter((a) => !i.pins.includes(a) && i.available(a)).map((a) => app(a, false));
+  if (i.trash.show) rest.push({ kind: 'trash', full: i.trash.full, windows: i.windows('trash'), focused: i.focusedApp === 'trash' });
+  // dash.js: the line comes after the pinned apps, when anything follows them.
+  if (items.length && rest.length) items.push({ kind: 'separator' });
+  items.push(...rest);
   return items;
 }
 

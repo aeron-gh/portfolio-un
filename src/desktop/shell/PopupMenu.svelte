@@ -8,7 +8,7 @@
   let { items, anchor, side = 'bottom', label, app = false, onactivate, onclose }: {
     items: MenuItem[];
     anchor: DOMRect;
-    side?: 'bottom' | 'right' | 'top';
+    side?: 'bottom' | 'right' | 'top' | 'left';
     label: string;
     /** GNOME's .app-menu (dock menus): narrower, small name header. */
     app?: boolean;
@@ -34,8 +34,8 @@
     const h = box!.offsetHeight;
     // boxpointer.js floors the position.
     pos =
-      side === 'right'
-        ? { x: anchor.right + GAP, y: Math.floor(clamp(anchor.top + anchor.height / 2 - h / 2, 32 + GAP, innerHeight - h - GAP)) }
+      side === 'right' || side === 'left'
+        ? { x: side === 'right' ? anchor.right + GAP : anchor.left - w - GAP, y: Math.floor(clamp(anchor.top + anchor.height / 2 - h / 2, 32 + GAP, innerHeight - h - GAP)) }
         : {
             x: Math.floor(clamp(anchor.left + anchor.width / 2 - w / 2, GAP, innerWidth - w - GAP)),
             y: side === 'top' ? anchor.top - h - GAP : anchor.bottom + GAP,
@@ -75,6 +75,7 @@
   class="popup-menu"
   class:app-menu={app}
   class:right={side === 'right'}
+  class:left={side === 'left'}
   class:top={side === 'top'}
   role="menu"
   aria-label={label}
@@ -135,8 +136,10 @@
   :global(:root[data-style='dark']) .line { background: rgb(255 255 255 / .1); }
   .app-menu .separator.labelled:first-child .sep-label { font-size: .818em; font-weight: 500; margin-right: 8px; }
   /* boxpointer.js: opacity 0 → 1, scale 0.96 → 1, sliding in from the arrow side, 150ms ease-out-quad. */
+  .popup-menu.left { min-width: calc(15em - 6px); transform-origin: 100% 50%; animation-name: popup-in-left; }
   @keyframes popup-in { from { opacity: 0; scale: .96; translate: var(--x) calc(var(--y) - 6px); } }
   @keyframes popup-in-right { from { opacity: 0; scale: .96; translate: calc(var(--x) - 6px) var(--y); } }
+  @keyframes popup-in-left { from { opacity: 0; scale: .96; translate: calc(var(--x) + 6px) var(--y); } }
   .popup-menu.top { transform-origin: 50% 100%; animation-name: popup-in-top; }
   @keyframes popup-in-top { from { opacity: 0; scale: .96; translate: var(--x) calc(var(--y) + 6px); } }
 </style>

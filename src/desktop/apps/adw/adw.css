@@ -114,7 +114,7 @@
 /* list.boxed-list > row: 3% under the pointer and while its popover is open (has-open-popup). */
 .adw-row.activatable:hover, .adw-row.has-open-popup { background-color: color-mix(in srgb, currentColor 3%, transparent); }
 .adw-row.activatable:active { background-color: color-mix(in srgb, currentColor 8%, transparent); }
-.adw-row:disabled, .adw-row[aria-disabled="true"] { opacity: .5; }
+.adw-row:disabled > *, .adw-row[aria-disabled="true"] > * { filter: opacity(50%); } /* the line below it stays */
 :root[data-focus-ring] .adw-row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -1px; }
 .adw-row > .titles { flex: 1; display: flex; flex-direction: column; gap: 3px; margin: 6px 0; min-width: 0; }
 .adw-row .subtitle { font-size: .8333em; opacity: .55; } /* row label.subtitle: --dim-opacity */

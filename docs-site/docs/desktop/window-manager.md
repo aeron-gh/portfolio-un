@@ -23,7 +23,7 @@ A dialog such as a file chooser is attached to its window, as in Ubuntu. It stay
 behind it is dimmed, and dragging it moves the window. It can't be tiled or minimised on its own, and it closes when
 its window does.
 
-The work area is the screen minus the 32px top bar and the 66px dock. When the browser window shrinks, every window
+The work area is the screen minus the 32px top bar and the 67px [dock](./dock.md), on the side where it is. When the browser window shrinks, every window
 is pulled back inside, and maximised or tiled windows re-fit.
 
 The frame copies libadwaita: 15px corners, a 47px header bar, round minimise / maximise / close buttons on the right,
@@ -43,6 +43,12 @@ Drag a window to an edge and release:
 **Super+Left** / **Super+Right** tile from the keyboard. After tiling, a **tiling popup** offers the other windows for
 the free half (Tab, Shift+Tab or the arrows to choose, Enter to place, Esc to skip).
 
+Windows tiled side by side are a **group**: when one comes to the front, the others come with it (`groupTiles`).
+
+[Settings](./settings.md) → Ubuntu Desktop can turn the popup, the groups or the whole extension off. Without the
+extension GNOME's own rules are left: halves within 48px of the sides, full size at the top bar, no quarters. That is
+*Window Resize* on the Multitasking page, and it can be off too.
+
 ## Focus and stacking
 
 Clicking a window raises and focuses it; keyboard focus goes into it. Closing or minimising the focused window focuses
@@ -54,12 +60,15 @@ Workspaces are dynamic, as on Ubuntu: there is always one empty workspace at the
 or **Ctrl+Alt+Left/Right**; move the focused window with **Super+Shift+Page Up/Down**. The top bar's dots show the
 workspaces; the active one is wider.
 
+*Fixed Number of Workspaces* in Settings keeps 1 to 36 of them, empty or not. Windows of a workspace that goes away move
+to the last one.
+
 ## Switchers
 
 | Keys | Switches between |
 | --- | --- |
 | **Alt+Tab** | Windows on this workspace, most recent first |
-| **Super+Tab** | Apps on every workspace |
+| **Super+Tab** | Apps on every workspace, or only on this one when Settings says so (the dock does the same) |
 | **Alt+\`** | Windows of the current app |
 
 A quick press and release switches straight to the previous window; holding the modifier shows the popup after

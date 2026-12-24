@@ -648,3 +648,87 @@ test('Bluetooth: its switch, airplane mode, and the link to Downloads', async ({
   await top(page).getByRole('button', { name: 'Downloads' }).click();
   await expect(page.locator('.window[data-app="files"]')).toBeVisible();
 });
+
+test('Multitasking: the number of workspaces counts only when it is fixed, and one workspace turns two groups off', async ({ page }) => {
+  await open(page, 'multitasking');
+  const panel = top(page);
+  const number = panel.getByRole('spinbutton', { name: 'Number of Workspaces' });
+  await expect(number).toHaveValue('4');
+  await expect(number).toBeDisabled();
+  await panel.getByRole('radio', { name: 'Fixed Number of Workspaces' }).click();
+  await expect(number).toBeEnabled();
+  await number.fill('99');
+  await number.press('Enter');
+  await expect(number).toHaveValue('36'); // Mutter's limit
+  await number.press('ArrowUp');
+  await expect(number).toHaveValue('36');
+  await number.fill('2');
+  await number.press('Enter');
+  const current = panel.getByRole('radio', { name: 'Include apps from the current workspace only' });
+  await expect(current).toBeEnabled();
+  await number.press('ArrowDown');
+  await number.press('ArrowDown');
+  await expect(number).toHaveValue('1');
+  await expect(current).toBeDisabled();
+  await expect(panel.getByRole('radio', { name: 'Workspaces on all displays' })).toBeDisabled();
+  await expect(panel.getByRole('radio', { name: 'Include apps from each monitor only' })).toBeEnabled();
+  await panel.getByRole('radio', { name: 'Dynamic Workspaces' }).click();
+  await expect(current).toBeEnabled();
+});
+
+test('Multitasking: a row with a picture is as high as the real one, and a click on the picture turns it on', async ({ page }) => {
+  await open(page, 'multitasking');
+  const corner = top(page).getByRole('switch', { name: 'Hot Corner' });
+  const box = (await corner.boundingBox())!;
+  expect([box.width, box.height]).toEqual([558, 232]); // as measured
+  await expect(corner).toHaveAttribute('aria-checked', 'false');
+  await corner.click({ position: { x: 279, y: 140 } });
+  await expect(corner).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1')!).hotCorner)).toBe(true);
+});
+
+test('Ubuntu Desktop: the icon size goes in steps of two from 16 to 64, and Enhanced Tiling turns its rows off', async ({ page }) => {
+  await open(page, 'ubuntu');
+  const panel = top(page);
+  const size = panel.getByRole('slider', { name: 'Icon Size' });
+  await expect(size).toHaveAttribute('aria-valuetext', '48');
+  await size.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(size).toHaveAttribute('aria-valuetext', '50'); // the slider holds half of it
+  await page.keyboard.press('End');
+  await expect(size).toHaveAttribute('aria-valuetext', '64');
+  await page.keyboard.press('Home');
+  await expect(size).toHaveAttribute('aria-valuetext', '16');
+  const popup = panel.getByRole('switch', { name: 'Tiling Popup' });
+  await expect(popup).toBeEnabled();
+  await panel.getByRole('switch', { name: 'Enhanced Tiling' }).click();
+  await expect(popup).toBeDisabled();
+  await expect(popup).toHaveAttribute('aria-checked', 'true'); // it keeps its value
+});
+
+test('Ubuntu Desktop: a choice from a list is saved', async ({ page }) => {
+  await open(page, 'ubuntu');
+  await top(page).getByRole('button', { name: 'Position on Screen' }).click();
+  const list = page.getByRole('listbox', { name: 'Position on Screen' });
+  await expect(list.getByRole('option')).toHaveText(['Left', 'Bottom', 'Right']);
+  await list.getByRole('option', { name: 'Bottom' }).click();
+  await expect(top(page).getByRole('button', { name: 'Position on Screen' })).toContainText('Bottom');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1')!).dockSide)).toBe('bottom');
+});
+
+test('Ubuntu Desktop: Configure Dock Behavior is a window attached to Settings, and its two boxes follow the first switch', async ({ page }) => {
+  await open(page, 'ubuntu');
+  await top(page).getByRole('button', { name: 'Configure Dock Behavior' }).click();
+  const dock = page.getByRole('dialog', { name: 'Dock', exact: true });
+  await expect(dock).toBeVisible();
+  expect(await dock.boundingBox()).toMatchObject({ width: 386, height: 314 }); // as measured
+  const unmounted = dock.getByRole('checkbox', { name: 'Include Unmounted Volumes' });
+  await unmounted.click();
+  await expect(unmounted).toHaveAttribute('aria-checked', 'false');
+  await dock.getByRole('switch', { name: 'Show Volumes and Devices' }).click();
+  await expect(unmounted).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(dock).toHaveCount(0);
+  await expect(top(page)).toBeVisible();
+});

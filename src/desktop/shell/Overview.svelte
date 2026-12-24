@@ -7,10 +7,10 @@
   import { session } from '../system/session.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
   import { moveToWorkspace, rootOf, switchWorkspace, visibleWins, workspaceCount } from '../wm/windows';
-  import { close, focus, wm } from '../wm/wm.svelte';
+  import { besideDock, close, focus, wm } from '../wm/wm.svelte';
   import { owner } from './dock';
   import { openLocations } from './file-manager.svelte';
-  import { CARD_GAP, THUMB_SCALE, cardRect, pickerSlots, showThumbnails } from './overview';
+  import { cardGap, cardRect, pickerSlots, showThumbnails, thumbRect } from './overview';
   import { hideOverview, overview, slots } from './overview.svelte';
   import type { Env } from '../env';
   let layer: Layer | undefined;
@@ -22,13 +22,18 @@
 
   const count = $derived(workspaceCount(wm));
   const picking = $derived(overview.mode === 'windows' && !overview.query);
-  const thumbs = $derived(picking && showThumbnails(count));
-  const card = $derived(cardRect(wm.area, thumbs));
+  const thumbs = $derived(picking && showThumbnails(count, !!wm.fixed));
+  const area = $derived(besideDock());
+  const card = $derived(cardRect(area, thumbs, wm.area));
   const wins = $derived(visibleWins(wm).filter((w) => !w.parent && (!overview.spread || owner(w, openLocations) === overview.spread)));
   const picture = $derived(wallpaper(env) ?? ''); // url() asks for nothing
-  const box = $derived(`left: ${wm.area.x}px; top: ${wm.area.y}px; width: ${wm.area.w}px; height: ${wm.area.h}px`);
-  const cx = $derived(card.x - wm.area.x);
-  const cy = $derived(card.y - wm.area.y);
+  // The .ws-pic boxes show the whole screen's wallpaper, cut to the work area.
+  const box = $derived(`left: ${area.x}px; top: ${area.y}px; width: ${area.w}px; height: ${area.h}px; --pic: url(${picture}); --wx: ${wm.area.x}; --wy: ${wm.area.y}`);
+  const thumb = $derived(thumbRect(area, wm.area));
+  const cx = $derived(card.x - area.x);
+  const cy = $derived(card.y - area.y);
+  const gap = $derived(cardGap(wm.area));
+  const size = $derived(`width: ${card.w}px; height: ${card.h}px; --k: ${card.w / wm.area.w}`);
 
   // The real windows move into these slots (GNOME's window picker shows live windows).
   $effect(() => {
@@ -78,8 +83,6 @@
     dragId = null;
     if (id) moveToWorkspace(wm, id, ws);
   }
-
-  const thumbStyle = () => `width: ${Math.round(wm.area.w * THUMB_SCALE)}px; height: ${Math.round(wm.area.h * THUMB_SCALE)}px; background-image: url(${picture})`;
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -87,25 +90,27 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="overview ov-back" role="presentation" style={box} onclick={(e) => e.target === e.currentTarget && hideOverview()}>
   {#if picking}
-    <div class="ws-card" style="translate: {cx}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"></div>
+    <div class="ws-card ws-pic" style="translate: {cx}px {cy}px; {size}"></div>
     {#if wm.workspace > 0}
       <button
-        class="ws-card sliver prev"
+        class="ws-card ws-pic sliver prev"
         aria-label="Previous workspace"
-        style="translate: {cx - card.w - CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"
+        style="translate: {cx - card.w - gap}px {cy}px; {size}"
         onclick={() => switchWorkspace(wm, wm.workspace - 1)}
         ondragover={(e) => e.preventDefault()}
         ondrop={(e) => drop(e, wm.workspace - 1)}
       ></button>
     {/if}
-    <button
-      class="ws-card sliver next"
-      aria-label="Next workspace"
-      style="translate: {cx + card.w + CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"
-      onclick={() => switchWorkspace(wm, wm.workspace + 1)}
-      ondragover={(e) => e.preventDefault()}
-      ondrop={(e) => drop(e, wm.workspace + 1)}
-    ></button>
+    {#if wm.workspace < count - 1}
+      <button
+        class="ws-card ws-pic sliver next"
+        aria-label="Next workspace"
+        style="translate: {cx + card.w + gap}px {cy}px; {size}"
+        onclick={() => switchWorkspace(wm, wm.workspace + 1)}
+        ondragover={(e) => e.preventDefault()}
+        ondrop={(e) => drop(e, wm.workspace + 1)}
+      ></button>
+    {/if}
   {/if}
 </div>
 
@@ -123,13 +128,13 @@
   </label>
 
   {#if thumbs}
-    <div class="ws-thumbs">
+    <div class="ws-thumbs" style="left: {Math.floor((area.w - count * (thumb.w + 6) + 6) / 2)}px; top: {thumb.top}px">
       {#each { length: count } as _, i (i)}
         <button
           class="ws-thumb"
           class:current={i === wm.workspace}
           aria-label="Workspace {i + 1}"
-          style={thumbStyle()}
+          style="width: {thumb.w}px; height: {thumb.h}px"
           onclick={() => switchWorkspace(wm, i)}
           ondragover={(e) => e.preventDefault()}
           ondrop={(e) => drop(e, i)}
@@ -137,7 +142,7 @@
           {#each wm.wins.filter((w) => w.workspace === i && !w.minimized) as w (w.id)}
             <span
               class="mini"
-              style="left: {(w.rect.x - wm.area.x) * THUMB_SCALE}px; top: {(w.rect.y - wm.area.y) * THUMB_SCALE}px; width: {w.rect.w * THUMB_SCALE}px; height: {w.rect.h * THUMB_SCALE}px"
+              style="left: {(w.rect.x - wm.area.x) * thumb.scale}px; top: {(w.rect.y - wm.area.y) * thumb.scale}px; width: {w.rect.w * thumb.scale}px; height: {w.rect.h * thumb.scale}px"
             ></span>
           {/each}
         </button>
@@ -156,7 +161,7 @@
           aria-label={w.title}
           data-preview={w.id}
           draggable="true"
-          style="translate: {s.x - wm.area.x}px {s.y - wm.area.y}px; width: {w.rect.w * s.scale}px; height: {w.rect.h * s.scale}px"
+          style="translate: {s.x - area.x}px {s.y - area.y}px; width: {w.rect.w * s.scale}px; height: {w.rect.h * s.scale}px"
           onclick={() => pick(w.id)}
           onkeydown={(e) => e.key === 'Enter' && pick(w.id)}
           ondragstart={(e) => {
@@ -186,17 +191,23 @@
   {#if overview.query}
     <SearchResults bind:this={results} />
   {:else if overview.mode === 'apps'}
-    <AppGrid {env} />
+    <AppGrid />
   {/if}
 </div>
 
 <style>
   /* The Overview: #222222 behind a 30px-radius workspace card (compiled Yaru), fading in over 250ms. */
   .ov-back, .ov-front { position: fixed; animation: ov-in 250ms var(--ease) both; }
-  .ov-back { z-index: 5; background: var(--overview-bg); overflow: hidden; }
+  .ov-back { z-index: 5; background: var(--overview-bg); box-shadow: 0 0 0 100px var(--overview-bg); overflow: hidden; } /* the shadow: behind the dock */
   .ov-front { z-index: 20; pointer-events: none; }
   .ov-front > :global(*) { pointer-events: auto; }
-  .ws-card { position: absolute; left: 0; top: 0; border-radius: 30px; background: center / cover; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
+  .ws-card { position: absolute; left: 0; top: 0; border-radius: 30px; box-shadow: 0 4px 16px 4px rgb(0 0 0 / .05); }
+  .sliver { scale: .94; } /* the other workspaces shrink around their centre */
+  .overview :global(.ws-pic), .ov-front :global(.ws-pic) { overflow: hidden; }
+  .overview :global(.ws-pic)::before, .ov-front :global(.ws-pic)::before {
+    content: ''; position: absolute; left: calc(var(--wx) * var(--k) * -1px); top: calc(var(--wy) * var(--k) * -1px);
+    width: calc(100vw * var(--k)); height: calc(100vh * var(--k)); background: var(--pic) center / cover;
+  }
   /* 24em of content with St's padding outside it, centred and floored like a Clutter allocation. */
   .search {
     position: absolute; left: round(down, 50%, 1px); top: 12px; translate: -50% 0; box-sizing: content-box; width: 24em;
@@ -209,9 +220,10 @@
   .search-entry:placeholder-shown { padding-left: 2px; } /* St nudges the hint text 2px right of the cursor */
   .search-entry::placeholder { color: rgb(242 242 242 / .7); }
   .search-entry::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-  .ws-thumbs { position: absolute; left: 50%; top: 66px; translate: -50% 0; display: flex; gap: 6px; padding: 6px; }
-  .ws-thumb { position: relative; overflow: hidden; border-radius: 8px; background: center / cover; outline: 3px solid transparent; outline-offset: -3px; }
-  .ws-thumb.current { outline-color: var(--accent); }
+  .ws-thumbs { position: absolute; display: flex; gap: 6px; }
+  /* .workspace-thumbnail: a plain box, with the accent's ring round the one in use. */
+  .ws-thumb { position: relative; overflow: hidden; border-radius: 8px; background: #3c3c3c; }
+  .ws-thumb.current { box-shadow: 0 0 0 3px var(--accent); }
   .mini { position: absolute; border-radius: 2px; background: var(--win-bg); box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
   .preview { position: absolute; left: 0; top: 0; border-radius: 12px; }
   .window-close {

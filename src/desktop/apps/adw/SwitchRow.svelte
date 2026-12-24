@@ -1,9 +1,10 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import './adw.css';
   import Switch from './Switch.svelte';
 
   // AdwSwitchRow: the whole row is the switch.
-  let { title, subtitle, checked, disabled = false, activatable = true, onchange }: {
+  let { title, subtitle, checked, disabled = false, activatable = true, onchange, children }: {
     title: string;
     subtitle?: string;
     checked: boolean;
@@ -11,6 +12,8 @@
     /** False: a click counts only on the switch. The keyboard still works on the row, which GTK's does not. */
     activatable?: boolean;
     onchange: (checked: boolean) => void;
+    /** Below the texts and the switch. */
+    children?: Snippet;
   } = $props();
 
   function onclick(e: MouseEvent) {
@@ -22,4 +25,5 @@
 <button class="adw-row" class:activatable role="switch" aria-checked={checked} aria-label={title} {disabled} {onclick}>
   <span class="titles">{title}{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}</span>
   <Switch {checked} />
+  {@render children?.()}
 </button>

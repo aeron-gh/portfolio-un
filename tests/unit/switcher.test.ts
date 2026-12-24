@@ -34,6 +34,15 @@ describe('switcher order', () => {
     expect(appOrder(wm)).toEqual(['test-window', 'test-utility']);
   });
 
+  test('Super+Tab leaves out the apps of other workspaces when told to', () => {
+    const wm = createWm({ x: 0, y: 0, w: 1000, h: 800 });
+    const a = openWin(wm, 'test-window', { w: 300, h: 200, minW: 100, minH: 100 }, 'A');
+    openWin(wm, 'test-utility', { w: 300, h: 200, minW: 100, minH: 100 }, 'B');
+    moveToWorkspace(wm, a, 1);
+    expect(appOrder(wm)).toHaveLength(2);
+    expect(appOrder(wm, true)).toEqual(['test-utility']);
+  });
+
   test('Alt+` lists the focused app\'s windows on this workspace', () => {
     const wm = createWm({ x: 67, y: 32, w: 1213, h: 768 });
     const a = openWin(wm, 'test-window', size, 'A');
