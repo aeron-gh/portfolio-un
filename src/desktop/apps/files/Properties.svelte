@@ -5,7 +5,7 @@
   import { dirname } from '../../fs/vfs';
   import { customIconValue, iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
-  import { settings } from '../../system/settings.svelte';
+  import { settings, wall } from '../../system/settings.svelte';
   import { launch } from '../../wm/wm.svelte';
   import back from '../adw/assets/go-previous-symbolic.svg?url';
   import '../adw/adw.css';
@@ -53,7 +53,7 @@
   });
   const clock24 = $derived(settings.clock24 ?? uses24h());
   const opened = (path: string) => prefs.recents.find((r) => r.path === path)?.at;
-  const facts = $derived(items.length ? describeItems(items, { recent, clock24, free, starrable: canHoldStars, opened }) : null);
+  const facts = $derived(items.length ? describeItems(items, { recent, clock24, wall, free, starrable: canHoldStars, opened }) : null);
   // remove_from_dialog: when the last of its files goes, so does it.
   $effect(() => {
     if (!facts) onempty();

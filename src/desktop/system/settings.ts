@@ -1,5 +1,7 @@
 // Desktop settings: the model, safe load/save, and style resolution. Pure (unit-tested).
 
+import { isZone } from './clock';
+
 export type Style = 'system' | 'light' | 'dark';
 export type PowerMode = 'balanced' | 'power-saver' | 'performance';
 
@@ -44,6 +46,13 @@ export type Settings = {
   dnd: boolean;
   /** null = follow the visitor's locale */
   clock24: boolean | null;
+  clockWeekday: boolean;
+  clockDate: boolean;
+  clockSeconds: boolean;
+  /** null = the browser's own zone */
+  timeZone: string | null;
+  /** How far a time set by hand is from the real one, in milliseconds. */
+  timeShift: number;
   volume: number;
   muted: boolean;
   brightness: number;
@@ -63,6 +72,11 @@ export const DEFAULTS: Settings = {
   lastPowerMode: 'power-saver',
   dnd: false,
   clock24: null,
+  clockWeekday: false,
+  clockDate: true,
+  clockSeconds: false,
+  timeZone: null,
+  timeShift: 0,
   volume: 70,
   muted: false,
   brightness: 100,
@@ -99,6 +113,11 @@ export function loadSettings(store: StoreLike | null): Settings {
     lastPowerMode: r.lastPowerMode === 'performance' ? 'performance' : 'power-saver',
     dnd: typeof r.dnd === 'boolean' ? r.dnd : DEFAULTS.dnd,
     clock24: typeof r.clock24 === 'boolean' ? r.clock24 : null,
+    clockWeekday: r.clockWeekday === true,
+    clockDate: r.clockDate !== false,
+    clockSeconds: r.clockSeconds === true,
+    timeZone: isZone(r.timeZone) ? r.timeZone : null,
+    timeShift: typeof r.timeShift === 'number' && Math.abs(r.timeShift) < 3e14 ? r.timeShift : 0, // Date's own range, with room
     volume: clamp(r.volume, 0, 153, DEFAULTS.volume),
     muted: r.muted === true,
     brightness: clamp(r.brightness, 0, 100, DEFAULTS.brightness),

@@ -9,6 +9,8 @@ export type Context = {
   /** Opened from Recent: those are not real file system items, so no permissions and no free space. */
   recent: boolean;
   clock24: boolean;
+  /** The moment in the computer's time zone. */
+  wall?: (when: string) => Date;
   /** Bytes free on the disk. */
   free: number;
   /** Whether a folder can hold starred items. */
@@ -154,7 +156,7 @@ export function describeItems(items: Subject[], c: Context): Facts {
   const isVolume = single && first.path === '/';
   const allFolders = items.every((s) => s.node.kind === 'dir');
   const firstInTrash = inTrash(first.path);
-  const shown = (when: string) => fullDate(when, c.clock24);
+  const shown = (when: string) => fullDate(c.wall ? c.wall(when) : when, c.clock24);
 
   let title: string;
   if (items.length > 5) title = `${items.length} Selected Items`;

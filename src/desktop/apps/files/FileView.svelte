@@ -2,7 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
-  import { settings } from '../../system/settings.svelte';
+  import { settings, wall, wallNow } from '../../system/settings.svelte';
   import { dateText, formatSize, itemCount } from './format';
   import { customIcon, fileIcon, sym } from './icons';
   import Popover from '../adw/Popover.svelte';
@@ -364,7 +364,7 @@
             {/if}
           </div>
           <span class="cell dim size">{sizeText(entry)}</span>
-          <span class="cell dim date">{dateText((kind === 'recent' && entry.at) || (kind === 'trash' && entry.node.trashed) || entry.node.mtime, new Date(), clock24)}</span>
+          <span class="cell dim date">{dateText(wall((kind === 'recent' && entry.at) || (kind === 'trash' && entry.node.trashed) || entry.node.mtime), wallNow(), clock24)}</span>
           {#if starable}
             {@const on = isStarred(entry.path)}
             <span class="cell star">

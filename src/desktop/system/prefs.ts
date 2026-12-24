@@ -49,6 +49,10 @@ export const PREFS = {
   tiling: true,
   tilingPopup: true,
   tileGroups: true,
+  // org.gnome.desktop.calendar (0 = the locale's own, 1 = Monday to 7 = Sunday), and timedated's network time
+  weekStartDay: 0,
+  weekNumbers: false,
+  autoTime: true,
   // hostnamed's pretty hostname
   deviceName: 'aeron',
   // org.gnome.desktop.notifications

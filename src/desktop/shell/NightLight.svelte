@@ -6,11 +6,11 @@
   import { DAYLIGHT, temperatureAt, tint } from '../system/night-light';
   import { night } from '../system/night-light.svelte';
   import { prefs } from '../system/prefs.svelte';
-  import { settings } from '../system/settings.svelte';
+  import { settings, wallNow } from '../system/settings.svelte';
 
-  let now = $state(new Date());
+  let now = $state(wallNow());
   $effect(() => {
-    const t = setInterval(() => (now = new Date()), 60_000); // GSD_NIGHT_LIGHT_POLL_TIMEOUT
+    const t = setInterval(() => (now = wallNow()), 60_000); // GSD_NIGHT_LIGHT_POLL_TIMEOUT
     return () => clearInterval(t);
   });
   const scheduled = $derived(settings.nightLight ? temperatureAt(now.getHours() + now.getMinutes() / 60, prefs.nightFrom, prefs.nightTo, prefs.nightTemperature) : DAYLIGHT);

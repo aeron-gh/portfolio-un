@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.use({ timezoneId: 'Asia/Kolkata', locale: 'en-US' });
+
 type Hooks = { ubuntu: { launch: (app: string, args?: unknown) => Promise<string> } };
 const launch = (page: Page, app: string, args?: unknown) => page.evaluate(([app, args]) => (window as unknown as Hooks).ubuntu.launch(app as string, args), [app, args]);
 const settings = (page: Page) => page.locator('.window[data-app="settings"]');
@@ -122,4 +124,96 @@ test('asked for from outside, an inner page is there at once and does not slide 
   await top(page).getByRole('button', { name: 'Back' }).click();
   await expect(settings(page).locator('.panel')).toHaveCount(1);
   expect(await slid()).toBeGreaterThan(0); // the counter counts: leaving does slide
+});
+
+const clock = (page: Page) => page.locator('.panel .clock').first();
+const flip = (page: Page, name: string) => top(page).getByRole('switch', { name, exact: true }).click();
+const row = (page: Page, name: RegExp) => top(page).getByRole('button', { name });
+
+test('Date & Time: the top bar shows the parts that are switched on, and the login screen keeps its own', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-24T09:15:00Z') }); // Thursday, 14:45 in Kolkata
+  await open(page, 'datetime');
+  await top(page).getByRole('radio', { name: '24-hour' }).click();
+  await expect(clock(page)).toHaveText(/^Dec 24\u200214:45$/);
+  await flip(page, 'Week Day');
+  await expect(clock(page)).toHaveText(/^Thu Dec 24\u200214:45$/);
+  await flip(page, 'Seconds');
+  await expect(clock(page)).toHaveText(/^Thu Dec 24\u200214:45:\d\d$/);
+  await flip(page, 'Date');
+  await expect(clock(page)).toHaveText(/^Thu 14:45:\d\d$/);
+  await top(page).getByRole('radio', { name: 'AM / PM' }).click();
+  await expect(clock(page)).toHaveText(/^Thu\s+2:45:\d\d\sPM$/);
+  await page.reload();
+  await expect(page.locator('.gdm-user')).toBeVisible();
+  await expect(clock(page)).toHaveText(/^Dec 24\u2002\s*2:4\d\sPM$/);
+});
+
+test('Date & Time: another time zone moves the clock, the calendar and the Terminal', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-24T18:15:00Z') }); // the 25th in Tokyo, still the 24th in Kolkata
+  await open(page, 'datetime');
+  const zone = row(page, /^Time Zone/);
+  await expect(zone).toContainText('IST (Kolkata, India)');
+  await zone.click();
+  const dialog = page.getByRole('dialog', { name: 'Select Time Zone' });
+  await expect(dialog.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.type('japan');
+  await expect(dialog.locator('.scroller button')).toHaveText([/Tokyo.*Japan.*UTC\+0900.*Fri/]);
+  await dialog.locator('.scroller button').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(zone).toContainText('JST (Tokyo, Japan)');
+  await expect(clock(page)).toHaveText(/^Dec 25/);
+  await page.locator('[data-panel-button="date-menu"]').click();
+  await expect(page.locator('.day.today')).toHaveText('25');
+  await page.keyboard.press('Escape');
+  await launch(page, 'terminal');
+  await page.keyboard.type('date');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.window[data-app="terminal"]')).toContainText(/Fri Dec 25 03:1\d:\d\d AM JST 2026/);
+});
+
+test('Date & Time: the clock can be set by hand once it is not automatic, and network time puts it right', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-31T09:15:00Z') });
+  await open(page, 'datetime');
+  await top(page).getByRole('radio', { name: '24-hour' }).click();
+  const time = row(page, /^Date & Time/);
+  await expect(time).toBeDisabled();
+  await flip(page, 'Automatic Date & Time');
+  await expect(time).toContainText('31 December 2026, 14:45');
+  await time.click();
+  const dialog = page.getByRole('dialog', { name: 'Date & Time' });
+  const digits = dialog.getByRole('textbox', { name: 'Time' });
+  await expect(digits).toBeFocused();
+  await page.keyboard.type('29'); // no hour 29, so 23
+  await expect(digits).toHaveValue('23∶45');
+  await page.keyboard.type('07');
+  await expect(digits).toHaveValue('23∶07');
+  await page.keyboard.press('ArrowDown'); // the cursor is on the minutes
+  await expect(digits).toHaveValue('23∶06');
+  await dialog.getByRole('button', { name: 'Increment Hour' }).click();
+  await expect(digits).toHaveValue('00∶06');
+  await dialog.getByRole('button', { name: 'Month' }).click();
+  await page.getByRole('option', { name: 'February' }).click();
+  await expect(dialog.getByRole('spinbutton', { name: 'Day' })).toHaveValue('28'); // there is no 31 February
+  await expect(clock(page)).toHaveText(/^Feb 28\u200200:06$/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await flip(page, 'Automatic Date & Time');
+  await expect(clock(page)).toHaveText(/^Dec 31\u200214:4\d$/);
+});
+
+test('Date & Time: the calendar starts its week on the day chosen, and shows the week numbers', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-24T09:15:00Z') });
+  await open(page, 'datetime');
+  await flip(page, 'Week Numbers');
+  // With Sunday first, a row's first day still belongs to the week before.
+  for (const [first, letters] of [['Sunday', 'SMTWTFS'], ['Monday', 'MTWTFSS']]) {
+    await top(page).getByRole('button', { name: 'First Day of the Week' }).click();
+    await page.getByRole('option', { name: first }).click();
+    await page.locator('[data-panel-button="date-menu"]').click();
+    await expect(page.locator('.day-heading')).toHaveText([...letters]);
+    await expect(page.locator('.week')).toHaveText(['49', '50', '51', '52', '53', '01']);
+    if (first === 'Sunday') await page.keyboard.press('Escape');
+  }
+  const [week, day] = [await page.locator('.week').nth(3).boundingBox(), await page.locator('.day.today').boundingBox()];
+  expect(Math.abs(week!.y + week!.height / 2 - day!.y - day!.height / 2)).toBeLessThan(1); // in the row of today, the 24th
 });

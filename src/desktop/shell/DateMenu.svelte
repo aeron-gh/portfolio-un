@@ -8,13 +8,14 @@
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { groupByApp } from '../system/notifications';
   import { acknowledgeAll, clearAll, dismiss, notifications } from '../system/notifications.svelte';
+  import { settings, wallNow } from '../system/settings.svelte';
   import { closePanel } from './panel.svelte';
   let layer: Layer | undefined;
 
   let box = $state<HTMLElement>();
   let now = $state(Date.now());
-  const today = $derived(new Date(now));
-  let selected = $state(new Date());
+  const today = $derived((now, wallNow()));
+  let selected = $state(wallNow());
   // One group open at a time (messageList.js expandedGroup); a group of one is shown as a plain message.
   let expanded = $state<string | null>(null);
   const groups = $derived(groupByApp(notifications.list));

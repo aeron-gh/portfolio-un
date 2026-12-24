@@ -1,22 +1,22 @@
 <script lang="ts">
   import { dispatch } from '../system/session.svelte';
   import { formatClock } from '../system/clock';
-  import { settings } from '../system/settings.svelte';
+  import { settings, wallNow } from '../system/settings.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
   import { icon } from '../icons';
   import type { Env } from '../env';
 
   let { env }: { env: Env } = $props();
   let step = $state<'curtain' | 'prompt'>('curtain');
-  let now = $state(new Date());
+  let now = $state(wallNow());
   let entry = $state<HTMLInputElement>();
   let pending = '';
-  const time = $derived(formatClock(now, settings.clock24).time);
+  const time = $derived(formatClock(now, settings.clock24, undefined, { seconds: settings.clockSeconds }).time);
   const date = $derived(now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }));
   const picture = $derived(wallpaper(env) ?? ''); // url() asks for nothing
 
   $effect(() => {
-    const t = setInterval(() => (now = new Date()), 1000);
+    const t = setInterval(() => (now = wallNow()), 1000);
     return () => clearInterval(t);
   });
   $effect(() => {

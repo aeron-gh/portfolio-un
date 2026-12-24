@@ -16,6 +16,13 @@ export function weekStart(locale?: string): number {
   }
 }
 
+/** The ISO week a day is in (%V): the week's Thursday decides the year. */
+export function weekNumber(day: Date): number {
+  const thursday = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 3 - ((day.getDay() + 6) % 7));
+  const days = Math.round((thursday.getTime() - new Date(thursday.getFullYear(), 0, 1).getTime()) / DAY_MS);
+  return 1 + Math.floor(days / 7);
+}
+
 /** Always six weeks: back to the week start, and one more week back when the 1st is the week start. */
 export function monthGrid(year: number, month: number, start: number, today: Date): Day[] {
   const back = (7 + new Date(year, month, 1).getDay() - start) % 7;

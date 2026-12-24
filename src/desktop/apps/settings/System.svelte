@@ -6,6 +6,7 @@
   type Inner = Component<{ onback: () => void }>;
   const VIEWS: Record<string, () => Promise<{ default: Inner }>> = {
     about: () => import('./About.svelte'),
+    datetime: () => import('./DateTime.svelte'),
   };
   const loaded: Record<string, Inner | undefined> = {};
   /** Loaded before System itself shows, an inner page asked for from outside is there at once. */
