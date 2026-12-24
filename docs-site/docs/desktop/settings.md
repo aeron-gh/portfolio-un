@@ -9,7 +9,7 @@ A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-cente
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
 It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications,
-Ubuntu Desktop and System are built. So it opens only on the test address,
+Ubuntu Desktop, Privacy & Security and System are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -36,6 +36,11 @@ Ubuntu Desktop and System are built. So it opens only on the test address,
 | `Users.svelte`, `UserPage.svelte`, `AddUser.svelte`, `EnterpriseLogin.svelte`, `PasswordDialog.svelte`, `Avatar.svelte`, `AvatarChooser.svelte`, `accounts.ts` | Users: names, pictures and passwords, and the rules for them |
 | `RemoteDesktop.svelte`, `RemoteView.svelte`, `remote.svelte.ts`, `remote.ts` | Remote Desktop: its two tabs, the made-up passwords and the fingerprint |
 | `SecureShell.svelte`, `About.svelte`, `SystemDetails.svelte`, `machine.ts` | Secure Shell, and the computer this desktop says it is |
+| `Privacy.svelte` | The list of pages inside Privacy & Security. Each one loads when it is opened |
+| `ScreenLock.svelte`, `Location.svelte`, `Connectivity.svelte`, `Cameras.svelte`, `PermittedApps.svelte` | Its pages with a few switches, and the empty list of apps that asked |
+| `FileHistory.svelte`, `files/housekeeping.ts` | File History & Trash, and what goes away by itself |
+| `Telemetry.svelte`, `SystemReport.svelte`, `DeviceSecurity.svelte`, `reports.ts` | Telemetry and Device Security, and the reports they show and copy |
+| `Group.svelte`, `NumberRow.svelte`, `LearnMore.svelte` | A titled group of rows, a list row whose choices are numbers, and a link under a list |
 | `texts.ts` | How times, the battery and resolutions are written |
 | `PreferencesPage.svelte` | The scrolling column of groups each page is made of |
 | `page-icon.ts` | A page's icon, also used by the Overview's search |
@@ -80,8 +85,15 @@ Ubuntu Desktop and System are built. So it opens only on the test address,
   and then forgotten.
 - **A new name or picture shows everywhere**: at login, on the lock screen and when logging out.
 - **Automatic Login skips the login screen**, but only after a start, not after *Log Out*. Ubuntu does the same.
-- **Automatic Time Zone takes the visitor's own zone**, and the *Time Zone* row is off while it is on. At first it is
-  off, as on a fresh install.
+- **Automatic Time Zone needs Location.** With both on, the visitor's own zone counts and the *Time Zone* row is off. At
+  first both are off, as on a fresh install.
+- **File History is what Files calls Recent.** With it off, a new [Files](./files.md) window has no *Recent*. As in
+  GTK, the list itself changes only when it is next written: opening a file then drops what Settings no longer allows.
+  [Text Editor](./text-editor.md) empties its own list in the same way.
+- **Automatically Empty Trash really deletes.** It looks at login, every hour, and when the choice changes.
+- **Lock Screen on Suspend** off brings the desktop back at once after Suspend.
+- **Device Security checks for 1.5 seconds** from the moment Privacy & Security opens, as the real one does.
+- **Nothing is reported to anyone.** *Show Report* makes its text in the browser, about the invented computer.
 - **Formats count from the next login on**, so Region & Language shows a banner with *Log Out…* after a change. Until a
   country is chosen, dates follow the visitor's browser.
 - **About shows an invented computer** (`machine.ts`), never the visitor's.
@@ -100,11 +112,14 @@ Ubuntu Desktop and System are built. So it opens only on the test address,
 - The other pages show only their title.
 - No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords
   look and work as in the real app.
+- *Security Center* does nothing yet.
+- *Connectivity*, *Cameras* and the *Telemetry* choices are only saved. No app here uses the camera or sends a report.
+- *Delete Temporary Files…* asks, but there are none to delete.
 - Users added in Users do not show on the login screen.
 - *Add Enterprise Login* answers "Domain not found" for every domain.
 - The list of common passwords is short, so a few weak ones pass that Ubuntu refuses.
 - *Select a File…*, *Manage Installed Languages* and *Software Updates* do nothing yet.
-- Screen blank, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
+- Screen blank, the lock after it, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.
 - Nothing on this desktop sends notifications yet, so the switches of each app are only saved.
 - *Hibernate* is not in the power button's list. Ubuntu shows it only where hibernation is set up.

@@ -13,6 +13,7 @@
 </script>
 
 <AlertDialog
+  wide
   heading="Save Changes?"
   body="Open documents contain unsaved changes. Changes which are not saved will be permanently lost."
   responses={[

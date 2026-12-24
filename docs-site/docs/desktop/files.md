@@ -46,6 +46,7 @@ The rules are plain TypeScript with unit tests:
 | `menus.ts` | What each right-click menu holds, and when an item is off |
 | `names.ts` | Whether a name can be used, and where its extension starts |
 | `operations.ts` | Trash, restore, rename, paste, starring, each with its Undo |
+| `housekeeping.ts` | Empties the Trash of old files, when Settings asks for it |
 | `status.ts` | The floating bar's words |
 | `ellipsize.ts` | Cutting a long name in the middle |
 | `tabs.ts` | Where a new tab goes, which tab comes up when one closes |
@@ -100,7 +101,8 @@ Network shows its real "No Known Connections" page. **Email…** is hidden, as o
   it if that came from the same tab, or else the next. Opening a folder in a new tab leaves it behind the current one.
 - **Bookmarks** follow their folder when it is renamed or moved. A drop of one folder on the sidebar shows a **New
   bookmark** row at the top of the bookmarks; a bookmark can be dragged to another place among them.
-- **Recent** lists the files opened from Files, the last first. **Starred** takes items inside Home only.
+- **Recent** lists the files opened from Files, the last first. *File History* in [Settings](./settings.md)
+  says for how long, or turns it off. **Starred** takes items inside Home only.
 - **Search** begins when you type in the view. Four engines look at once, as in the real one: the folder you are in,
   recent files, an index of Home, and every folder below. The index finds whole words, and the start of the last word
   typed; words are cut to their English root (Snowball 3.0.1, as `localsearch` runs it), so "reports" finds `report.txt`.

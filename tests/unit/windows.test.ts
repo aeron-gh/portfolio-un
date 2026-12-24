@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  CASCADE, HEADER_KEEP, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, groupTiles, minimizeWin, moveToWorkspace,
+  CASCADE, HEADER_KEEP, appearsFocused, appWindows, closeWin, createWm, fitWin, focusWin, grabFromMaximized, groupTiles, minimizeWin, moveToWorkspace,
   moveWin, openWin, resizeRect, rootOf, runningApps, setArea, setRect, setWorkspaces, switchWorkspace, tileRect, tileWin, toggleMaximize, topmost, unmaximizeWin,
   visibleWins, workspaceCount, type Wm,
 } from '../../src/desktop/wm/windows';
@@ -97,6 +97,13 @@ describe('attached modal dialogs (attach-modal-dialogs, on in Ubuntu)', () => {
     const dialog = openWin(wm, 'files', DIALOG, 'Save a File', undefined, { parent });
     return { wm, parent, dialog };
   };
+
+  test('its parent looks focused with it, and other windows do not', () => {
+    const { wm, parent, dialog } = setup();
+    expect([parent, dialog].map((id) => appearsFocused(wm, id))).toEqual([true, true]);
+    const other = openWin(wm, 'files', SIZE, 'Home');
+    expect([parent, dialog, other].map((id) => appearsFocused(wm, id))).toEqual([false, false, true]);
+  });
 
   test('it opens centred on its parent both ways (constrain_modal_dialog), above it and focused', () => {
     const wm = fresh();

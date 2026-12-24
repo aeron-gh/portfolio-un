@@ -5,7 +5,7 @@
   import './adw.css';
 
   // AdwComboRow (adw-combo-row.ui/.c, libadwaita 1.9): the row shows the selected item, its popover lists them all.
-  let { title, items, selected = $bindable(), search = false, disabled = false }: { title: string; items: string[]; selected: number; search?: boolean; disabled?: boolean } = $props();
+  let { title, subtitle, items, selected = $bindable(), search = false, disabled = false }: { title: string; subtitle?: string; items: string[]; selected: number; search?: boolean; disabled?: boolean } = $props();
 
   const many = $derived(items.length > 1); // one item: nothing to choose, no arrow
   let row = $state<HTMLButtonElement>();
@@ -53,7 +53,7 @@
 </script>
 
 <button bind:this={row} class="adw-row" class:activatable={many} class:has-open-popup={at} aria-haspopup="listbox" aria-expanded={!!at} {disabled} onclick={() => many && toggle()}>
-  <span class="titles">{title}</span>
+  <span class="titles">{title}{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}</span>
   <span class="value">{items[selected]}</span>
   {#if many}<span bind:this={arrow} class="sym" style:--icon={`url(${icon('pan-down-symbolic')})`}></span>{/if}
 </button>

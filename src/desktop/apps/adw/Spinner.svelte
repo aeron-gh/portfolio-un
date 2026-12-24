@@ -1,7 +1,11 @@
 <svelte:options css="injected" />
 
+<script lang="ts">
+  let { size = 16 }: { size?: number } = $props();
+</script>
+
 <!-- AdwSpinner as Ubuntu draws it (adw-spinner-paintable-design-and-animation.patch). -->
-<svg class="spinner" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Loading"><circle cx="8" cy="8" r="7" pathLength="360" /></svg>
+<svg class="spinner" viewBox="0 0 16 16" width={size} height={size} role="img" aria-label="Loading"><circle cx="8" cy="8" r="7" pathLength="360" /></svg>
 
 <style>
   /* Three arcs, six turns in 8 seconds. It turns with reduced motion too, as in GNOME. */

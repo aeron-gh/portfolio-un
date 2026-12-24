@@ -124,8 +124,12 @@
     prefetchSurfaces();
     loginNotices(safeStorage(), fsState.resetNotice);
     fsState.resetNotice = false;
+    const tidy = () => prefs.emptyTrash && import('../apps/files/housekeeping').then((m) => m.tidyTrash());
+    tidy();
+    const hourly = setInterval(tidy, 3_600_000);
     // Leaving the session (log out, restart, power off) quits every app; the next login starts clean.
     return () => {
+      clearInterval(hourly);
       quitAll();
       answer(false);
       hideOverview();

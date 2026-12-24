@@ -3,19 +3,24 @@ import type { BatteryReading } from '../../system/battery';
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
-/** cc_util_time_to_string_text, for whole minutes. */
+/** cc_util_time_to_string_text: whole minutes, or seconds when it is less than one. */
 export function duration(seconds: number): string {
+  if (seconds < 60) return count(seconds, 'second');
   const minutes = Math.round(seconds / 60);
   const [h, m] = [Math.floor(minutes / 60), minutes % 60];
   return [h && count(h, 'hour'), m && count(m, 'minute')].filter(Boolean).join(' ');
 }
+export const days = (n: number): string => count(n, 'day');
+/** org.gnome.desktop.session idle-delay, as Power and Screen Lock offer it. */
+export const BLANK_DELAYS = [60, 120, 180, 240, 300, 480, 600, 720, 900];
 
 /** get_details_string (cc-battery-row.c), with the time left. A browser with no battery to read has a full one. */
 export function batteryDetails(b: BatteryReading | null, seconds = Infinity): string {
   const percent = b ? Math.round(b.level * 100) : 100;
   if (!b || (b.charging && percent === 100)) return 'Fully charged';
   if (!seconds || seconds === Infinity) return b.charging ? 'Charging' : 'Discharging';
-  const time = duration(seconds) || 'Unknown time';
+  const minutes = Math.round(seconds / 60);
+  const time = minutes ? duration(minutes * 60) : 'Unknown time';
   if (b.charging) return `${time} until fully charged`;
   return percent < 20 ? `Caution: ${time} remaining` : `${time} remaining`;
 }

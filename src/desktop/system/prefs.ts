@@ -58,6 +58,23 @@ export const PREFS = {
   deviceName: 'aeron',
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
+  // org.gnome.desktop.screensaver: the lock follows the blank screen, by so many seconds
+  autoLock: true,
+  lockDelay: 0,
+  lockOnSuspend: true,
+  // org.gnome.desktop.privacy, times in days (-1: for ever, 0: one hour)
+  fileHistory: true,
+  fileHistoryDays: -1,
+  emptyTrash: false,
+  deleteTemporary: false,
+  deleteAfter: 30,
+  camera: true,
+  // org.gnome.system.location, whoopsie, ubuntu-insights and NetworkManager
+  location: false,
+  errorReports: 'manual',
+  monthlyReport: false,
+  upgradeReport: false,
+  connectivity: true,
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',

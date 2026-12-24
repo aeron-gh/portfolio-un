@@ -9,7 +9,7 @@ The shell is done: boot, login, lock, top bar, Quick Settings, dock, windows, Ov
 desktop icons. Seven apps are built: **[Text Editor](./desktop/text-editor.md)**, **[Files](./desktop/files.md)**,
 **[Image Viewer](./desktop/image-viewer.md)**, **[Document Viewer](./desktop/document-viewer.md)**,
 **[Terminal](./desktop/terminal.md)**, **[App Center](./desktop/app-center.md)** and **[Firefox](./desktop/firefox.md)**.
-The next work is **[Settings](./desktop/settings.md)** (its window and ten pages are built, and it stays hidden
+The next work is **[Settings](./desktop/settings.md)** (its window and eleven pages are built, and it stays hidden
 until more pages are), then Music, Help, About and the screenshot tool.
 
 ## Next: the apps
@@ -23,7 +23,7 @@ is a small change in one file.
 | 1 | **Text Editor** (done), **Files** (done but the name clash dialog), **Image Viewer** (done: browse, zoom, rotate, Properties, see [Image Viewer](./desktop/image-viewer.md)), **Document Viewer** (done: pages, thumbnails, zoom, Night Mode) | All four work on the [file system](./desktop/file-system.md). Files came in parts: browse and manage; search, Recent, Starred, bookmarks, tabs, typing a path and dragging; then Properties, the file chooser (which turns on Text Editor's Open and Save As…), Move to… and Copy to…. The name clash dialog is the last part |
 | 2 | **Terminal** (done: tabs, pipes, redirections, Tab completion, see [Terminal](./desktop/terminal.md)) | Looks like Ptyxis, the terminal Ubuntu 26.04 ships, and runs `bash`-like commands on the same file system |
 | 3 | **Firefox** (done: tabs, the address bar, New Tab, error pages, see [Firefox](./desktop/firefox.md)) | Looks like the Firefox 162 snap. Sites that refuse frames open in the visitor's own browser |
-| 4 | **Settings**, **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store that already exists. Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications, Ubuntu Desktop and System are done, the others come next. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
+| 4 | **Settings**, **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store that already exists. Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications, Ubuntu Desktop, Privacy & Security and System are done, the others come next. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
 
 When an app is built, the greyed-out desktop menu items that need it (Show in Files, Open in Terminal, Properties,
 Change Background…) turn on too. Real Files has no "Reset" menu item, so putting the files back to the seed waits for

@@ -4,7 +4,7 @@
   import { owner } from '../shell/dock';
   import { openLocations } from '../shell/file-manager.svelte';
   import { edgeSnap, snapFor, TOP_HOLD_MS } from './tiling';
-  import { grabFromMaximized, moveWin, resizeRect, rootOf, setRect, type Edge, type Win } from './windows';
+  import { appearsFocused, grabFromMaximized, moveWin, resizeRect, rootOf, setRect, type Edge, type Win } from './windows';
   import { dockIcons, drag, focus, ownViews, phases, tile, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
@@ -160,7 +160,7 @@
 <div
   bind:this={el}
   class="window"
-  class:backdrop={!focused}
+  class:backdrop={!appearsFocused(wm, win.id)}
   class:maximized
   class:alert={win.alert}
   class:attached={!!win.parent}

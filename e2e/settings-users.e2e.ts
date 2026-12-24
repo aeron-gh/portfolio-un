@@ -274,7 +274,13 @@ test('Remote Login is locked on its own, and takes the next port', async ({ page
   await page.keyboard.press('Enter');
   await expect(top(page).getByRole('textbox', { name: 'Username' })).toBeEnabled();
   await login.click();
-  await expect(top(page).locator('.view:not([hidden]) .property').nth(1)).toContainText('3390');
+  const port = top(page).locator('.view:not([hidden]) .property').nth(1);
+  await expect(port).toContainText('3390');
+  await open(page, 'system'); // the computer starts again: the system's own service is first now
+  await openRemote(page);
+  await expect(port).toContainText('3390');
+  await top(page).getByRole('tab', { name: 'Remote Login' }).click();
+  await expect(port).toContainText('3389');
 });
 
 test('Secure Shell asks for the password, and goes back when it does not get one', async ({ page }) => {

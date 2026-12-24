@@ -12,6 +12,7 @@
   import SwitchRow from '../adw/SwitchRow.svelte';
   import ToggleGroup from '../adw/ToggleGroup.svelte';
   import { timeZone } from '../host';
+  import Group from './Group.svelte';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
   import TimeDialog from './TimeDialog.svelte';
@@ -42,7 +43,7 @@
   /** A location gives the zone, and the browser knows the one the visitor is in. */
   function setAutoZone(autoZone: boolean) {
     updatePrefs({ autoZone });
-    if (autoZone) updateSettings({ timeZone: null });
+    if (autoZone && prefs.location) updateSettings({ timeZone: null });
   }
   const setTime = (to: Date) => updateSettings({ timeShift: settings.timeShift + to.getTime() - now.getTime() });
 </script>
@@ -63,26 +64,19 @@
     </div>
     <div class="adw-boxed-list">
       <SwitchRow title="Automatic Time Zone" subtitle="Requires location services enabled and internet access" checked={prefs.autoZone} onchange={setAutoZone} />
-      <ListRow title="Time Zone" disabled={prefs.autoZone} value="{zoneLetters(zone, Date.now())} ({cityOf(place.id)}, {place.country})" onactivate={() => (dialog = 'zone')} />
+      <ListRow title="Time Zone" disabled={prefs.autoZone && prefs.location} value="{zoneLetters(zone, Date.now())} ({cityOf(place.id)}, {place.country})" onactivate={() => (dialog = 'zone')} />
     </div>
     <div class="adw-boxed-list">
       <div class="adw-row"><span class="titles">Time Format</span><ToggleGroup label="Time Format" labels={['24-hour', 'AM / PM']} selected={h24 ? 0 : 1} onselect={(i) => updateSettings({ clock24: i === 0 })} /></div>
       <ComboRow title="First Day of the Week" items={DAYS} bind:selected={() => prefs.weekStartDay, (weekStartDay) => updatePrefs({ weekStartDay })} />
     </div>
-    <div class="adw-group">
-      <div class="labels"><h2>Clock & Calendar</h2><p>Control how the time and date is shown in the top bar</p></div>
+    <Group title="Clock & Calendar" description="Control how the time and date is shown in the top bar">
       <div class="adw-boxed-list">
         <SwitchRow title="Week Day" checked={settings.clockWeekday} onchange={(clockWeekday) => updateSettings({ clockWeekday })} />
         <SwitchRow title="Date" checked={settings.clockDate} onchange={(clockDate) => updateSettings({ clockDate })} />
         <SwitchRow title="Seconds" checked={settings.clockSeconds} onchange={(clockSeconds) => updateSettings({ clockSeconds })} />
         <SwitchRow title="Week Numbers" subtitle="Shown in the dropdown calendar" checked={prefs.weekNumbers} onchange={(weekNumbers) => updatePrefs({ weekNumbers })} />
       </div>
-    </div>
+    </Group>
   </PreferencesPage>
 </Panel>
-
-<style>
-  .labels { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
-  h2 { margin: 0; font-size: 1em; font-weight: bold; }
-  p { margin: 0; line-height: round(up, 140%, 1px); opacity: .55; } /* .body.dimmed */
-</style>

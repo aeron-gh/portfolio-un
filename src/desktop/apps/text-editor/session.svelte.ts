@@ -4,6 +4,7 @@ import { fs } from '../../fs/fs.svelte';
 import { FsError } from '../../fs/vfs';
 import { focus, launch, wm } from '../../wm/wm.svelte';
 import { asEdited, asWritten, detectNewline, type Doc } from './document';
+import { prefs as system } from '../../system/prefs.svelte';
 import { safeStorage } from '../../system/settings';
 import { forget, parseRecents, touch, type Recent } from './recents';
 
@@ -44,7 +45,9 @@ export function setStyle(style: StyleVariant): void {
 /** editor-sidebar-model.c: a file whose page closes goes to the top of the recent documents. */
 export function remember(paths: string[]): void {
   if (!paths.length) return;
-  for (const path of paths) prefs.recents = touch(prefs.recents, path, Date.now());
+  // editor_session_update_recent_worker: with File History off, the next save drops them all.
+  if (!system.fileHistory) prefs.recents = [];
+  else for (const path of paths) prefs.recents = touch(prefs.recents, path, Date.now());
   savePrefs();
 }
 

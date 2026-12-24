@@ -310,6 +310,8 @@ for (const name of [
 for (const rel of [
   'scalable/apps/org.gnome.Settings-wellbeing-symbolic.svg', 'scalable/apps/org.gnome.Settings-desktop-sharing-symbolic.svg', 'scalable/categories/preferences-ubuntu-panel-symbolic.svg',
   'scalable/actions/background-selected-symbolic.svg', 'scalable/actions/list-add-symbolic.svg', 'scalable/actions/system-update-symbolic.svg', 'scalable/apps/utilities-terminal-symbolic.svg', '256x256/apps/org.gnome.Settings.png',
+  ...['camera-access', 'device-diagnostics', 'device-security', 'location-access', 'screen-lock', 'trash-file-history'].map((name) => `scalable/categories/org.gnome.Settings-${name}-symbolic.svg`),
+  'scalable/categories/diagnostics-symbolic.svg', 'scalable/status/security-medium-symbolic.svg', 'scalable/status/security-high-symbolic.svg', 'scalable/status/channel-secure-symbolic.svg', 'scalable/actions/help-about-symbolic.svg',
 ]) await downloadIcon(rel, `${SETTINGS}/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 
 // The pictures for an account, and the words a Remote Desktop password is made of.

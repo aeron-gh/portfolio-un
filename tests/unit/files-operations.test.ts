@@ -86,6 +86,16 @@ test('delete from the Trash and Empty Trash remove for good', () => {
   expect(names(TRASH)).toEqual([]);
 });
 
+test('emptying the Trash can leave what was trashed after a time', () => {
+  let now = '2026-10-07T10:00:00.000Z';
+  fs = new Vfs(seed(), {}, () => now);
+  trash(fs, [`${D}/a.txt`]);
+  now = '2026-10-09T10:00:00.000Z';
+  trash(fs, [`${D}/b.txt`]);
+  emptyTrash(fs, Date.parse('2026-10-08T10:00:00.000Z'));
+  expect(names(TRASH)).toEqual(['b.txt']);
+});
+
 describe('rename', () => {
   test('undo and redo', () => {
     const op = rename(fs, `${D}/a.txt`, 'c.txt');

@@ -118,6 +118,12 @@ export function rootOf(wm: Wm, win: Win): Win {
   return parent ? rootOf(wm, parent) : win;
 }
 
+/** meta_window_appears_focused: the window with the focus, and every window its dialog is attached to. */
+export function appearsFocused(wm: Wm, id: string): boolean {
+  for (let w = find(wm, wm.focused ?? ''); w; w = find(wm, w.parent ?? '')) if (w.id === id) return true;
+  return false;
+}
+
 const dialogsOf = (wm: Wm, id: string) => wm.wins.filter((w) => w.parent === id);
 
 /** constrain_modal_dialog: a window's attached dialogs sit centred on it (Mutter's integer halves), kept on screen,

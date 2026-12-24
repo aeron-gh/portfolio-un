@@ -37,6 +37,7 @@
     background: () => import('./Appearance.svelte'),
     ubuntu: () => import('./UbuntuDesktop.svelte'),
     notifications: () => import('./Notifications.svelte'),
+    privacy: () => import('./Privacy.svelte'),
     system: async (inner) => {
       const view = await import('./System.svelte');
       if (inner) await view.load(inner);

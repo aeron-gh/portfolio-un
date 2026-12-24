@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { slide } from 'svelte/transition';
   import { fs, fsState } from '../../fs/fs.svelte';
   import { TRASH } from '../../fs/vfs';
+  import { prefs as system } from '../../system/prefs.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';
   import { sym } from './icons';
   import { bookmarkPlace, type Bookmark } from './bookmarks';
@@ -27,6 +29,12 @@
   } = $props();
   let list = $state<HTMLElement>();
 
+  // update_places reads File History only in a new window, or after a change of bookmarks.
+  const places = $derived.by(() => {
+    void bookmarks;
+    const history = untrack(() => system.fileHistory);
+    return LOCATIONS.filter((p) => (trash || p.path !== TRASH) && (history || p.path !== RECENT));
+  });
   const full = $derived.by(() => {
     void fsState.version;
     return fs().list(TRASH, { hidden: true }).length > 0;
@@ -115,7 +123,7 @@
 
 <div class="scroll" use:dropRegion={region}>
   <div bind:this={list} class="places" role="listbox" aria-label="Places">
-    {#each LOCATIONS.filter((p) => trash || p.path !== TRASH) as p (p.path)}{@render row(p, 'location')}{/each}
+    {#each places as p (p.path)}{@render row(p, 'location')}{/each}
     <div class="separator" role="separator"></div>
     {#if drag?.dragged.kind === 'items' && drag.dragged.folder}
       <!-- NAUTILUS_SIDEBAR_ROW_NEW_BOOKMARK sorts before the bookmarks; its GtkRevealer slides it down. -->
