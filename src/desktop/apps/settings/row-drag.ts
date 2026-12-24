@@ -32,7 +32,7 @@ export function dragRow(down: PointerEvent, name: string, over: (id: string | nu
       over: ({ x, y }) => {
         at = document.elementFromPoint(x, y)?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
         over(at);
-        return at && 'move';
+        return at ? 'move' : null;
       },
       drop: () => drop(at!),
       end: () => over(null),
