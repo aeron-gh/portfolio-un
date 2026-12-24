@@ -1,5 +1,6 @@
 // The end-session dialog that is open, if any, and the suspended (dark) screen.
 import type { EndSessionKind } from './end-session';
+import { prefs } from './prefs.svelte';
 import { dispatch } from './session.svelte';
 
 export const endSession: { kind: EndSessionKind | null; suspended: boolean } = $state({ kind: null, suspended: false });
@@ -20,10 +21,10 @@ export function confirmEndSession(): void {
   else if (kind === 'power-off') dispatch('powerOff');
 }
 
-/** Suspend: GNOME locks the screen first, then the screen goes dark until a key or click wakes it. */
+/** Suspend: GNOME locks the screen, unless Settings says not to. Then it is dark until a key or click. */
 export function suspend(): void {
   endSession.suspended = true;
-  dispatch('lock');
+  if (prefs.lockOnSuspend) dispatch('lock');
 }
 
 export function wake(): void {

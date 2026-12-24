@@ -69,8 +69,9 @@ export function deleteFromTrash(fs: Vfs, paths: string[]): void {
   for (const p of paths) fs.remove(p);
 }
 
-export function emptyTrash(fs: Vfs): void {
-  for (const n of fs.list(TRASH, { hidden: true })) fs.remove(`${TRASH}/${n.name}`);
+/** All of it, or only what was trashed before a time. */
+export function emptyTrash(fs: Vfs, before = Infinity): void {
+  for (const n of fs.list(TRASH, { hidden: true })) if (Date.parse(n.trashed ?? n.mtime) < before) fs.remove(`${TRASH}/${n.name}`);
 }
 
 export function rename(fs: Vfs, path: string, name: string, onmove?: OnMove): Op & { to: string } {

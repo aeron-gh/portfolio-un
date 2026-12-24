@@ -2,9 +2,11 @@
 // window already showing it (NAUTILUS_OPEN_FLAG_REUSE_EXISTING).
 import { dirname, HOME, TRASH } from '../../fs/vfs';
 import { openLocations as locations } from '../../shell/file-manager.svelte';
+import { prefs as system } from '../../system/prefs.svelte';
 import { safeStorage } from '../../system/settings';
 import { focus, launch, wm } from '../../wm/wm.svelte';
-import { parsePrefs, type Prefs } from './prefs';
+import { daysAgo } from './housekeeping';
+import { parsePrefs, type Prefs, type Recent } from './prefs';
 
 const KEY = 'ubuntu.files.v1';
 const store = safeStorage();
@@ -25,6 +27,13 @@ export function savePrefs(): void {
   } catch {
     /* storage blocked: the choice lasts for this visit */
   }
+}
+
+/** GtkRecentManager: what Settings no longer allows stays until the list is next written. */
+export function writeRecents(list: Recent[]): void {
+  const { fileHistory, fileHistoryDays: days } = system;
+  prefs.recents = !fileHistory ? [] : days < 0 ? list : list.filter((r) => Date.parse(r.at) >= daysAgo(days));
+  savePrefs();
 }
 
 /** The starred items, in the form setStarred changes. */

@@ -39,7 +39,7 @@
   import { GRID_SIZES, GRID_STANDARD, LIST_SIZES, LIST_STANDARD, zoomed, type ViewMode } from './prefs';
   import { none, selectAll } from './selection';
   import RenameFilePopover from './RenameFilePopover.svelte';
-  import { awake, canHoldStars, INACTIVITY, locations, prefs, savePrefs, showTab, starredList } from './session.svelte';
+  import { awake, canHoldStars, INACTIVITY, locations, prefs, savePrefs, showTab, starredList, writeRecents } from './session.svelte';
   import Sidebar from './Sidebar.svelte';
   import { Slot, type SavedSearch } from './slot.svelte';
   import { defaultSort, SEARCH_SORT, sortEntries, type Entry, type Sort } from './sort';
@@ -437,8 +437,7 @@
 
   // ---- bookmarks, stars, Recent ---------------------------------------------
   function rememberRecent(path: string) {
-    prefs.recents = [{ path, at: new Date().toISOString() }, ...prefs.recents.filter((r) => r.path !== path)];
-    savePrefs();
+    writeRecents([{ path, at: new Date().toISOString() }, ...prefs.recents.filter((r) => r.path !== path)]);
   }
   /** What goes by path keeps up when something moves. */
   function followed(from: string, to: string) {
@@ -745,8 +744,7 @@
       selectOnly([target]);
       return refocus(true);
     } else if (id === 'remove-recent') {
-      prefs.recents = prefs.recents.filter((r) => !paths.includes(r.path));
-      savePrefs();
+      writeRecents(prefs.recents.filter((r) => !paths.includes(r.path)));
     } else if (id === 'unstar') toggleStar(paths);
     else if (id === 'bookmark') setBookmarks(addBookmark(prefs.bookmarks, location));
     else if (id === 'unbookmark') setBookmarks(removeBookmark(prefs.bookmarks, location));
