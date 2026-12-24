@@ -25,6 +25,8 @@ After boot it fades out and is hidden from screen readers.
 ## Login (GDM)
 
 - The user list shows **Abhishek Agarwal**. Click it or press Enter; the password step accepts any password.
+  Another name or picture chosen in [Settings](./settings.md) shows here too, and *Automatic Login* skips this screen
+  after a start.
 - The gear button (bottom right, on the password step) is the **session chooser**: *Ubuntu* or
   *Ubuntu (full screen)*. The choice is remembered (`ubuntu.session.v1`).
 - The entry uses GDM's real style: `#3b3b3b`, `#454545` on hover, an accent ring when focused.
