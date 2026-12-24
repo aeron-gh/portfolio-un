@@ -146,7 +146,10 @@ test('the Trash: emptied by hand after a question, and by itself once a file is 
   await expect.poll(async () => (await inTrash()).length).toBe(1);
   await row(page, /^Empty Trash…/).click();
   await expect(alert(page, 'Empty all items from Trash?')).toContainText('All items in the Trash will be permanently deleted.');
-  await alert(page, 'Empty all items from Trash?').getByRole('button', { name: 'Empty Trash' }).click();
+  // The two buttons need more than 300px, so they are stacked, the last on top.
+  const [cancel, empty] = ['Cancel', 'Empty Trash'].map((name) => alert(page, 'Empty all items from Trash?').getByRole('button', { name }));
+  expect((await cancel.boundingBox())!.y - (await empty.boundingBox())!.y).toBeCloseTo(56, 0);
+  await empty.click();
   await expect.poll(async () => (await inTrash()).length).toBe(0);
 
   await discard('skills.md');
@@ -193,6 +196,7 @@ test('Device Security: checks for 1.5 seconds, then two cards, and a report to c
   await expect(dialog).toContainText('This device passes current security tests.');
   await dialog.getByRole('button', { name: 'Copy Technical Report' }).click();
   await expect(dialog.getByText('Report copied to clipboard')).toBeVisible();
+  await expect(dialog.locator('.toast')).toHaveCSS('background-color', 'rgba(29, 29, 29, 0.976)'); // Yaru's, not GNOME's grey
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Device Security Report\n=+\n\nReport details\n {2}Date generated: +2026-12-24 14:50:/);
   await page.keyboard.press('Escape');
   await row(page, /^Secure Boot is Active/).click();
