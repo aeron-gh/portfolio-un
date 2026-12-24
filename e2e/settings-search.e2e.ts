@@ -83,7 +83,7 @@ test('Search: the first row cannot move up nor the last one down, and a dragged 
   await expect(provider(page, 'files')).toHaveClass(/over/);
   await page.mouse.up();
   await expect.poll(() => order(page)).toEqual(['settings', 'firefox', 'files', 'app-center']);
-  await expect(page.locator('.search-row-picture')).toHaveCount(0);
+  await expect(page.locator('.row-picture')).toHaveCount(0);
   await expect(provider(page, 'firefox').getByRole('switch')).toBeChecked(); // the drop was no click
 });
 

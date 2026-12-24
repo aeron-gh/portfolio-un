@@ -2,6 +2,7 @@
   import { appById, isAvailable } from '../apps/registry';
   import { safeStorage } from '../system/settings';
   import { endSession, openEndSession } from '../system/end-session.svelte';
+  import { prefs } from '../system/prefs.svelte';
   import { dispatch, session } from '../system/session.svelte';
   import { actionFor, createOverlayKey, type Action } from '../system/shortcuts';
   import { appWindows, moveToWorkspace, runningApps, switchWorkspace } from '../wm/windows';
@@ -32,7 +33,10 @@
 
   function run(action: Action) {
     const win = focused();
-    if (typeof action === 'object') return dockApp(action.dock, action.newWindow);
+    if (typeof action === 'object') {
+      if ('dock' in action) return dockApp(action.dock, action.newWindow);
+      return void import('./more-keys').then((m) => ('command' in action ? m.runCommand(action.command) : m.runBinding(action.binding)));
+    }
     switch (action) {
       case 'apps': return toggleApps();
       case 'quick-settings': return togglePanel('quick-settings');
@@ -65,6 +69,12 @@
     }
   }
 
+  /** Keys pressed in an app's window come here before the app, but not while it waits for a new shortcut. */
+  function inApp(e: KeyboardEvent) {
+    const win = (e.target as Element).closest?.('.window');
+    return !!win && !win.querySelector('[data-grabs-keys]');
+  }
+
   function onkeydown(e: KeyboardEvent) {
     // The lock screen sits on top of a live session; an end-session dialog takes every key, as GNOME's modal grab does.
     if (session.state !== 'session' || endSession.kind) return;
@@ -79,18 +89,19 @@
       e.stopPropagation();
       return;
     }
-    const action = actionFor(e);
+    const action = actionFor(e, prefs);
     if (!action) return;
     e.preventDefault();
+    e.stopPropagation();
     run(action);
   }
 
   function onkeyup(e: KeyboardEvent) {
     if (session.state !== 'session' || endSession.kind) return;
-    if (overlay.up(e)) toggleOverview();
+    if (overlay.up(e) && prefs.overlayKey) toggleOverview();
     // Releasing the modifier that started the switch picks the selected entry.
     if (switcher.kind && (e.key === 'Alt' || e.key === 'Meta' || e.key === 'OS')) commitSwitch();
   }
 </script>
 
-<svelte:window {onkeydown} {onkeyup} />
+<svelte:window onkeydowncapture={(e) => inApp(e) && onkeydown(e)} onkeydown={(e) => !inApp(e) && onkeydown(e)} {onkeyup} />

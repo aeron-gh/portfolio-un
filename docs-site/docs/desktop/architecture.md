@@ -43,6 +43,9 @@ Menus, dialogs, the Overview and the switcher are **layers**. `system/layers.sve
 - `openLayer()` returns a handle with `top()` and `close()`.
 - A component that listens for keys on the whole window acts only when its layer is on top
   (so Esc in the date menu over the Overview closes only the menu).
+- The Shell's own shortcuts come first. `shell/Keyboard.svelte` hears a key pressed in an app's window before the app does,
+  so Super+A works while the app shows a menu or a dialog.
+- Closing a window that shows a dialog closes only the dialog (`closesFirst()` in `wm/window-context.ts`).
 - When the desktop is embedded in the homepage, Esc leaves the desktop only when no layer is open.
 
 Keyboard focus follows the window manager: when a window becomes the focused window and no layer is above it, keyboard

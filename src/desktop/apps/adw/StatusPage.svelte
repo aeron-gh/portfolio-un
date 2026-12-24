@@ -16,9 +16,10 @@
 </div>
 
 <style>
+  /* The quarter pixel: GTK rounds the half pixel of a centred box down, a browser up. */
   /* statuspage > scrolledwindow > viewport > box (margin 36px 12px, 36px apart), its clamp box (12px apart), .icon, .title. */
   .statuspage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; }
-  .box { margin: 36px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 600px; text-align: center; }
+  .box { position: relative; top: -.25px; left: -.25px; margin: 36px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 600px; text-align: center; }
   .icon { width: 128px; height: 128px; color: color-mix(in srgb, currentColor 55%, transparent); }
   .icon:not(:last-child) { margin-bottom: 24px; }
   .title { margin: 0; font-size: 181%; font-weight: 800; }

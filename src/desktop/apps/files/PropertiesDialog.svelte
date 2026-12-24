@@ -3,6 +3,7 @@
   import { icon as themed } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
+  import { closesFirst } from '../../wm/window-context';
   import '../adw/adw.css';
   import { sym } from './icons';
   import Properties from './Properties.svelte';
@@ -21,6 +22,7 @@
   } = $props();
 
   const layer = openLayer();
+  closesFirst(() => onclose());
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
 

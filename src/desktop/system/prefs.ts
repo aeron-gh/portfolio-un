@@ -87,6 +87,13 @@ export const PREFS = {
   tapToClick: true,
   twoFingerScroll: true,
   touchpadNatural: true,
+  // org.gnome.desktop.input-sources: the layouts with commas between them, and two of the xkb-options
+  sources: 'us',
+  sourcePerWindow: false,
+  lv3: '',
+  compose: '',
+  // org.gnome.mutter's overlay-key: Super alone opens the Overview
+  overlayKey: true,
   // org.gnome.desktop.search-providers, as app ids with commas between them. The apps not in the order follow by name.
   appSearch: true,
   searchOrder: 'settings,files',
@@ -123,7 +130,10 @@ export type User = {
   language: string;
 };
 const USER: User = { name: '', username: '', admin: false, avatar: '', autoLogin: false, password: false, language: '' };
-export type Prefs = typeof PREFS & { /** The other accounts. */ users: User[]; /** One app's switches in Settings, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
+/** A shortcut made by the user, its key as in shortcuts.ts ('' for none). */
+export type CustomKey = { id: string; name: string; command: string; key: string };
+const CUSTOM_KEY: CustomKey = { id: '', name: '', command: '', key: '' };
+export type Prefs = typeof PREFS & { customKeys: CustomKey[]; /** Changed shortcuts: a GSettings key, and its keys with commas between them. */ keys: Record<string, string>; /** The other accounts. */ users: User[]; /** One app's switches in Settings, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
 
 export const PREFS_KEY = 'ubuntu.prefs.v1';
 
@@ -137,7 +147,13 @@ export function loadPrefs(store: StoreLike | null): Prefs {
     /* damaged: the defaults */
   }
   const fits = Object.entries(PREFS).map(([k, v]) => [k, typeof saved[k] === typeof v ? saved[k] : v]);
-  const apps = Object.entries(saved.apps && typeof saved.apps === 'object' ? saved.apps : {}).filter(([, v]) => typeof v === 'boolean');
-  const users = (Array.isArray(saved.users) ? saved.users : []).filter((u) => u && Object.entries(USER).every(([k, v]) => typeof u[k] === typeof v));
-  return { ...Object.fromEntries(fits), apps: Object.fromEntries(apps), users } as Prefs;
+  const record = <T,>(from: unknown, type: string) => Object.fromEntries(Object.entries(from && typeof from === 'object' ? from : {}).filter(([, v]) => typeof v === type)) as Record<string, T>;
+  const list = <T extends object>(from: unknown, like: T) => (Array.isArray(from) ? from : []).filter((u) => u && Object.entries(like).every(([k, v]) => typeof u[k] === typeof v)) as T[];
+  return {
+    ...Object.fromEntries(fits),
+    apps: record<boolean>(saved.apps, 'boolean'),
+    keys: record<string>(saved.keys, 'string'),
+    users: list(saved.users, USER),
+    customKeys: list(saved.customKeys, CUSTOM_KEY),
+  } as Prefs;
 }

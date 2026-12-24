@@ -9,7 +9,7 @@ The shell is done: boot, login, lock, top bar, Quick Settings, dock, windows, Ov
 desktop icons. Seven apps are built: **[Text Editor](./desktop/text-editor.md)**, **[Files](./desktop/files.md)**,
 **[Image Viewer](./desktop/image-viewer.md)**, **[Document Viewer](./desktop/document-viewer.md)**,
 **[Terminal](./desktop/terminal.md)**, **[App Center](./desktop/app-center.md)** and **[Firefox](./desktop/firefox.md)**.
-The next work is **[Settings](./desktop/settings.md)** (its window and fourteen pages are built, and it stays hidden
+The next work is **[Settings](./desktop/settings.md)** (its window and fifteen pages are built, and it stays hidden
 until more pages are), then Music, Help, About and the screenshot tool.
 
 ## Next: the apps

@@ -6,18 +6,25 @@ title: Keyboard shortcuts
 # Keyboard shortcuts
 
 The shortcuts are Ubuntu 26.04's defaults: GNOME Shell 50's keybindings, the window manager's defaults, and Ubuntu's
-own overrides.
+own overrides. They can be changed in [Settings](./settings.md) → Keyboard.
 
 | File | Job |
 | --- | --- |
-| `system/shortcuts.ts` | A table from key to action, plus the "tap Super" rule. Pure, unit-tested |
+| `system/shortcuts.ts` | A table of Ubuntu's own names, each with its action and its start keys, plus the "tap Super" rule. Pure, unit-tested |
 | `shell/Keyboard.svelte` | Listens for keys and runs the action |
+| `shell/more-keys.ts` | What the shortcuts that start with no key do, and the custom ones. Loads with the first such key |
 
 ## How a key becomes an action
 
-`actionFor(event)` builds a short code from the modifiers, always in the same order: **S** = Super, **C** = Ctrl,
+`actionFor(event, prefs)` builds a short code from the modifiers, always in the same order: **S** = Super, **C** = Ctrl,
 **A** = Alt, **s** = Shift. Then it adds the key's `code`. So Super+Shift+Page Down becomes `"Ss PageDown"`, and the
 table maps that to `move-next`.
+
+It looks in this order:
+
+1. the custom shortcuts,
+2. the shortcuts changed in Settings (`prefs.keys`, by Ubuntu's name for them),
+3. the start keys of all the others.
 
 It uses `event.code` (the physical key), not `event.key` (the letter). Shortcuts then stay on the same keys on any
 keyboard layout, as they do in GNOME.
@@ -28,7 +35,7 @@ keyboard layout, as they do in GNOME.
 
 | Keys | Action |
 | --- | --- |
-| Tap **Super** | Open or close the Overview |
+| Tap **Super** | Open or close the Overview (*Activities Overview Shortcut* in Settings turns it off) |
 | Super+A | Show the app grid |
 | Super+S | Quick Settings |
 | Super+V, Super+M | Date menu and notifications |
@@ -46,7 +53,7 @@ Overview, because another key was pressed in the middle. This is mutter's "overl
 | Keys | Action |
 | --- | --- |
 | Super+Up | Maximize |
-| Super+Down, Alt+F5 | Unmaximize |
+| Super+Down | Unmaximize (Alt+F5 too, while *Enhanced Tiling* is off) |
 | Alt+F10 | Toggle maximize |
 | Super+H | Minimize |
 | Alt+F4 | Close |
@@ -81,7 +88,8 @@ While the switcher is open: **Tab** or **→** moves forward, **Shift+Tab** or *
 | --- | --- |
 | Boot, login and lock screens | Only the session runs shortcuts. The lock screen sits on top of a live session |
 | An end-session dialog is open | GNOME's modal grab takes every key. Only the dialog's own keys work: Tab, Enter and Esc |
-| A menu or popup is open | The [layer stack](./architecture.md#overlays-and-the-keyboard) gives keys to the top layer first |
+| A menu or popup of the Shell is open | The [layer stack](./architecture.md#overlays-and-the-keyboard) gives keys to the top layer first |
+| Settings waits for a new shortcut | The editor takes every key, so that any shortcut can be pressed there |
 
 ## Keys the browser or your OS takes first
 

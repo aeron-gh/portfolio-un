@@ -7,6 +7,7 @@
   import { onMount, tick, type Snippet } from 'svelte';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
+  import { closesFirst } from '../../wm/window-context';
   import './adw.css';
 
   // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. Esc gives `close`.
@@ -25,6 +26,8 @@
 
   const id = `alert-${++count}`;
   const layer = openLayer();
+  // svelte-ignore state_referenced_locally
+  if (!windowed) closesFirst(() => onresponse(close));
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
   // allocate_heading: a .title-2 heading that does not fit on one line gives way to a wrapping .title-4 one.
