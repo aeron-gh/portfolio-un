@@ -88,6 +88,9 @@ const APP_ICONS = [
   'scalable/ui/window-restore-symbolic.svg',
   'scalable/actions/value-decrease-symbolic.svg',
   'scalable/actions/value-increase-symbolic.svg',
+  'scalable/actions/view-conceal-symbolic.svg',
+  'scalable/actions/view-reveal-symbolic.svg',
+  'scalable/ui/check-outlined-symbolic.svg',
 ];
 const SHELL_ICONS = [
   'scalable/status/no-notifications-symbolic.svg',
@@ -206,11 +209,12 @@ await thumbnail('ubuntu-dark', dark);
 
 // 2. System files (base-files 14ubuntu6.2 = 26.04.1) and default dotfiles (bash 5.3-2ubuntu1).
 const bf = join(tmp, 'base-files');
-await unpack(DEBS.baseFiles, bf, ['./usr/lib/os-release', './etc/lsb-release', './etc/issue']);
+await unpack(DEBS.baseFiles, bf, ['./usr/lib/os-release', './etc/lsb-release', './etc/issue', './usr/share/pixmaps/ubuntu-logo-text.svg', './usr/share/pixmaps/ubuntu-logo-text-dark.svg']);
 mkdirSync(`${SYS}/skel`, { recursive: true });
 copyFileSync(join(bf, 'usr/lib/os-release'), `${SYS}/os-release`);
 copyFileSync(join(bf, 'etc/lsb-release'), `${SYS}/lsb-release`);
 copyFileSync(join(bf, 'etc/issue'), `${SYS}/issue`);
+for (const f of ['ubuntu-logo-text.svg', 'ubuntu-logo-text-dark.svg']) copyFileSync(join(bf, 'usr/share/pixmaps', f), `src/desktop/apps/settings/art/${f}`);
 const bash = join(tmp, 'bash');
 await unpack(DEBS.bash, bash, ['./etc/skel/.bashrc', './etc/skel/.profile', './etc/skel/.bash_logout']);
 for (const f of ['bashrc', 'profile', 'bash_logout']) copyFileSync(join(bash, 'etc/skel', `.${f}`), `${SYS}/skel/${f}`);
@@ -304,9 +308,20 @@ for (const name of [
   'power', 'printers', 'privacy', 'region', 'remote-desktop', 'search', 'sharing', 'sound', 'system', 'time', 'users',
 ]) await downloadIcon(`scalable/org.gnome.Settings/org.gnome.Settings-${name}-symbolic.svg`, `${SETTINGS}/org.gnome.Settings-${name}-symbolic.svg`);
 for (const rel of [
-  'scalable/apps/org.gnome.Settings-wellbeing-symbolic.svg', 'scalable/categories/preferences-ubuntu-panel-symbolic.svg',
+  'scalable/apps/org.gnome.Settings-wellbeing-symbolic.svg', 'scalable/apps/org.gnome.Settings-desktop-sharing-symbolic.svg', 'scalable/categories/preferences-ubuntu-panel-symbolic.svg',
   'scalable/actions/background-selected-symbolic.svg', 'scalable/actions/list-add-symbolic.svg', 'scalable/actions/system-update-symbolic.svg', 'scalable/apps/utilities-terminal-symbolic.svg', '256x256/apps/org.gnome.Settings.png',
 ]) await downloadIcon(rel, `${SETTINGS}/${rel.slice(rel.lastIndexOf('/') + 1)}`);
+
+// The pictures for an account, and the words a Remote Desktop password is made of.
+const CONTROL_CENTER = 'https://gitlab.gnome.org/GNOME/gnome-control-center/-/raw/50.3/panels/system';
+mkdirSync('src/desktop/apps/settings/faces', { recursive: true });
+for (const name of [
+  'bicycle', 'book', 'calculator', 'cat', 'coffee2', 'flower2', 'gamepad', 'guitar2', 'headphones', 'hummingbird', 'mountain', 'plane', 'surfer', 'tomatoes', 'tree',
+]) {
+  await download(`${CONTROL_CENTER}/users/data/faces/${name}.jpg`, join(tmp, `${name}.jpg`));
+  await $`magick ${join(tmp, `${name}.jpg`)} -resize 192x192^ -gravity center -extent 192x192 -strip -quality 82 src/desktop/apps/settings/faces/${name}.webp`;
+}
+await download(`${CONTROL_CENTER}/eff_short_wordlist_2_0.txt`, 'src/desktop/apps/settings/words.txt');
 
 // GTK 4.22's own symbolic format ("grappa") leaves out the SVG namespace and paints with a GTK-only reference;
 // browsers need both fixed. The drawing is unchanged.

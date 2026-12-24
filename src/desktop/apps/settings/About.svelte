@@ -6,6 +6,8 @@
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import EntryRow from '../adw/EntryRow.svelte';
   import ListRow from '../adw/ListRow.svelte';
+  import logoDark from './art/ubuntu-logo-text-dark.svg?url';
+  import logo from './art/ubuntu-logo-text.svg?url';
   import { formatSize, MACHINE } from './machine';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
@@ -29,6 +31,8 @@
 
 <Panel title="About" from="System" {onback} {dialogs}>
   <PreferencesPage>
+    <img class="on-light" src={logo} alt="Ubuntu" width="187" height="72" />
+    <img class="on-dark" src={logoDark} alt="Ubuntu" width="187" height="72" />
     <EntryRow title="Device Name" bind:value={name} onapply={(deviceName) => updatePrefs({ deviceName })} />
     <div class="adw-boxed-list">
       {#each rows as [title, value] (title)}
@@ -40,5 +44,8 @@
 </Panel>
 
 <style>
+  img { display: block; margin: 0 auto; translate: -.5px; } /* GTK rounds an odd rest down */
+  :global(:root[data-style='dark']) .on-light, .on-dark { display: none; }
+  :global(:root[data-style='dark']) .on-dark { display: block; }
   .selectable { user-select: text; }
 </style>

@@ -46,8 +46,8 @@
   section { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   h2 { margin: 0; font-size: 136%; font-weight: 800; } /* .title-2 */
   section > div { display: flex; flex-direction: column; }
-  .label { font-size: .8333em; opacity: .55; } /* .caption.dim-label */
-  .value { user-select: text; overflow-wrap: anywhere; }
+  .label { font-size: .8333em; line-height: 17px; opacity: .55; } /* .caption.dim-label */
+  .value { line-height: 18px; user-select: text; overflow-wrap: anywhere; }
   @container (max-width: 500px) {
     .columns { flex-direction: column; gap: 12px; }
     section + section { margin-top: 12px; }

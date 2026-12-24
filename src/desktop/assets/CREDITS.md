@@ -9,9 +9,12 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | Wallpaper `ubuntu-greyscale.avif` | The same package, `ubuntu-default-greyscale-wallpaper.png` (package copyright `Files: *`), converted to AVIF | CC BY-SA 3.0 |
 | Wallpapers `anomaly` (iryge), `ask-a-friend` (osselo), `big-dipper` and `winter-grand-triangle` (mizuno-as), `bluebells` and `red-acer` (mendhak), `coffee-mug-*` (ezspain), `electric-veins` (vale1ntin0omf), `flying-boxes-*` (endycal), `low-poly-raccoon-*` and `snowy-ubuntu-*` (moskalenko-v), `raccoon1-*` (jdituicha), `simple-raccoon-*` (cnusr25), `twin-brothers` (rubenslp), `vor` (manuej) | The same package, the community pictures of 26.04, resized and converted to AVIF | CC BY-SA 4.0 |
 | `apps/settings/thumbs/` | Small copies of the wallpapers above, the ones with two styles cut in half and joined | As the wallpaper they show |
-| Icons in `icons/`, `apps/icons/`, `shell/icons/`, `shell/dock-icons/`, `apps/settings/icons/`, `apps/settings/art/` except the next two rows and `home-qr.svg` (made for this site) | Yaru icon theme, github.com/ubuntu/yaru, commit 7f18973e (the outline of `org.gnome.Settings-wellbeing-symbolic.svg` filled, as GTK draws it) | CC BY-SA 4.0 |
+| Icons in `icons/`, `apps/icons/`, `shell/icons/`, `shell/dock-icons/`, `apps/settings/icons/`, `apps/settings/art/` except the next three rows and `home-qr.svg` (made for this site) | Yaru icon theme, github.com/ubuntu/yaru, commit 7f18973e (the outline of `org.gnome.Settings-wellbeing-symbolic.svg` filled, as GTK draws it) | CC BY-SA 4.0 |
 | `apps/settings/art/online-accounts-symbolic.svg`, `apps/settings/art/hot-corner.svg`, `active-screen-edges.svg`, `workspaces-*.svg`, `apps/settings/sounds/*.ogg` | GNOME Settings 50.3 | GPL-2.0-or-later |
 | `apps/settings/art/org.gnome.Evolution-alarm-notify.svg` | Ubuntu 26.04 `evolution-data-server` | LGPL-2.0-or-later |
+| `apps/settings/art/ubuntu-logo-text.svg`, `ubuntu-logo-text-dark.svg` | Ubuntu 26.04 `base-files` 14ubuntu6.2. The logo is a trademark of Canonical Ltd | GPL (base-files) |
+| Account pictures `apps/settings/faces/` | GNOME Settings 50.3, made smaller and converted to WebP | GPL-2.0-or-later (the package names no other licence for them) |
+| `apps/settings/words.txt` | EFF's short word list 2.0, as GNOME Settings 50.3 ships it | CC BY 4.0 |
 | `apps/settings/sounds/bell.oga` | Yaru sound theme, github.com/ubuntu/yaru | CC BY-SA 4.0 |
 | `apps/settings/sounds/audio-channel-*.oga` | freedesktop sound theme, from the ALSA developers' `speaker-test` | GPL-2.0-or-later |
 | `apps/text-editor/icons/org.gnome.TextEditor*`, `apps/adw/assets/go-previous-symbolic.svg`, `adw-entry-apply-symbolic.svg` | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |

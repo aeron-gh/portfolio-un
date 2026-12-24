@@ -34,3 +34,6 @@ export function scales(width: number, height: number): number[] {
   for (let s = 1.25; s <= 4 && width / s >= 800 && height / s >= 480; s += 0.25) out.push(s);
   return out;
 }
+
+export const ADMIN_TEXT = 'Administrators have extra abilities, including adding and removing users, changing login settings, and removing software. Parental controls cannot be applied to administrators.';
+export const AUTO_LOGIN_TEXT = 'Automatic login opens the user account when the device starts, without requiring authentication. Authentication is still required at other times, such as when unlocking the screen.';

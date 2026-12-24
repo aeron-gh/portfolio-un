@@ -31,6 +31,10 @@ test('About: a new device name counts once it is applied, and the next Terminal 
   await open(page);
   await top(page).getByRole('button', { name: /^About/ }).click();
   await expect(heading(page)).toHaveText('About');
+  const logo = top(page).getByRole('img', { name: 'Ubuntu' }); // the hidden one has no role
+  await expect(logo).toHaveAttribute('src', /ubuntu-logo-text\./);
+  await page.evaluate(() => (document.documentElement.dataset.style = 'dark'));
+  await expect(logo).toHaveAttribute('src', /ubuntu-logo-text-dark\./);
   const name = top(page).getByRole('textbox', { name: 'Device Name' });
   const apply = top(page).getByRole('button', { name: 'Apply' });
   await expect(name).toHaveValue('aeron');
@@ -171,6 +175,20 @@ test('Date & Time: another time zone moves the clock, the calendar and the Termi
   await expect(page.locator('.window[data-app="terminal"]')).toContainText(/Fri Dec 25 03:1\d:\d\d AM JST 2026/);
 });
 
+test('Date & Time: an automatic time zone is the one the visitor is in, and cannot be chosen', async ({ page }) => {
+  await open(page, 'datetime');
+  const zone = row(page, /^Time Zone/);
+  await zone.click();
+  await page.keyboard.type('tokyo');
+  await page.getByRole('dialog', { name: 'Select Time Zone' }).getByRole('button', { name: /^Tokyo/ }).click();
+  await expect(zone).toContainText('Tokyo');
+  await flip(page, 'Automatic Time Zone');
+  await expect(zone).toContainText('Kolkata');
+  await expect(zone).toBeDisabled();
+  await flip(page, 'Automatic Time Zone');
+  await expect(zone).toBeEnabled();
+});
+
 test('Date & Time: the clock can be set by hand once it is not automatic, and network time puts it right', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-31T09:15:00Z') });
   await open(page, 'datetime');
@@ -183,14 +201,19 @@ test('Date & Time: the clock can be set by hand once it is not automatic, and ne
   const dialog = page.getByRole('dialog', { name: 'Date & Time' });
   const digits = dialog.getByRole('textbox', { name: 'Time' });
   await expect(digits).toBeFocused();
+  expect(await digits.evaluate((e: HTMLInputElement) => [e.selectionStart, e.selectionEnd])).toEqual([0, 5]);
+  await page.keyboard.press('ArrowUp'); // all is selected, and the cursor is behind the minutes
+  await expect(digits).toHaveValue('14 46');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Home');
   await page.keyboard.type('29'); // no hour 29, so 23
-  await expect(digits).toHaveValue('23∶45');
+  await expect(digits).toHaveValue('23 45');
   await page.keyboard.type('07');
-  await expect(digits).toHaveValue('23∶07');
+  await expect(digits).toHaveValue('23 07');
   await page.keyboard.press('ArrowDown'); // the cursor is on the minutes
-  await expect(digits).toHaveValue('23∶06');
+  await expect(digits).toHaveValue('23 06');
   await dialog.getByRole('button', { name: 'Increment Hour' }).click();
-  await expect(digits).toHaveValue('00∶06');
+  await expect(digits).toHaveValue('00 06');
   await dialog.getByRole('button', { name: 'Month' }).click();
   await page.getByRole('option', { name: 'February' }).click();
   await expect(dialog.getByRole('spinbutton', { name: 'Day' })).toHaveValue('28'); // there is no 31 February

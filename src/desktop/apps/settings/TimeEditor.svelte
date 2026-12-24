@@ -11,7 +11,8 @@
   const pm = $derived(hour >= 12);
   const shown = $derived({ hour: shownHour(hour, h24), minute });
   const two = (n: number) => String(n).padStart(2, '0');
-  const text = $derived(`${two(shown.hour)}∶${two(minute)}`);
+  /** The sign ∶ is not in the web font: a blank as wide, and two dots drawn over it. */
+  const text = $derived(`${two(shown.hour)} ${two(minute)}`);
   let entry = $state<HTMLInputElement>();
 
   async function set(t: Time, cursor?: number) {
@@ -25,12 +26,13 @@
     entry?.setSelectionRange(to, to);
   }
   function onkeydown(e: KeyboardEvent) {
-    const at = entry!.selectionStart ?? 0;
+    const from = entry!.selectionStart ?? 0;
+    const at = entry!.selectionEnd ?? 0; // with everything selected, the cursor is behind the last digit
     if (e.key === 'Escape' || ((e.ctrlKey || e.altKey) && !e.key.startsWith('Arrow'))) return;
     if (e.key === 'Tab') {
       if (e.shiftKey ? at < 2 : at > 1) return;
       place(e.shiftKey ? 0 : 3);
-    } else if (/^\d$/.test(e.key)) void set(typeDigit(shown, at, Number(e.key), h24), at + 1);
+    } else if (/^\d$/.test(e.key)) void set(typeDigit(shown, from, Number(e.key), h24), from + 1);
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') void set(step(shown, at > 2 ? 'minute' : 'hour', e.key === 'ArrowUp' ? 1 : -1, h24), at);
     else if (e.key === 'ArrowLeft') place(at === 3 ? 1 : at - 1);
     else if (e.key === 'ArrowRight') place(at + 1);
@@ -66,21 +68,24 @@
 
 <div class="editor">
   {@render button('hour', 1)}{@render button('minute', 1)}
-  <input bind:this={entry} aria-label="Time" inputmode="numeric" value={text} {onkeydown} onbeforeinput={(e) => e.preventDefault()} onclick={() => place(entry!.selectionStart ?? 0)} onfocus={() => place(0)} />
+  <span class="dots"></span><!-- under the field, so the selection covers it too -->
+  <input bind:this={entry} aria-label="Time" inputmode="numeric" value={text} {onkeydown} onbeforeinput={(e) => e.preventDefault()} onclick={() => place(entry!.selectionStart ?? 0)} onfocus={() => entry!.select()} />
   {#if !h24}<button class="adw-button half" onclick={() => onchange((hour + 12) % 24, minute)}>{pm ? 'PM' : 'AM'}</button>{/if}
   {@render button('hour', -1)}{@render button('minute', -1)}
 </div>
 
 <style>
   /* cc-timelike-editor-layout.c: 6px between the parts, each button over the middle of its two digits. */
-  .editor { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; justify-items: center; width: fit-content; margin: 0 auto; }
-  .hour { grid-column: 1; }
-  .minute { grid-column: 2; }
+  .editor { display: grid; grid-template-columns: 84px 84px auto; row-gap: 6px; align-items: center; width: fit-content; margin: 0 auto; }
+  .hour { grid-column: 1; justify-self: end; margin-right: 12px; }
+  .minute { grid-column: 2; justify-self: start; margin-left: 11px; }
   input {
-    grid-area: 2 / 1 / 3 / 3; width: 5ch; box-sizing: content-box; padding: 0 9px; border: 0; border-radius: 9px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit;
-    font-family: inherit; font-size: 32pt; font-weight: 300; font-feature-settings: 'tnum'; text-align: center; outline: 0 solid transparent; outline-offset: 4px;
+    grid-area: 2 / 1 / 3 / 3; width: 168px; height: 64px; padding: 0; border: 0; border-radius: 9px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit;
+    font-family: inherit; font-size: 32pt; font-weight: 300; line-height: 64px; font-feature-settings: 'tnum'; text-align: center; outline: 0 solid transparent; outline-offset: 4px;
     transition: outline-color 200ms var(--ease), outline-width 200ms var(--ease), outline-offset 200ms var(--ease);
   }
   input:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
-  .half { grid-area: 2 / 3; height: 100%; font-size: 136%; font-weight: 700; } /* .title-3 */
+  .dots { grid-area: 2 / 1 / 3 / 3; place-self: center; display: flex; flex-direction: column; gap: 10px; margin-bottom: 2px; pointer-events: none; }
+  .dots::before, .dots::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .half { grid-area: 2 / 3; margin-left: 6px; font-size: 136%; font-weight: 700; } /* .title-3 */
 </style>

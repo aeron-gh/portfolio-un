@@ -3,6 +3,7 @@
 <script lang="ts">
   // The Date & Time page: cc-datetime-page.blp and .c. An administrator may change all of it without a password.
   import { formatClock, uses24h } from '../../system/clock';
+  import { inUse } from '../../system/locale.svelte';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import { settings, updateSettings, wallNow } from '../../system/settings.svelte';
   import { cityOf, findZone, zoneLetters } from '../../system/zones';
@@ -26,7 +27,7 @@
     return () => clearInterval(t);
   });
   const now = $derived((tick, wallNow()));
-  const h24 = $derived(settings.clock24 ?? uses24h());
+  const h24 = $derived(settings.clock24 ?? uses24h(inUse.tag));
   const long = $derived(`${now.getDate()} ${now.toLocaleDateString('en', { month: 'long' })} ${now.getFullYear()}, ${formatClock(now, h24, 'en').time}`);
   const zone = $derived((settings.timeZone, timeZone()));
   /** DEFAULT_TZ, for a zone that is no place, such as UTC. */
@@ -37,6 +38,11 @@
   function setAutomatic(autoTime: boolean) {
     updatePrefs({ autoTime });
     if (autoTime) updateSettings({ timeShift: 0 });
+  }
+  /** A location gives the zone, and the browser knows the one the visitor is in. */
+  function setAutoZone(autoZone: boolean) {
+    updatePrefs({ autoZone });
+    if (autoZone) updateSettings({ timeZone: null });
   }
   const setTime = (to: Date) => updateSettings({ timeShift: settings.timeShift + to.getTime() - now.getTime() });
 </script>
@@ -56,7 +62,8 @@
       <ListRow title="Date & Time" value={long} disabled={prefs.autoTime} onactivate={() => (dialog = 'time')} />
     </div>
     <div class="adw-boxed-list">
-      <ListRow title="Time Zone" value="{zoneLetters(zone, Date.now())} ({cityOf(place.id)}, {place.country})" onactivate={() => (dialog = 'zone')} />
+      <SwitchRow title="Automatic Time Zone" subtitle="Requires location services enabled and internet access" checked={prefs.autoZone} onchange={setAutoZone} />
+      <ListRow title="Time Zone" disabled={prefs.autoZone} value="{zoneLetters(zone, Date.now())} ({cityOf(place.id)}, {place.country})" onactivate={() => (dialog = 'zone')} />
     </div>
     <div class="adw-boxed-list">
       <div class="adw-row"><span class="titles">Time Format</span><ToggleGroup label="Time Format" labels={['24-hour', 'AM / PM']} selected={h24 ? 0 : 1} onselect={(i) => updateSettings({ clock24: i === 0 })} /></div>

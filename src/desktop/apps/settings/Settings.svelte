@@ -3,11 +3,12 @@
 
 <script lang="ts">
   // Settings (gnome-control-center 50.3): cc-window.blp, cc-panel-list.blp and cc-panel-list.c.
-  import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade, slide } from 'svelte/transition';
   import { icon } from '../icons';
+  import { forget } from '../../system/polkit.svelte';
   import { safeStorage } from '../../system/settings';
   import { useWindow } from '../../wm/window-context';
   import { close } from '../../wm/wm.svelte';
@@ -97,6 +98,7 @@
     row.focus({ preventScroll: true });
   }
   onMount(() => void toRow());
+  onDestroy(forget);
   // Opened again from elsewhere: the window is the same, the page asked for is new.
   let started = false;
   $effect(() => {

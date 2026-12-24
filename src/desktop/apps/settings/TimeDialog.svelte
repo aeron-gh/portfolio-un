@@ -5,7 +5,9 @@
   import Dialog from '../adw/Dialog.svelte';
   import Popover from '../adw/Popover.svelte';
   import SpinButton from '../adw/SpinButton.svelte';
+  import { inUse } from '../../system/locale.svelte';
   import { icon } from '../icons';
+  import { dateOrder, localeOf, ownFormats } from './locales';
   import PreferencesPage from './PreferencesPage.svelte';
   import TimeEditor from './TimeEditor.svelte';
 
@@ -29,12 +31,18 @@
   <PreferencesPage>
     <TimeEditor hour={now.getHours()} minute={now.getMinutes()} {h24} onchange={(h, m) => set(year, month, day, h, m)} />
     <div class="adw-boxed-list">
-      <div class="adw-row spin"><span>Year</span><SpinButton row label="Year" value={year} min={1} max={9999} text={String(year)} onchange={(y) => set(y, month, day)} /></div>
-      <button class="adw-row activatable" class:has-open-popup={choosing} aria-haspopup="listbox" aria-expanded={choosing} onclick={() => (choosing = true)}>
-        <span class="titles">Month</span>
-        <span class="month" bind:this={anchor}>{MONTHS[month]}<span class="sym" style:--icon={`url(${icon('pan-down-symbolic')})`}></span></span>
-      </button>
-      <div class="adw-row spin"><span>Day</span><SpinButton row label="Day" value={day} min={1} max={daysIn(year, month)} text={String(day)} onchange={(d) => set(year, month, d)} /></div>
+      {#each dateOrder(localeOf(inUse.formats || ownFormats(navigator.language))) as part (part)}
+        {#if part === 'year'}
+          <div class="adw-row spin"><span>Year</span><SpinButton row label="Year" value={year} min={1} max={9999} text={String(year)} onchange={(y) => set(y, month, day)} /></div>
+        {:else if part === 'month'}
+          <button class="adw-row activatable" aria-haspopup="listbox" aria-expanded={choosing} onclick={() => (choosing = true)}>
+            <span class="titles">Month</span>
+            <span class="month" bind:this={anchor}>{MONTHS[month]}<span class="sym" style:--icon={`url(${icon('pan-down-symbolic')})`}></span></span>
+          </button>
+        {:else}
+          <div class="adw-row spin"><span>Day</span><SpinButton row label="Day" value={day} min={1} max={daysIn(year, month)} text={String(day)} onchange={(d) => set(year, month, d)} /></div>
+        {/if}
+      {/each}
     </div>
   </PreferencesPage>
 </Dialog>
@@ -52,9 +60,9 @@
 
 <style>
   .spin > span:first-child { flex: none; }
-  .month { display: flex; align-items: center; gap: 6px; }
+  .month { align-self: stretch; display: flex; align-items: center; gap: 6px; }
   .grid { display: grid; grid-template-rows: repeat(6, auto); grid-auto-flow: column; margin: 3px; }
-  .grid button { display: flex; align-items: center; padding: 6px; border-radius: 6px; text-align: left; }
+  .grid button { display: flex; align-items: center; padding: 9px; border-radius: 6px; text-align: left; }
   .grid button:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
   .grid button > :first-child { width: 96px; }
   .off { visibility: hidden; }
