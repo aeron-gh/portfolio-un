@@ -1,6 +1,7 @@
 <script module lang="ts">
-  // Fetched while the login screen shows, so the icons are there right after the shell.
-  if (typeof window !== 'undefined') loadDesktopIcons().catch(() => {});
+  // Fetched while the login screen shows, so the icons are there in the session's first frame.
+  let DesktopIcons = $state.raw<Component | null>(null);
+  if (typeof window !== 'undefined') loadDesktopIcons().then((m) => (DesktopIcons = m.default)).catch(() => {});
 </script>
 
 <script lang="ts">
@@ -104,9 +105,6 @@
   $effect(() => {
     if (notifications.banner && !BannerView) loadBanner().then((m) => (BannerView = m.default)).catch(resetNotifications);
   });
-  // DING is a program of its own: the icons come a moment after the shell.
-  let DesktopIcons = $state.raw<Component | null>(null);
-  loadDesktopIcons().then((m) => (DesktopIcons = m.default)).catch(() => {});
   let HotCorner = $state.raw<Component | null>(null);
   $effect(() => {
     if (prefs.hotCorner && !HotCorner) loadHotCorner().then((m) => (HotCorner = m.default)).catch(() => {});

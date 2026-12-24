@@ -28,7 +28,8 @@ an icon at once.
 - The grid follows Desktop Icons NG at Ubuntu's *standard* size: as many 128 × 114 px slots as fit, then the space is
   shared out evenly (on 1920 × 1080: 14 columns of 132 px, 9 rows of 116 px). Each icon is its cell less 2 px all
   round: a 64 px picture and a label of up to two lines in the 11 pt system font.
-- The picture is Yaru's 256 px drawing scaled down, as GTK picks it for 64 px.
+- The picture is Yaru's 256 px drawing scaled down, as GTK picks it for 64 px and up. It is saved as lossless WebP: the
+  same pixels in half the bytes.
 - [Settings](./settings.md) → Ubuntu Desktop has three more sizes: Tiny (36 px), Small (48 px) and Large (96 px). An icon
   keeps its place on the screen: it goes to the cell of the new grid that holds the point where it was first put.
 - Icons fill from the **bottom-right corner**: up the rightmost column first, then the next column to the left.

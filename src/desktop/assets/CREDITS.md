@@ -17,7 +17,7 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | `apps/text-editor/icons/org.gnome.TextEditor*`, `apps/adw/assets/go-previous-symbolic.svg` | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |
 | `apps/text-editor/icons/document-modified-symbolic.svg` | GNOME Text Editor 50.1 (© Christian Hergert) | GPL-3.0-or-later |
 | `apps/adw/assets/check-symbolic.svg`, `bullet-symbolic.svg`, `adw-external-link-symbolic.svg` | libadwaita 1.9 (the last with the SVG namespace added) | LGPL-2.1-or-later |
-| `apps/files/icons/` except the next row | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |
+| `apps/files/icons/` except the next row | Yaru icon theme, commit 7f18973e (the 256px ones repacked as lossless WebP) | CC BY-SA 4.0 |
 | `apps/files/icons/sym/nautilus-folder-search-symbolic.svg`, `nautilus-search-filters-symbolic.svg`, `cut-symbolic.svg`, `cut-large-symbolic.svg`, `quotation-symbolic.svg`, `rich-text-symbolic.svg`, `image-print-symbolic.svg`, `paper-symbolic.svg` | Files (Nautilus) 50.2.2 | GPL-3.0-or-later |
 | English stemmer in `apps/files/stem.ts` | Snowball 3.0.1 `english.sbl` (© 2001 Dr Martin Porter, © 2004-2005 Richard Boulton, © 2013 Yoshiki Shibukawa, © 2006-2019 Olly Betts), translated to TypeScript | BSD-3-Clause |
 | Snippet and ranking in `apps/files/search.ts` | SQLite 3.46.1 FTS5 `fts5_aux.c`, translated to TypeScript | Public domain |

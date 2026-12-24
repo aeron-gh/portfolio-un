@@ -5,7 +5,7 @@ async function session(page: Page) {
   await page.goto('/desktop/');
   await page.locator('.gdm-user').click();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.session')).toBeVisible();
+  await expect(page.locator('.desktop-icon').first()).toBeVisible();
 }
 const icon = (page: Page, name: string) => page.locator(`.desktop-icon[data-path="/home/ubuntu${name ? `/Desktop/${name}` : ''}"]`);
 const menuItems = (page: Page, label: string) => page.getByRole('menu', { name: label }).locator('.menuitem, .separator');

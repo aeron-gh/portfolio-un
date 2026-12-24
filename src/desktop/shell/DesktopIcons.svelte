@@ -20,8 +20,8 @@
   import { prefs } from '../system/prefs.svelte';
   import { TOP_BAR as TOP } from './layout';
   // Yaru's 256px art is Scalable down to 64, so GTK draws the two bigger sizes from it.
-  const art = import.meta.glob('./*.png', { base: '../apps/files/icons/256', eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-  const artFor = (name: string) => (size.icon < 64 ? null : art[`./${name}.png`]) ?? icon(name);
+  const art = import.meta.glob('./*.webp', { base: '../apps/files/icons/256', eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const artFor = (name: string) => (size.icon < 64 ? null : art[`./${name}.webp`]) ?? icon(name);
   const size = $derived(sizeOf(prefs.iconSize));
 
   const KEY = 'ubuntu.desktop-icons.v1';

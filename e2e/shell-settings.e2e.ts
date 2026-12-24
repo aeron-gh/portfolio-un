@@ -248,6 +248,15 @@ test.describe('desktop icons', () => {
     return [Math.round(b.x + b.width / 2), Math.round(b.y)];
   };
 
+  test('the two bigger sizes are drawn from the big art', async ({ page }) => {
+    const drawn = () => icon(page, HOME).locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth);
+    await session(page);
+    await expect.poll(drawn).toBe(256);
+    await launch(page, 'settings', { page: 'ubuntu' });
+    await choose(page, 'Size', 'Small');
+    await expect.poll(drawn).toBe(96);
+  });
+
   test('another size keeps their place on the screen, and coming back brings the old one', async ({ page }) => {
     await session(page);
     await expect(icon(page, HOME)).toBeVisible();

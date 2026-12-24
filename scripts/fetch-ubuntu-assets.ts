@@ -2,7 +2,7 @@
 // The outputs are committed. Needs: bsdtar, tar (zstd), ImageMagick (`magick`), libavif (`avifenc`).
 // Run: bun scripts/fetch-ubuntu-assets.ts
 import { $ } from 'bun';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -272,7 +272,11 @@ for (const rel of [
 ]) {
   const name = rel.slice(rel.indexOf('/') + 1);
   await downloadIcon(`48x48@2x/${rel}.png`, `${FILES}/48/${name}.png`);
-  await downloadIcon(`256x256/${rel}.png`, `${FILES}/256/${name}.png`);
+  // Two of the big ones load with the desktop: lossless WebP has the same pixels in half the bytes.
+  const big = `${FILES}/256/${name}`;
+  await downloadIcon(`256x256/${rel}.png`, `${big}.png`);
+  await $`magick ${big}.png -strip -quality 100 -define webp:lossless=true -define webp:method=6 -define webp:exact=true ${big}.webp`;
+  rmSync(`${big}.png`);
 }
 for (const rel of [
   'places/user-home-symbolic', 'actions/bookmark-new-symbolic', 'status/info-outline-symbolic', 'actions/view-more-horizontal-symbolic', 'devices/camera-video-symbolic', 'mimetypes/audio-x-generic-symbolic', 'mimetypes/x-office-spreadsheet-symbolic', 'places/user-desktop-symbolic', 'places/folder-publicshare-symbolic', 'places/folder-templates-symbolic', 'status/starred-symbolic', 'org.gnome.Nautilus/network-computer-symbolic', 'places/user-trash-symbolic',
