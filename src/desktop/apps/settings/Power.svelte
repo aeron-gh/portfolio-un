@@ -17,13 +17,12 @@
   import powerIcon from './icons/org.gnome.Settings-power-symbolic.svg?url';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
-  import { batteryDetails, duration } from './texts';
+  import { batteryDetails, BLANK_DELAYS, duration } from './texts';
 
   const VIEWS: View[] = [{ id: 'general', title: 'General', icon: powerIcon }, { id: 'saving', title: 'Power Saving', icon: savingIcon }];
   const USAGE: Record<PowerMode, string> = { performance: 'High', balanced: 'Standard', 'power-saver': 'Reduced' };
   // ponytail: no Hibernate, which Ubuntu offers only after swap is set up for it.
   const BUTTON = [['suspend', 'Suspend'], ['interactive', 'Power Off'], ['nothing', 'Nothing']];
-  const BLANK = [60, 120, 180, 240, 300, 480, 600, 720, 900];
   const SUSPEND = [900, 1200, 1500, 1800, 2700, 3600, 4800, 5400, 6000, 7200];
 
   let view = $state('general');
@@ -91,7 +90,7 @@
       <div class="adw-group">
         <div class="adw-boxed-list">
           <SwitchRow title="Automatic Screen Blank" subtitle="Turn the screen off after a period of inactivity" checked={prefs.blank} onchange={(blank) => updatePrefs({ blank })} />
-          {@render delay(BLANK, prefs.blankDelay, (blankDelay) => updatePrefs({ blankDelay }), prefs.blank)}
+          {@render delay(BLANK_DELAYS, prefs.blankDelay, (blankDelay) => updatePrefs({ blankDelay }), prefs.blank)}
         </div>
       </div>
       <div class="adw-group">

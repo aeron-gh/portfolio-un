@@ -5,14 +5,23 @@
   import Scrollbar from '../adw/Scrollbar.svelte';
 
   // AdwPreferencesPage under an AdwToolbarView's header: groups 24px apart in a clamp, scrolling as one.
-  let { min, fit = false, description, children }: { /** The content's minimum width, when it is over 400px. */ min?: number; /** Its last part takes the height that is left, and scrolls by itself. */ fit?: boolean; description?: string | Snippet; children: Snippet } = $props();
+  let { min, fit = false, fill = false, description, children }: {
+    /** The content's minimum width, when it is over 400px. */
+    min?: number;
+    /** Its last part takes the height that is left, and scrolls by itself. */
+    fit?: boolean;
+    /** Its last part takes the height that is left, and the page scrolls. */
+    fill?: boolean;
+    description?: string | Snippet;
+    children: Snippet;
+  } = $props();
   let scroller = $state<HTMLElement>();
   let scrolled = $state(false);
 </script>
 
 <div class="body">
   <div class="scroller" bind:this={scroller} onscroll={() => (scrolled = scroller!.scrollTop > 0)}>
-    <div class="adw-clamp groups" class:fit style:--clamp-min={min && `${min}px`}>{#if description}<p>{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}</p>{/if}{@render children()}</div>
+    <div class="adw-clamp groups" class:fit class:fill style:--clamp-min={min && `${min}px`}>{#if description}<p>{#if typeof description === 'string'}{description}{:else}{@render description()}{/if}</p>{/if}{@render children()}</div>
   </div>
   {#if scrolled}<div class="undershoot"></div>{/if}
   <Scrollbar target={scroller} />
@@ -23,6 +32,8 @@
   .scroller { flex: 1; min-width: 0; overflow: hidden auto; scrollbar-width: none; container-type: inline-size; }
   .groups { display: flex; flex-direction: column; gap: 24px; padding-block: 24px; }
   .fit { height: 100%; }
+  .fill { min-height: 100%; }
+  .fill > :global(:last-child) { flex: 1 0 auto; }
   .fit > :global(*) { flex-shrink: 0; }
   .fit > :global(:last-child) { flex: 0 1 auto; min-height: 46px; }
   p { margin: 0; line-height: round(up, 140%, 1px); opacity: .55; } /* .body.dimmed */

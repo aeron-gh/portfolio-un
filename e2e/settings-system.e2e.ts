@@ -175,7 +175,7 @@ test('Date & Time: another time zone moves the clock, the calendar and the Termi
   await expect(page.locator('.window[data-app="terminal"]')).toContainText(/Fri Dec 25 03:1\d:\d\d AM JST 2026/);
 });
 
-test('Date & Time: an automatic time zone is the one the visitor is in, and cannot be chosen', async ({ page }) => {
+test('Date & Time: an automatic time zone needs Location, is the one the visitor is in, and cannot be chosen', async ({ page }) => {
   await open(page, 'datetime');
   const zone = row(page, /^Time Zone/);
   await zone.click();
@@ -183,6 +183,12 @@ test('Date & Time: an automatic time zone is the one the visitor is in, and cann
   await page.getByRole('dialog', { name: 'Select Time Zone' }).getByRole('button', { name: /^Tokyo/ }).click();
   await expect(zone).toContainText('Tokyo');
   await flip(page, 'Automatic Time Zone');
+  await expect(zone).toContainText('Tokyo');
+  await expect(zone).toBeEnabled();
+  await launch(page, 'settings', { page: 'privacy' });
+  await row(page, /^Location/).click();
+  await flip(page, 'Automatic Device Location');
+  await launch(page, 'settings', { page: 'datetime' });
   await expect(zone).toContainText('Kolkata');
   await expect(zone).toBeDisabled();
   await flip(page, 'Automatic Time Zone');

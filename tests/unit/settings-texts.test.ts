@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { batteryDetails, duration, resolution, scales } from '../../src/desktop/apps/settings/texts';
+import { batteryDetails, days, duration, resolution, scales } from '../../src/desktop/apps/settings/texts';
 
 describe('texts of the Settings pages', () => {
   test('durations', () => {
-    expect([60, 300, 3600, 4800, 7200].map(duration)).toEqual(['1 minute', '5 minutes', '1 hour', '1 hour 20 minutes', '2 hours']);
+    expect([1, 7].map(days)).toEqual(['1 day', '7 days']);
+    expect([30, 60, 300, 3600, 4800, 7200].map(duration)).toEqual(['30 seconds', '1 minute', '5 minutes', '1 hour', '1 hour 20 minutes', '2 hours']);
   });
 
   test('the battery row', () => {
