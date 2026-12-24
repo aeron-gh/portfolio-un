@@ -6,6 +6,7 @@
   import { updateLook } from '../../system/look';
   import { currentStyle, settings } from '../../system/settings.svelte';
   import { pictures, setWallpaper, WALLPAPERS } from '../../system/wallpapers';
+  import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
 
   const urls = import.meta.glob('./{icons,thumbs}/*.{svg,avif}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -42,6 +43,7 @@
   </button>
 {/snippet}
 
+<Panel title="Appearance">
 <PreferencesPage min={436}>
   <div class="adw-group">
     <h2 class="heading">Style</h2>
@@ -86,6 +88,7 @@
     </div>
   </div>
 </PreferencesPage>
+</Panel>
 
 <style>
   .card { padding: 2px; } /* list > row */

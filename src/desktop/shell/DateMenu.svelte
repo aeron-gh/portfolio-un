@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import Calendar from './Calendar.svelte';
   import MessageCard from './MessageCard.svelte';
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { eventsTitle, sameDay, todayLabels } from '../system/calendar';
   import { DOCK_W } from './layout';
   import { openLayer, type Layer } from '../system/layers.svelte';

@@ -11,7 +11,9 @@
   import { updateLook } from '../system/look';
   import { currentStyle, settings, updateSettings } from '../system/settings.svelte';
   import { closePanel } from './panel.svelte';
-  import { PROFILES, powerModeClick, profileOf, setRadio, volumeIcon, wifiIcon, type Radios } from './quick-settings';
+  import { MAX_AMPLIFIED, PROFILES, powerModeClick, profileOf, setRadio, toggleMute, type Radios } from './quick-settings';
+  import { prefs } from '../system/prefs.svelte';
+  import { volumeIcon, wifiIcon } from './status';
   let layer: Layer | undefined;
 
   type MenuId = 'power' | 'wifi' | 'bluetooth' | 'power-mode';
@@ -37,11 +39,6 @@
   function setVolume(v: number) {
     const volume = Math.round(v * 100);
     updateSettings(volume < 1 ? { volume: 0, muted: true } : { volume, muted: false });
-  }
-  function toggleMute() {
-    // volume.js: unmuting at 0 brings the volume back to 25%.
-    if (settings.muted && settings.volume === 0) updateSettings({ volume: 25, muted: false });
-    else updateSettings({ muted: !settings.muted });
   }
   function act(action: SystemAction) {
     closePanel();
@@ -186,10 +183,10 @@
       </div>
       {@render space('system')}
       <div class="slider-row">
-        <button class="slider-icon" aria-label={settings.muted ? 'Unmute' : 'Mute'} onclick={toggleMute}>
+        <button class="slider-icon" aria-label={settings.muted ? 'Unmute' : 'Mute'} onclick={() => updateSettings(toggleMute(settings))}>
           <span class="sym" style:--icon={`url(${icon(volumeIcon(settings.volume, settings.muted))})`}></span>
         </button>
-        <Slider value={settings.muted ? 0 : settings.volume / 100} label="Volume" onchange={setVolume} />
+        <Slider value={settings.muted ? 0 : settings.volume / 100} max={prefs.overamplify ? MAX_AMPLIFIED : 1} label="Volume" onchange={setVolume} />
       </div>
       <div class="slider-row">
         <span class="slider-icon"><span class="sym" style:--icon={`url(${icon('display-brightness-symbolic')})`}></span></span>

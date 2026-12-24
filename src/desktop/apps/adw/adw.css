@@ -18,9 +18,11 @@
   --adw-popover-fg: #3d3d3d;
   --adw-popover-shade: rgb(24 24 24 / 8%);
   --adw-shade: rgb(24 24 24 / 8%);
-  --adw-destructive-bg: #e01b24; /* @red_3 */
-  --adw-destructive: oklab(from #e01b24 min(l, 0.5) a b);
-  --adw-warning: oklab(from #e5a50a min(l, 0.5) a b); /* @yellow_5 */
+  --adw-destructive-bg: #d3273b; /* Yaru's @red_3 */
+  --adw-destructive: oklab(from #d3273b min(l, 0.5) a b);
+  --adw-warning: oklab(from #f99b11 min(l, 0.5) a b); /* Yaru's @yellow_5 */
+  --adw-success: oklab(from #219e34 min(l, 0.5) a b); /* @green_4 */
+  --adw-toggle-bg: #fff;
   --adw-scrollbar-outline: #fff;
   --adw-sidebar-bg: #ebebeb;
   --adw-sidebar-fg: rgb(0 0 6 / 80%); /* Yaru leaves the sidebar text stock */
@@ -37,9 +39,11 @@
   --adw-popover-fg: #f7f7f7;
   --adw-popover-shade: rgb(16 16 16 / 35%);
   --adw-shade: rgb(16 16 16 / 35%);
-  --adw-destructive-bg: #c01c28; /* @red_4 */
-  --adw-destructive: oklab(from #c01c28 max(l, 0.85) a b);
+  --adw-destructive-bg: #c7162b; /* Yaru's @red_4 */
+  --adw-destructive: oklab(from #c7162b max(l, 0.85) a b);
   --adw-warning: oklab(from #cd9309 max(l, 0.85) a b);
+  --adw-success: oklab(from #0e8420 max(l, 0.85) a b); /* @green_5 */
+  --adw-toggle-bg: rgb(255 255 255 / 20%);
   --adw-scrollbar-outline: rgb(0 0 12 / 95%);
   --adw-sidebar-bg: #393939;
   --adw-sidebar-fg: #fff;
@@ -47,8 +51,8 @@
   --adw-sidebar-border: rgb(16 16 16 / 35%);
 }
 
-/* libadwaita's text selection in an entry, not the browser's blue. */
-.window input::selection, .popover input::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+/* libadwaita's text selection in an entry, not the browser's blue. GTK paints it over the letters too. */
+.window input::selection, .popover input::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: color-mix(in srgb, var(--accent) 30%, var(--entry-fg, var(--win-fg))); }
 
 /* button, button.flat, button.image-button (libadwaita 1.9). GTK's min sizes are for the content, inside the padding:
    24px + 2 × 5px = 34px high. The hover border is a high-contrast rule only. */
@@ -66,6 +70,7 @@
 .adw-button.flat[aria-pressed="true"], .adw-button.flat[aria-expanded="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
 .adw-button.flat[aria-pressed="true"]:hover, .adw-button.flat[aria-expanded="true"]:hover { background: color-mix(in srgb, currentColor 13%, transparent); }
 .adw-button.image { min-width: 34px; padding: 5px; }
+.adw-button.text { padding-inline: 17px; }
 /* GTK's min-height is the content's 24px: a pill's 10px padding makes it 44px, not 34px. */
 .adw-button.pill { min-height: 44px; padding: 10px 32px; border-radius: 9999px; }
 .adw-button.circular { min-width: 34px; min-height: 34px; padding: 0; border-radius: 9999px; }
@@ -100,7 +105,7 @@
   box-shadow: 0 0 0 1px rgb(0 0 6 / 3%), 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
 }
 .adw-row {
-  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 55px; padding: 2px 14px; text-align: left; /* list > row's 2px all round, then the header's 12px */
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 55px; padding: 2px 14px; text-align: left; outline: none; /* list > row's 2px all round, then the header's 12px */
   border-bottom: 1px solid var(--adw-card-shade); transition: background-color 200ms var(--ease); color: inherit; text-decoration: none;
 }
 .adw-row:first-child { border-radius: 12px 12px 0 0; }
@@ -110,7 +115,11 @@
 .adw-row.activatable:hover, .adw-row.has-open-popup { background-color: color-mix(in srgb, currentColor 3%, transparent); }
 .adw-row.activatable:active { background-color: color-mix(in srgb, currentColor 8%, transparent); }
 .adw-row:disabled, .adw-row[aria-disabled="true"] { opacity: .5; }
-:root[data-focus-ring] .adw-row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
+:root[data-focus-ring] .adw-row:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -1px; }
 .adw-row > .titles { flex: 1; display: flex; flex-direction: column; gap: 3px; margin: 6px 0; min-width: 0; }
 .adw-row .subtitle { font-size: .8333em; opacity: .55; } /* row label.subtitle: --dim-opacity */
+.adw-row > .titles:has(.subtitle) { margin-bottom: 8px; } /* two lines sit 1px higher, as measured */
+/* row.property: the title small and dim, the value at full size. */
+.adw-row.property .titles > :first-child { font-size: smaller; opacity: .55; }
+.adw-row.property .subtitle { font-size: inherit; opacity: 1; }
 .adw-row .sym { flex: none; }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { dayHeadings, monthGrid, monthLabel, weekStart } from '../system/calendar';
 
   let { today, selected = $bindable() }: { today: Date; selected: Date } = $props();

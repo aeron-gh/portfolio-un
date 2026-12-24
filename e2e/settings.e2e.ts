@@ -43,6 +43,7 @@ test('the window opens at its real size on Wi-Fi, and remembers the last page', 
   await open(page);
   expect(await settings(page).boundingBox()).toMatchObject({ width: 980, height: 640 }); // cc-window.blp
   await expect(settings(page).locator('.row.selected')).toHaveText('Wi-Fi');
+  await expect(settings(page).locator('.row [style*="text-x-generic"]')).toHaveCount(0); // what a missing icon turns into
   await settings(page).getByRole('button', { name: 'Sound', exact: true }).click();
   await expect(settings(page).locator('[data-page="sound"]')).toBeVisible();
   await page.reload();
@@ -211,4 +212,439 @@ test('a narrow window shows the list or the page, with nothing of the list over 
   await settings(page).getByRole('button', { name: 'Back' }).click();
   await settings(page).locator('.row[data-id="sound"]').click();
   await expect(settings(page).locator('[data-page="sound"]')).toBeInViewport();
+});
+
+const prefs = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1') ?? '{}'));
+/** A control of the page on top: a page pushed over another one makes it inert. */
+const top = (page: Page) => settings(page).locator('.panel:not([inert])');
+const flip = (page: Page, name: string, nth = 0) => top(page).getByRole('switch', { name }).nth(nth).click();
+
+test('Power: the mode is Quick Settings\' own, and the percentage shows beside the top bar\'s battery', async ({ page }) => {
+  await open(page, 'power');
+  await expect(top(page).getByRole('radio', { name: 'Balanced' })).toBeChecked();
+  await top(page).getByRole('radio', { name: 'Performance' }).click();
+  expect(await saved(page)).toMatchObject({ powerMode: 'performance', lastPowerMode: 'performance' });
+  await expect(page.locator('.panel .percentage')).toHaveCount(0);
+  await flip(page, 'Show Battery Percentage');
+  await expect(page.locator('.panel .percentage')).toHaveText(/^\d+%$/);
+  await top(page).getByRole('button', { name: /^Power Button Behavior/ }).click();
+  await page.getByRole('option', { name: 'Suspend' }).click();
+  expect((await prefs(page)).powerButton).toBe('suspend');
+  await page.reload();
+  await login(page);
+  await expect(page.locator('.panel .percentage')).toBeVisible();
+});
+
+test('Power Saving: a delay waits for its switch, and the note stays until both suspend switches are on', async ({ page }) => {
+  await open(page, 'power');
+  await top(page).getByRole('tab', { name: 'Power Saving' }).click();
+  const delays = top(page).getByRole('button', { name: /^Delay/ });
+  await expect(delays.nth(0)).toHaveText(/5 minutes/);
+  await expect(delays.nth(2)).toHaveText(/1 hour/);
+  await expect(delays.nth(0)).toBeEnabled();
+  await expect(delays.nth(2)).toBeDisabled();
+  await flip(page, 'Automatic Screen Blank');
+  await expect(delays.nth(0)).toBeDisabled();
+  const note = top(page).getByText('Disabling automatic suspend will result in higher power consumption.');
+  await expect(note).toBeVisible();
+  await flip(page, 'When Plugged In');
+  await expect(note).toHaveCount(0);
+  await flip(page, 'On Battery Power');
+  await expect(note).toBeVisible();
+  expect(await prefs(page)).toMatchObject({ blank: false, suspendOnAc: true, suspendOnBattery: false });
+});
+
+test('a narrow Power page has its two views at the bottom', async ({ page }) => {
+  await open(page, 'power');
+  const tab = top(page).getByRole('tab', { name: 'General' });
+  const y = async () => (await tab.boundingBox())!.y - (await settings(page).boundingBox())!.y;
+  await expect(tab).toBeVisible();
+  expect(await y()).toBeLessThan(47);
+  const box = (await settings(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width + 2, box.y + 300);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 380, box.y + 300, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(y).toBeGreaterThan(500);
+});
+
+test('Notifications: an app\'s page slides in, its switches follow each other, and going back gives the row its focus', async ({ page }) => {
+  await open(page, 'notifications');
+  const files = top(page).getByRole('button', { name: /^Files/ });
+  await files.click();
+  await expect(top(page).getByText('Show in notifications list')).toBeVisible();
+  expect(await focused(page)).toBe('Back');
+  const banners = top(page).getByRole('switch', { name: 'Show Banners' });
+  const content = top(page).getByRole('switch', { name: 'Show Content' });
+  await expect(content.nth(0)).toBeEnabled();
+  await banners.nth(0).click();
+  await expect(content.nth(0)).toBeDisabled();
+  await flip(page, 'Notifications');
+  for (const s of [banners.nth(0), banners.nth(1), content.nth(1)]) await expect(s).toBeDisabled();
+  await page.keyboard.press('Alt+ArrowLeft');
+  await expect(files).toHaveText(/Off/);
+  await expect(files).toBeFocused();
+  expect((await prefs(page)).apps).toEqual({ 'org-gnome-nautilus/show-banners': false, 'org-gnome-nautilus/enable': false });
+});
+
+test('Notifications: Do Not Disturb is the shell\'s, and turns the banner switches of every app off', async ({ page }) => {
+  await open(page, 'notifications');
+  await flip(page, 'Do Not Disturb');
+  expect((await saved(page)).dnd).toBe(true);
+  await top(page).getByRole('button', { name: /^Files/ }).click();
+  const banners = top(page).getByRole('switch', { name: 'Show Banners' });
+  await expect(banners.nth(0)).toBeDisabled();
+  await expect(banners.nth(0)).not.toBeChecked();
+  await expect(banners.nth(1)).toBeEnabled();
+});
+
+test('Displays: another orientation or scale cannot be applied, and Cancel or Escape goes back', async ({ page }) => {
+  await open(page, 'display');
+  const turn = top(page).getByRole('button', { name: /^Orientation/ });
+  await expect(top(page).getByText(/^\d+\u2005×\u2005\d+/)).toBeVisible();
+  for (const undo of [() => top(page).getByRole('button', { name: 'Cancel' }).click(), () => page.keyboard.press('Escape')]) {
+    await turn.click();
+    await page.getByRole('option', { name: 'Portrait Left' }).click();
+    await expect(top(page).getByText('Changes Cannot be Applied')).toBeVisible();
+    await expect(top(page).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await expect(top(page).getByRole('button', { name: 'Close' })).toHaveCount(0);
+    await undo();
+    await expect(turn).toHaveText(/Landscape/);
+    await expect(top(page).getByRole('button', { name: 'Close' })).toBeVisible();
+  }
+});
+
+test('Night Light: nothing changes by day, and a moved temperature shows for five seconds', async ({ page }) => {
+  await page.clock.install({ time: '2026-12-14T12:00:00' });
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  const heat = top(page).getByRole('slider', { name: 'Color Temperature' });
+  await expect(heat).toHaveAttribute('aria-disabled', 'true');
+  await flip(page, 'Night Light');
+  await page.clock.runFor(6000);
+  const layer = page.locator('.night-light');
+  await expect(layer).toHaveCount(0);
+  await heat.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(1000);
+  await expect(layer).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.clock.runFor(5000);
+  await expect(layer).toHaveCount(0, { timeout: 8000 }); // the way back takes five real seconds
+});
+
+test('Night Light: the hours go round, and typed minutes count', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ubuntu.settings.v1', JSON.stringify({ clock24: true, nightLight: true, ...JSON.parse(localStorage.getItem('ubuntu.settings.v1') ?? '{}') })));
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  const hour = top(page).getByRole('spinbutton', { name: 'To, Hour' });
+  await hour.focus();
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown'); // 6 to 23
+  expect((await prefs(page)).nightTo).toBe(23);
+  const minute = top(page).getByRole('spinbutton', { name: 'To, Minute' });
+  await minute.fill('45');
+  await page.keyboard.press('Enter');
+  expect((await prefs(page)).nightTo).toBe(23.75);
+  await expect(minute).toHaveValue('45');
+});
+
+test('Night Light: a 12-hour clock has a button for AM and PM', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ubuntu.settings.v1', JSON.stringify({ clock24: false, nightLight: true })));
+  await open(page, 'display');
+  await top(page).getByRole('button', { name: /^Night Light/ }).click();
+  await expect(top(page).getByRole('spinbutton', { name: 'From, Hour' })).toHaveValue('8');
+  await top(page).getByRole('button', { name: 'PM', exact: true }).click();
+  await expect(top(page).getByRole('button', { name: 'AM', exact: true })).toHaveCount(2);
+  expect((await prefs(page)).nightFrom).toBe(8);
+  await top(page).getByRole('spinbutton', { name: 'To, Hour' }).focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowUp'); // 6 AM to 12 PM
+  expect((await prefs(page)).nightTo).toBe(12);
+});
+
+test('Sound: the volume is the shell\'s, and Overamplification lets it go over 100%', async ({ page }) => {
+  await open(page, 'sound');
+  const volume = top(page).getByRole('slider', { name: 'Volume' });
+  await volume.focus();
+  await page.keyboard.press('PageUp');
+  expect((await saved(page)).volume).toBe(80);
+  await page.keyboard.press('End');
+  expect((await saved(page)).volume).toBe(100);
+  await top(page).getByRole('button', { name: 'Mute' }).click();
+  expect(await saved(page)).toMatchObject({ volume: 100, muted: true });
+  await expect(volume).toHaveAttribute('aria-valuetext', '0%');
+  await top(page).getByRole('button', { name: 'Unmute' }).click();
+  const amplify = top(page).getByRole('switch', { name: 'Overamplification' });
+  await amplify.click(); // the row itself does nothing (activatable: false)
+  await expect(amplify).not.toBeChecked();
+  await amplify.locator('.switch').click();
+  await volume.focus();
+  await page.keyboard.press('End');
+  expect((await saved(page)).volume).toBe(153);
+  await page.locator('.panel .status').click();
+  await expect(page.getByRole('dialog', { name: 'System' }).getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuemax', '153');
+  await page.keyboard.press('Escape');
+  await amplify.locator('.switch').click();
+  expect((await saved(page)).volume).toBe(100);
+});
+
+/** The names of the sound files the page plays. */
+const listen = (page: Page) => page.addInitScript(() => {
+  const heard: string[] = ((window as unknown as { heard: string[] }).heard = []);
+  HTMLMediaElement.prototype.play = function () { heard.push(this.src.replace(/^.*\/|\..*$/g, '')); setTimeout(() => this.dispatchEvent(new Event('ended')), 300); return Promise.resolve(); };
+});
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+
+test('Sound: a chosen alert sound plays, and None is silent', async ({ page }) => {
+  await listen(page);
+  await open(page, 'sound');
+  const row = top(page).getByRole('button', { name: /^Alert Sound/ });
+  await expect(row).toHaveText(/Default/);
+  await row.click();
+  await top(page).getByRole('radio', { name: 'Swing' }).click();
+  await top(page).getByRole('radio', { name: 'None' }).click();
+  expect(await heard(page)).toEqual(['swing']);
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveText(/None/);
+  await expect(row).toBeFocused();
+});
+
+test('Sound: Volume Levels sets how loud the system sounds are, apart from the main volume', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () { (window as unknown as { loud: number }).loud = this.volume; return Promise.resolve(); };
+  });
+  await open(page, 'sound');
+  const main = await top(page).getByRole('slider', { name: 'Volume' }).getAttribute('aria-valuenow');
+  await top(page).getByRole('button', { name: 'Volume Levels' }).click();
+  await expect(top(page).getByText('System Sounds')).toBeVisible();
+  const own = top(page).getByRole('slider', { name: 'Volume' });
+  await expect(own).toHaveAttribute('aria-valuetext', '100%');
+  await own.press('Home');
+  await expect(own).toHaveAttribute('aria-valuetext', '0%');
+  await top(page).getByRole('button', { name: 'Mute' }).click();
+  await expect(own).toHaveAttribute('aria-valuetext', '25%');
+  await page.keyboard.press('Escape');
+  await expect(top(page).getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuenow', main!);
+  await top(page).getByRole('button', { name: /^Alert Sound/ }).click();
+  await top(page).getByRole('radio', { name: 'Swing' }).click();
+  expect(await page.evaluate(() => (window as unknown as { loud: number }).loud)).toBeCloseTo(0.25 * Number(main), 5);
+});
+
+test('Sound: Test Speakers plays each side, and the speaker is lit while it does', async ({ page }) => {
+  await listen(page);
+  await open(page, 'sound');
+  await top(page).getByRole('button', { name: 'Test…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Test Speakers' });
+  const left = dialog.getByRole('button', { name: 'Front Left' });
+  await expect(left).toBeFocused();
+  await left.click();
+  await expect(left).toHaveClass(/playing/);
+  await expect(left).not.toHaveClass(/playing/);
+  await dialog.getByRole('button', { name: 'Front Right' }).click();
+  expect(await heard(page)).toEqual(['audio-channel-front-left', 'audio-channel-front-right']);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('Wi-Fi: its switch, airplane mode, and the rows that need the radio', async ({ page }) => {
+  await open(page, 'wifi');
+  const wifi = top(page).getByRole('switch', { name: 'Wi-Fi' });
+  const airplane = top(page).getByRole('switch', { name: 'Airplane Mode' });
+  const hidden = top(page).getByRole('button', { name: 'Connect to Hidden Network…' });
+  const hotspot = top(page).getByRole('button', { name: 'Turn On Wi-Fi Hotspot…' });
+  await expect(top(page).locator('.headerbar')).toContainText('Connected');
+  await expect(top(page).getByRole('button', { name: 'Home' })).toBeVisible();
+  await wifi.click();
+  await expect(top(page).getByText('Wi-Fi Off')).toBeVisible();
+  await expect(top(page).locator('.headerbar')).toContainText('Unavailable');
+  await expect(hidden).toBeDisabled();
+  await expect(hotspot).toBeDisabled();
+  await expect(top(page).getByRole('button', { name: 'Saved Networks' })).toBeEnabled();
+  await airplane.click();
+  await expect(top(page).getByText('Airplane Mode On')).toBeVisible();
+  expect(await saved(page)).toMatchObject({ airplane: true, wifi: false, bluetooth: false });
+  await wifi.click(); // turning the radio on ends airplane mode
+  await expect(airplane).not.toBeChecked();
+  await expect(hidden).toBeEnabled();
+  await expect(top(page).getByText('Visible Networks')).toBeVisible();
+});
+
+test('Wi-Fi: Share Network shows the code and the password', async ({ page }) => {
+  await open(page, 'wifi');
+  await top(page).getByRole('button', { name: 'Share Network' }).press('Enter');
+  const share = page.getByRole('dialog', { name: 'Share Network' });
+  await expect(share).toContainText('Scan to Connect');
+  await expect(share).toContainText('welcome-to-ubuntu');
+  // 29 squares of 6px, and 12px of white around them.
+  expect(await share.getByRole('img', { name: 'QR Code' }).boundingBox()).toMatchObject({ width: 217, height: 217 });
+  await page.keyboard.press('Escape');
+  await expect(share).toHaveCount(0);
+  await expect(top(page).getByRole('button', { name: 'Share Network' })).toBeFocused();
+});
+
+test('Wi-Fi: a saved network can be forgotten, and Undo brings it back', async ({ page }) => {
+  await open(page, 'wifi');
+  await top(page).getByRole('button', { name: 'Saved Networks' }).click();
+  const list = page.getByRole('dialog', { name: 'Saved Wi-Fi Networks' });
+  await list.getByRole('button', { name: 'Forget Network' }).click();
+  await expect(list).toContainText('No Saved Networks');
+  await expect(list.getByRole('status')).toContainText('Network deleted');
+  await list.getByRole('button', { name: 'Undo' }).click();
+  await expect(list.getByRole('status')).toHaveCount(0);
+  await list.getByRole('button', { name: 'Forget Network' }).click();
+  await page.keyboard.press('Escape'); // no Undo this time
+  await expect(list).toHaveCount(0);
+  await expect(top(page).getByRole('button', { name: 'Home' })).toBeVisible();
+  await expect(top(page).getByText('Connected')).toHaveCount(0);
+});
+
+/** One of the windows attached to the Wi-Fi page. */
+async function attached(page: Page, button: string, name: string) {
+  await top(page).getByRole('button', { name: button }).click();
+  const win = page.locator(name);
+  await expect(win).toBeVisible();
+  return win;
+}
+
+test('Wi-Fi: Network Options changes the network on Apply only, and Apply waits for right values', async ({ page }) => {
+  await open(page, 'wifi');
+  let editor = await attached(page, 'Network Options', '.editor');
+  expect(await editor.boundingBox()).toMatchObject({ width: 754, height: 654 }); // as measured
+  const apply = page.getByRole('button', { name: 'Apply' });
+  await editor.getByRole('tab', { name: 'IPv4' }).click();
+  await expect(apply).toBeEnabled();
+  await editor.getByRole('radio', { name: 'Manual' }).click();
+  await expect(apply).toBeDisabled(); // there is no address yet
+  await expect(apply).toHaveAttribute('title', 'Invalid setting IPv4');
+  await editor.getByLabel('Address', { exact: true }).first().fill('10.0.0.2');
+  await expect(editor.getByRole('button', { name: 'Delete Address' })).toHaveCount(2); // a new empty row
+  await expect(apply).toBeEnabled(); // NetworkManager takes an address without a netmask
+  await editor.getByLabel('Netmask').first().fill('33');
+  await expect(apply).toBeDisabled();
+  await editor.getByLabel('Netmask').first().fill('255.255.255.0');
+  await expect(apply).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveCount(0);
+
+  editor = await attached(page, 'Network Options', '.editor');
+  await editor.getByRole('tab', { name: 'IPv4' }).click();
+  await expect(editor.getByRole('radio', { name: 'Automatic (DHCP)' })).toBeChecked(); // Escape kept nothing
+  const dns = editor.getByLabel('DNS server address(es)');
+  await dns.fill('1.1.1.1');
+  await expect(editor.getByTitle('Automatic DNS is enabled. Did you intend to disable Automatic DNS?')).toBeVisible();
+  await expect(apply).toBeEnabled(); // only a warning
+  await editor.getByRole('switch', { name: 'Automatic DNS' }).click();
+  await dns.fill('1.1');
+  await expect(apply).toBeDisabled();
+  await dns.fill('1.1.1.1');
+  await apply.click();
+  await expect(editor).toHaveCount(0);
+
+  editor = await attached(page, 'Network Options', '.editor');
+  await editor.getByRole('tab', { name: 'IPv4' }).click();
+  await expect(dns).toHaveValue('1.1.1.1');
+  await expect(editor.getByRole('switch', { name: 'Automatic DNS' })).not.toBeChecked();
+});
+
+test('Wi-Fi: the Security page has the fields of each kind, and a password can be asked for every time', async ({ page }) => {
+  await open(page, 'wifi');
+  const editor = await attached(page, 'Network Options', '.editor');
+  const apply = page.getByRole('button', { name: 'Apply' });
+  await editor.getByRole('tab', { name: 'Security' }).click();
+  const password = editor.getByLabel('Password', { exact: true });
+  await expect(password).toHaveValue('welcome-to-ubuntu');
+  await expect(password).toHaveClass(/dots/);
+  await editor.getByRole('checkbox', { name: 'Show password' }).click();
+  await expect(password).not.toHaveClass(/dots/);
+  await password.fill('short');
+  await expect(apply).toBeDisabled();
+  await editor.getByRole('button', { name: 'Store the password for all users' }).click();
+  await page.getByRole('radio', { name: 'Ask for this password every time' }).click();
+  await expect(password).toHaveValue('');
+  await expect(apply).toBeEnabled();
+  await editor.getByRole('button', { name: 'Security' }).click();
+  await page.getByRole('menuitem', { name: 'WPA & WPA2 Enterprise' }).click();
+  await expect(editor.getByRole('button', { name: 'Authentication' })).toHaveText('TLS');
+  await expect(apply).toBeDisabled();
+});
+
+test('Wi-Fi: Forget Connection asks first, and the network can be joined again', async ({ page }) => {
+  await open(page, 'wifi');
+  const editor = await attached(page, 'Network Options', '.editor');
+  const question = page.getByRole('alertdialog', { name: 'Forget Connection?' });
+  await editor.getByRole('button', { name: 'Forget Connection…' }).click();
+  expect((await question.boundingBox())!.width).toBe(372); // as measured
+  await page.keyboard.press('Escape');
+  await expect(question).toHaveCount(0);
+  await expect(editor).toBeVisible();
+  await editor.getByRole('button', { name: 'Forget Connection…' }).click();
+  await question.getByRole('button', { name: 'Forget' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(top(page).getByText('Connected')).toHaveCount(0);
+  await expect(top(page).getByRole('button', { name: 'Network Options' })).toHaveCount(0);
+  await top(page).getByRole('button', { name: 'Home' }).click();
+  await expect(top(page).getByText('Connected')).toHaveCount(2); // the row and the header
+});
+
+test('Wi-Fi: a hidden network needs a name and a password, and the window grows with its fields', async ({ page }) => {
+  await open(page, 'wifi');
+  const hidden = await attached(page, 'Connect to Hidden Network…', '.hidden-network');
+  const size = async () => { const { width, height } = (await hidden.boundingBox())!; return [width, height]; };
+  const connect = hidden.getByRole('button', { name: 'Connect' });
+  const choose = async (list: string, option: string) => {
+    await hidden.getByRole('button', { name: list }).click();
+    await page.getByRole('menuitem', { name: option, exact: true }).click();
+  };
+  expect(await size()).toEqual([488, 296]); // the sizes are measured
+  await expect(connect).toBeDisabled();
+  await hidden.getByLabel('Network name').fill('cafe');
+  await expect(connect).toBeEnabled();
+  await choose('Wi-Fi security', 'WPA & WPA2 Personal');
+  await expect.poll(size).toEqual([488, 364]);
+  await expect(connect).toBeDisabled();
+  await hidden.getByLabel('Password', { exact: true }).fill('12345678');
+  await expect(connect).toBeEnabled();
+  await choose('Wi-Fi security', 'WPA & WPA2 Enterprise');
+  await expect.poll(size).toEqual([501, 770]);
+  await choose('Authentication', 'LEAP');
+  await expect.poll(size).toEqual([491, 462]);
+  await choose('Wi-Fi security', 'None');
+  await expect.poll(size).toEqual([488, 296]);
+  await connect.click();
+  await expect(hidden).toHaveCount(0);
+});
+
+test('Wi-Fi: the hotspot window says what is wrong, and its icon makes a password', async ({ page }) => {
+  await open(page, 'wifi');
+  const hotspot = await attached(page, 'Turn On Wi-Fi Hotspot…', '.hotspot');
+  const turnOn = hotspot.getByRole('button', { name: 'Turn On' });
+  const password = hotspot.getByLabel('Password', { exact: true });
+  await expect(turnOn).toBeEnabled(); // no password: one is made for you
+  await password.fill('ab');
+  await expect(hotspot.getByText('Must have a minimum of 8 characters')).toBeVisible();
+  await expect(turnOn).toBeDisabled();
+  await hotspot.getByRole('button', { name: 'Generate Random Password' }).click();
+  await expect(password).toHaveValue(/^[A-Za-z0-9]{8}$/);
+  await expect(turnOn).toBeEnabled();
+  await hotspot.getByLabel('Network Name').fill('');
+  await expect(hotspot.getByText('Network name cannot be empty')).toBeVisible();
+  await expect(turnOn).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(hotspot).toHaveCount(0);
+});
+
+test('Bluetooth: its switch, airplane mode, and the link to Downloads', async ({ page }) => {
+  await open(page, 'bluetooth');
+  const enable = top(page).getByRole('switch', { name: 'Enable' });
+  await expect(top(page).getByText('Searching for devices…')).toBeVisible();
+  await enable.click();
+  await expect(top(page).getByText('Bluetooth Turned Off')).toBeVisible();
+  expect((await saved(page)).bluetooth).toBe(false);
+  await page.locator('.panel .status').click();
+  await page.getByRole('dialog', { name: 'System' }).getByRole('switch', { name: 'Airplane Mode' }).click();
+  await page.keyboard.press('Escape');
+  await expect(enable).toBeDisabled();
+  await top(page).getByRole('button', { name: 'Turn Off Airplane Mode' }).click();
+  await expect(enable).toBeChecked();
+  expect(await saved(page)).toMatchObject({ airplane: false, wifi: true, bluetooth: true });
+  await top(page).getByRole('button', { name: 'Downloads' }).click();
+  await expect(page.locator('.window[data-app="files"]')).toBeVisible();
 });

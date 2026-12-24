@@ -329,9 +329,6 @@
   .contents { white-space: pre-line; }
 
   .adw-row .subtitle { user-select: text; }
-  /* row.property: the title small and dim, the value at full size. */
-  .property .titles > :first-child { font-size: smaller; opacity: .55; }
-  .property .subtitle { font-size: inherit; opacity: 1; }
   .value { opacity: .55; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* the Permissions summary is a dim-label; a combo row's value is not */
   .combo .value { opacity: 1; }

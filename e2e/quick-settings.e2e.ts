@@ -40,6 +40,7 @@ test('the system button opens Quick Settings: system row, sliders, the seven til
 });
 
 test('Night Light warms the screen, Dark Style switches the theme, Do Not Disturb shows its icon', async ({ page }) => {
+  await page.clock.setFixedTime('2026-12-14T22:00:00'); // Night Light works from 20:00 to 6:00
   await session(page);
   const qs = await openQs(page);
   await tile(qs, 'Night Light').click();

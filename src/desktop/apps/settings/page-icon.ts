@@ -1,5 +1,5 @@
 // A page's icon, for the Settings list and the Overview's search.
-import { icon } from '../icons';
+import { icon } from '../../shell/panel-icons';
 import type { Page } from './pages';
 
 const icons = import.meta.glob('./icons/*-symbolic.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

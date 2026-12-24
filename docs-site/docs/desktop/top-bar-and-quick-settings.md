@@ -13,7 +13,7 @@ title: Top bar and Quick Settings
   `␣` is an en space. It follows the visitor's locale. A dot appears next to it when there are unseen notifications.
   The clock is centred in the work area (right of the dock), not the screen, as `panel.js` does, and drawn at regular
   weight: Ubuntu's panel rule overrides Yaru's bold.
-- **Right:** status icons in GNOME's order: Night Light (when on), network, Do Not Disturb (when on), Airplane Mode
+- **Right:** status icons in GNOME's order: Night Light (while the screen is warm), network, Do Not Disturb (when on), Airplane Mode
   (when on), volume, power profile (when not Balanced), battery.
 
 Hover draws a 17% highlight; an open menu 28%. The clock's highlight covers only the time, not the dot.
@@ -35,7 +35,7 @@ Click the status icons or press **Super+S**.
 | Wi-Fi | Connected to "Home". Off → no network icon in the top bar. Browser offline → the "no route" icon. |
 | Bluetooth | On/off; there are no devices, so its menu says *No available or connected devices*. |
 | Power Mode | Balanced / Power Saver / Performance. A click toggles between Balanced and the last other mode. |
-| Night Light | A warm 2700 K filter over the whole screen (lock screen included). |
+| Night Light | A warm 2700 K filter over the whole screen (lock screen included), from 20:00 to 6:00. By day the tile is on, but the colour and the top bar's icon wait for the evening, as in GNOME. |
 | Dark Style | Switches the whole theme. |
 | Do Not Disturb | Notifications still arrive but without banners. |
 | Airplane Mode | Turns Wi–Fi and Bluetooth off; turning either back on ends it. |

@@ -1,0 +1,47 @@
+// Settings nothing reads at start-up, so they stay out of the first download.
+// The names and defaults are GSettings', with Ubuntu's overrides. Pure (unit-tested).
+import type { StoreLike } from './settings';
+
+export const PREFS = {
+  // org.gnome.settings-daemon.plugins.color: hours of the day, and kelvin
+  nightFrom: 20,
+  nightTo: 6,
+  nightTemperature: 2700,
+  // org.gnome.settings-daemon.plugins.power and org.gnome.desktop.session, times in seconds
+  powerButton: 'interactive',
+  dimScreen: true,
+  saverWhenLow: true,
+  blank: true,
+  blankDelay: 300,
+  suspendOnBattery: true,
+  suspendOnBatteryDelay: 900,
+  suspendOnAc: false,
+  suspendOnAcDelay: 3600,
+  // org.gnome.desktop.sound, org.gnome.shell.ubuntu and the output's balance
+  overamplify: false,
+  alertSound: 'default',
+  startupSound: false,
+  balance: 0,
+  // the "System Sounds" stream, in percent (the sound server's, not GSettings')
+  systemVolume: 100,
+  systemMuted: false,
+  // org.gnome.desktop.notifications
+  lockScreenNotifications: true,
+};
+export type Prefs = typeof PREFS & { /** One app's notification switches, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
+
+export const PREFS_KEY = 'ubuntu.prefs.v1';
+
+/** A damaged or older save keeps what still fits. */
+export function loadPrefs(store: StoreLike | null): Prefs {
+  let saved: Record<string, unknown> = {};
+  try {
+    const raw: unknown = JSON.parse(store?.getItem(PREFS_KEY) ?? 'null');
+    if (raw && typeof raw === 'object') saved = raw as Record<string, unknown>;
+  } catch {
+    /* damaged: the defaults */
+  }
+  const fits = Object.entries(PREFS).map(([k, v]) => [k, typeof saved[k] === typeof v ? saved[k] : v]);
+  const apps = Object.entries(saved.apps && typeof saved.apps === 'object' ? saved.apps : {}).filter(([, v]) => typeof v === 'boolean');
+  return { ...Object.fromEntries(fits), apps: Object.fromEntries(apps) } as Prefs;
+}

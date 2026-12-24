@@ -128,13 +128,27 @@ test('from the Utilities folder it opens on the start page, and Open Files asks 
   await expect(page.getByRole('dialog', { name: 'Open Image' })).toBeVisible();
 });
 
-test('with a picture open the menu items are enabled, and a long delete heading wraps at the smaller size', async ({ page }) => {
+test('with a picture open the menu items are enabled', async ({ page }) => {
   await open(page, 'photo.svg');
   await page.keyboard.press('F10');
   for (const name of ['Open With…', 'Print…', 'Set as Background…', 'Help', 'Keyboard Shortcuts']) await expect(page.getByRole('menuitem', { name })).toBeEnabled();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Shift+Delete');
-  const heading = page.getByRole('alertdialog').getByRole('heading', { name: 'Permanently Delete Image?' });
-  // adw-alert-dialog.c allocate_heading: the .title-2 text does not fit 252px, so .title-4 shows
-  await expect(heading).toHaveCSS('font-weight', '700'); // .title-2 is 800
+});
+
+test('the delete question is up to 372px wide, and its heading is smaller where it does not fit', async ({ page }) => {
+  await session(page);
+  await page.route('**/test/img/shot2.svg', (r) => r.fulfill({ body: svg([200, 300, '#0e8420']), contentType: 'image/svg+xml' }));
+  const question = page.getByRole('alertdialog');
+  const heading = question.getByRole('heading', { name: 'Permanently Delete Image?' });
+  // adw-alert-dialog.c measure_child and allocate_heading: .title-2 is 800, .title-4 is 700
+  for (const [name, inWindow, wide, weight] of [['photo.svg', 800, 372, '800'], ['shot2.svg', 360, 300, '700']] as const) {
+    await page.locator(`.desktop-icon[data-path="${DESK}/${name}"]`).dblclick();
+    await expect.poll(async () => (await viewer(page).last().boundingBox())?.width).toBe(inWindow);
+    await page.keyboard.press('Shift+Delete');
+    await expect(heading).toHaveCSS('font-weight', weight);
+    expect((await question.boundingBox())!.width).toBe(wide);
+    await page.keyboard.press('Escape');
+    await expect(question).toHaveCount(0);
+    await viewer(page).getByRole('button', { name: 'Close' }).click();
+    await expect(viewer(page)).toHaveCount(0);
+  }
 });

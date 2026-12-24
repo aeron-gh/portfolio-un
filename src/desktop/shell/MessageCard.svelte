@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { timeSpan, type Notice } from '../system/notifications';
 
   let { notice, now, banner = false, onactivate, onclose }: {

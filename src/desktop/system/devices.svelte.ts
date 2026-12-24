@@ -1,7 +1,7 @@
 // Hardware the shell reports: the battery (Battery Status API, Chromium only) and whether the browser is online.
 import type { BatteryReading } from './battery';
 
-export const devices: { battery: BatteryReading | null; online: boolean } = $state({ battery: null, online: true });
+export const devices: { battery: BatteryReading | null; online: boolean; /** Night Light colours the screen now. */ nightLight: boolean } = $state({ battery: null, online: true, nightLight: false });
 
 type BatteryManager = EventTarget & BatteryReading;
 

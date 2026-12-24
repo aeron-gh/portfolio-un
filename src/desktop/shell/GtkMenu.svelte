@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import type { GtkItem } from './desktop-menu';
   let layer: Layer | undefined;

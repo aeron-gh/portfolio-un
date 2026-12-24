@@ -1,7 +1,8 @@
 // Ubuntu 26.04's commands: uutils 0.10.0, except GNU 9.7's cp, mv and rm.
 import { appFor } from '../open';
 import { basename, dirname, HOME, resolvePath, type FsNode } from '../../fs/vfs';
-import { HOST, USER, why, type Ctx, type Program } from './shell';
+import { HOST } from '../host';
+import { USER, why, type Ctx, type Program } from './shell';
 
 // ---- shared ------------------------------------------------------------------
 

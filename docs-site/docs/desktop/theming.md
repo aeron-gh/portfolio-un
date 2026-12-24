@@ -78,7 +78,7 @@ selection) reads `--accent`.
 
 Icons are the real **Yaru** files, downloaded by `scripts/fetch-ubuntu-assets.ts` from a pinned Yaru commit and
 committed under `src/desktop/assets/icons/`. The login loads the address of every icon in that folder, so an icon only a
-later part draws is kept with that part: `apps/icons/` for the apps, `shell/icons/` for Quick Settings, and a folder of
+later part draws is kept with that part: `apps/icons/` for the apps, `shell/icons/` for the shell's menus, and a folder of
 its own in some apps.
 
 - **Full-colour icons** (apps, folders, file types) are PNGs at 96 px (Yaru's `48x48@2x`), so they stay sharp on
@@ -132,8 +132,10 @@ waits.
 
 ## Night Light and brightness
 
-- **Night Light** puts a warm layer over the whole screen with `mix-blend-mode: multiply`. Its colour matches GNOME's
-  default 2700 K. Multiply lowers green and blue the same way GNOME's colour ramp does.
+- **Night Light** puts a warm layer over the whole screen with `mix-blend-mode: multiply`, in the evening and at night
+  (`system/night-light.ts`). It warms in the hour before its first time, and cools in the hour before its last one. The
+  colour matches GNOME's, 2700 K unless [Settings](./settings.md) says otherwise. Multiply lowers green and blue the
+  same way GNOME's colour ramp does. A change takes five seconds.
 - **Brightness** below 100 puts a black layer on top with some opacity. Neither layer catches clicks.
 
 ## Reduced motion
