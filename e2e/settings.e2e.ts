@@ -648,3 +648,42 @@ test('Bluetooth: its switch, airplane mode, and the link to Downloads', async ({
   await top(page).getByRole('button', { name: 'Downloads' }).click();
   await expect(page.locator('.window[data-app="files"]')).toBeVisible();
 });
+
+test('Multitasking: the number of workspaces counts only when it is fixed, and one workspace turns two groups off', async ({ page }) => {
+  await open(page, 'multitasking');
+  const panel = top(page);
+  const number = panel.getByRole('spinbutton', { name: 'Number of Workspaces' });
+  await expect(number).toHaveValue('4');
+  await expect(number).toBeDisabled();
+  await panel.getByRole('radio', { name: 'Fixed Number of Workspaces' }).click();
+  await expect(number).toBeEnabled();
+  await number.fill('99');
+  await number.press('Enter');
+  await expect(number).toHaveValue('36'); // Mutter's limit
+  await number.press('ArrowUp');
+  await expect(number).toHaveValue('36');
+  await number.fill('2');
+  await number.press('Enter');
+  const current = panel.getByRole('radio', { name: 'Include apps from the current workspace only' });
+  await expect(current).toBeEnabled();
+  await number.press('ArrowDown');
+  await number.press('ArrowDown');
+  await expect(number).toHaveValue('1');
+  await expect(current).toBeDisabled();
+  await expect(panel.getByRole('radio', { name: 'Workspaces on all displays' })).toBeDisabled();
+  await expect(panel.getByRole('radio', { name: 'Include apps from each monitor only' })).toBeEnabled();
+  await panel.getByRole('radio', { name: 'Dynamic Workspaces' }).click();
+  await expect(current).toBeEnabled();
+});
+
+test('Multitasking: a row with a picture is as high as the real one, and a click on the picture turns it on', async ({ page }) => {
+  await open(page, 'multitasking');
+  const corner = top(page).getByRole('switch', { name: 'Hot Corner' });
+  const box = (await corner.boundingBox())!;
+  expect([box.width, box.height]).toEqual([558, 232]); // as measured
+  await expect(corner).toHaveAttribute('aria-checked', 'false');
+  await corner.click({ position: { x: 279, y: 140 } });
+  await expect(corner).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ubuntu.prefs.v1')!).hotCorner)).toBe(true);
+});

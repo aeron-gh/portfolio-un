@@ -25,6 +25,14 @@ export const PREFS = {
   // the "System Sounds" stream, in percent (the sound server's, not GSettings')
   systemVolume: 100,
   systemMuted: false,
+  // org.gnome.desktop.interface, org.gnome.mutter, org.gnome.shell.app-switcher and the dock's isolate-monitors
+  hotCorner: false,
+  edgeTiling: false, // Ubuntu's tiling extension turns it off
+  dynamicWorkspaces: true,
+  workspaces: 4,
+  primaryOnly: true,
+  currentWorkspaceOnly: false,
+  eachMonitorOnly: false,
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };

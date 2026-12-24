@@ -4,19 +4,20 @@
   import { icon } from '../icons';
   import './adw.css';
 
-  // GtkSpinButton, vertical and wrapping: more above the number, less below it.
-  let { value, min, max, text, label, disabled = false, onchange }: {
+  // GtkSpinButton, vertical and wrapping: more above the number, less below it. `row`: AdwSpinRow's, which stops at its ends.
+  let { value, min, max, text, label, row = false, disabled = false, onchange }: {
     value: number;
     min: number;
     max: number;
     /** The number as it is shown. */
     text: string;
     label: string;
+    row?: boolean;
     disabled?: boolean;
     onchange: (value: number) => void;
   } = $props();
 
-  const by = (n: number) => onchange(value + n > max ? min : value + n < min ? max : value + n);
+  const by = (n: number) => onchange(row ? Math.min(max, Math.max(min, value + n)) : value + n > max ? min : value + n < min ? max : value + n);
   /** What was typed counts once the field is left or Enter is pressed; anything else goes back. */
   function commit(e: Event) {
     const field = e.currentTarget as HTMLInputElement;
@@ -50,17 +51,18 @@
   <button
     tabindex="-1"
     aria-hidden="true"
-    {disabled}
+    disabled={disabled || (row && value === (n > 0 ? max : min))}
     onpointerdown={(e) => press(e, n)}
     onpointerup={release}
     onpointerleave={release}
   ><span class="sym" style:--icon={`url(${icon(n > 0 ? 'value-increase-symbolic' : 'value-decrease-symbolic')})`}></span></button>
 {/snippet}
 
-<span class="spin">
-  {@render button(1)}
+<span class="spin" class:row>
+  {#if !row}{@render button(1)}{/if}
   <input role="spinbutton" inputmode="numeric" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} value={text} {disabled} onchange={commit} {onkeydown} />
   {@render button(-1)}
+  {#if row}{@render button(1)}{/if}
 </span>
 
 <style>
@@ -75,4 +77,11 @@
   button:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
   button:active { background: color-mix(in srgb, currentColor 16%, transparent); }
   button:disabled { opacity: .3; } /* button.flat:disabled */
+  /* row.spin spinbutton: the number at the right, then less and more as round buttons. */
+  .row { flex: 1; flex-direction: row; align-items: center; gap: 6px; width: auto; background: none; }
+  .row:focus-within { outline: none; }
+  .row input { flex: 1; min-width: 0; text-align: right; }
+  .row button, .row button:last-child { flex: none; width: 30px; height: 30px; margin: 10px 2px; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 10%, transparent); }
+  .row button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+  .row button:active { background: color-mix(in srgb, currentColor 30%, transparent); }
 </style>

@@ -1,15 +1,25 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import './adw.css';
 
   // AdwActionRow with a GtkCheckButton of a group before its title.
-  let { title, subtitle, checked, onselect }: { title: string; subtitle?: string; checked: boolean; onselect: () => void } = $props();
+  let { title, subtitle, checked, disabled = false, onselect, children }: {
+    title: string;
+    subtitle?: string;
+    checked: boolean;
+    disabled?: boolean;
+    onselect: () => void;
+    /** Below the texts. */
+    children?: Snippet;
+  } = $props();
 </script>
 
-<button class="adw-row activatable" role="radio" aria-checked={checked} aria-label={title} onclick={onselect}>
+<button class="adw-row activatable" role="radio" aria-checked={checked} aria-label={title} {disabled} onclick={onselect}>
   <span class="radio" class:checked></span>
   <span class="titles">{title}{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}</span>
+  {@render children?.()}
 </button>
 
 <style>
