@@ -36,6 +36,12 @@ describe('settings', () => {
     expect(s.clock24).toBeNull();
   });
 
+  test('no wallpaper is chosen until the visitor picks one', () => {
+    expect(DEFAULTS.wallpaper).toBeNull();
+    expect(loadSettings(memory({ [SETTINGS_KEY]: JSON.stringify({ wallpaper: 7 }) })).wallpaper).toBeNull();
+    expect(loadSettings(memory({ [SETTINGS_KEY]: JSON.stringify({ wallpaper: 'Vor' }) })).wallpaper).toBe('Vor');
+  });
+
   test('saved settings round-trip', () => {
     const m = memory();
     const s = { ...DEFAULTS, style: 'dark' as const, accent: 'teal' as const, clock24: true, wifi: false, muted: true, lastPowerMode: 'performance' as const };

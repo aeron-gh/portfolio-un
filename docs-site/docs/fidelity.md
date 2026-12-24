@@ -20,6 +20,7 @@ real thing.** That means no value is guessed. Every size, colour, delay and labe
 | Files | Nautilus's source with Ubuntu's `debian/patches` applied, `ubuntu-settings`, `xdg-user-dirs-gtk` | 50.2.2 |
 | Files search | `localsearch` (what is indexed), `tinysparql` (how words are read and matched), Snowball's English stemmer, SQLite FTS5 (`bm25`, `snippet`) | 3.11.2, 3.11.0, 3.0.1, 3.46.1 |
 | Dragging | Mutter (keys, cursor, a drop that does nothing), GTK (scrolling near an edge), libadwaita (drop colours) | 50.1, 4.22.2, 1.9 |
+| Settings | `gnome-control-center`'s source with Ubuntu's patches applied | 50.3 |
 | Desktop icons | Desktop Icons NG (`desktopManager.js`, `askRenamePopup.js`) | 26.04 |
 | Desktop right-click menus | The Yaru GTK3 theme | Yaru commit `7f18973e` |
 | Icons | Yaru icon theme | Yaru commit `7f18973e` |

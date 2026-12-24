@@ -6,7 +6,7 @@
   import { tick } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
   import { basename, HOME } from '../../fs/vfs';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { launch } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';

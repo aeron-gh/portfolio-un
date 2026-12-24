@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';

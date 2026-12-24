@@ -1,19 +1,21 @@
 <script lang="ts">
-  import { TEST_MODE, appById, availableApps, type AppId } from '../apps/registry';
+  import { TEST_MODE, appById, availableApps, isAvailable, type AppId } from '../apps/registry';
   import { fs } from '../fs/fs.svelte';
   import { icon } from '../icons';
   import { launch } from '../wm/wm.svelte';
   import { iconFor } from './file-icons';
   import { hideOverview, overview } from './overview.svelte';
   import { openPath } from '../apps/opener';
-  import { MAX_ROWS, fileHits, searchApps, searchPanels } from './search';
+  import { pageIcon } from '../apps/settings/page-icon';
+  import { searchPages } from '../apps/settings/pages';
+  import { MAX_ROWS, fileHits, searchApps } from './search';
 
   // Search providers belong to apps: file results need Files, settings panels need Settings.
   const filesOn = appById('files').built || TEST_MODE;
-  const settingsOn = appById('settings').built || TEST_MODE;
+  const settingsOn = isAvailable(appById('settings'));
   const apps = $derived(searchApps(availableApps(), overview.query));
   const files = $derived(filesOn ? fileHits(fs().search(overview.query, MAX_ROWS)) : []);
-  const panels = $derived(settingsOn ? searchPanels(overview.query) : []);
+  const panels = $derived(settingsOn ? searchPages(overview.query).slice(0, MAX_ROWS) : []);
   const empty = $derived(!apps.length && !files.length && !panels.length);
 
   function run(id: AppId) {
@@ -27,11 +29,16 @@
     hideOverview();
   }
 
+  function openPage(page: string) {
+    void launch('settings', { page });
+    hideOverview();
+  }
+
   /** Enter in the search entry opens the first result. */
   export function activateFirst(): void {
     if (apps[0]) run(apps[0].id);
     else if (files[0]) openFile(files[0].path);
-    else if (panels[0]) hideOverview();
+    else if (panels[0]) openPage(panels[0].id);
   }
 </script>
 
@@ -67,10 +74,15 @@
     {/if}
     {#if panels.length}
       <section class="search-section-content" aria-label="Settings">
-        <div class="provider"><img src={icon('application-x-executable')} alt="" width="48" height="48" /><span>Settings</span></div>
+        <div class="provider"><img src={icon('org.gnome.Settings')} alt="" width="48" height="48" /><span>Settings</span></div>
         <ul>
-          {#each panels as p (p.id)}
-            <li class="list-search-result"><span class="title">{p.name}</span></li>
+          {#each panels as p, i (p.id)}
+            <li>
+              <button class="list-search-result" class:first={!apps.length && !files.length && i === 0} onclick={() => openPage(p.id)}>
+                <span class="sym page" style:--icon={`url(${pageIcon(p)})`}></span>
+                <span class="title">{p.name}</span><span class="description">{p.description}</span>
+              </button>
+            </li>
           {/each}
         </ul>
       </section>
@@ -94,4 +106,5 @@
   .list-search-result { display: flex; align-items: center; gap: 12px; padding: 6px; border-radius: 13.2px; }
   .list-search-result:hover { background: #494949; }
   .description { color: #a5a5a5; }
+  .sym.page { width: 24px; height: 24px; }
 </style>

@@ -35,6 +35,8 @@ export const ADW_ACCENTS: Record<Accent, Record<'light' | 'dark', readonly [colo
 export type Settings = {
   style: Style;
   accent: Accent;
+  /** A name from wallpapers.ts, or null (Ubuntu's own) until one is chosen. */
+  wallpaper: string | null;
   nightLight: boolean;
   powerMode: PowerMode;
   /** The Power Mode tile switches between Balanced and the last other profile. */
@@ -53,6 +55,7 @@ export type Settings = {
 export const DEFAULTS: Settings = {
   style: 'system',
   accent: 'orange',
+  wallpaper: null,
   nightLight: false,
   powerMode: 'balanced',
   lastPowerMode: 'power-saver',
@@ -87,6 +90,7 @@ export function loadSettings(store: StoreLike | null): Settings {
   return {
     style: r.style === 'light' || r.style === 'dark' || r.style === 'system' ? r.style : DEFAULTS.style,
     accent: typeof r.accent === 'string' && Object.hasOwn(ACCENTS, r.accent) ? (r.accent as Accent) : DEFAULTS.accent,
+    wallpaper: typeof r.wallpaper === 'string' ? r.wallpaper : DEFAULTS.wallpaper,
     nightLight: typeof r.nightLight === 'boolean' ? r.nightLight : DEFAULTS.nightLight,
     powerMode: r.powerMode === 'power-saver' || r.powerMode === 'performance' || r.powerMode === 'balanced' ? r.powerMode : DEFAULTS.powerMode,
     lastPowerMode: r.lastPowerMode === 'performance' ? 'performance' : 'power-saver',

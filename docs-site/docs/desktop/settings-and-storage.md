@@ -12,7 +12,7 @@ device and is never sent anywhere.
 
 | Key | What it holds | Written by |
 | --- | --- | --- |
-| `ubuntu.settings.v1` | Style, accent, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode | `system/settings.ts` |
+| `ubuntu.settings.v1` | Style, accent, wallpaper, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode | `system/settings.ts` |
 | `ubuntu.fs.v1` | The visitor's file changes (the overlay, see [File system](./file-system.md)) | `fs/vfs.ts` |
 | `ubuntu.desktop-icons.v1` | Where each desktop icon sits (`path → cell`) | `shell/DesktopIcons.svelte` |
 | `ubuntu.desktop-arrange.v1` | The "Arrange By" choices | `shell/desktop-arrange.ts` |
@@ -23,6 +23,7 @@ device and is never sent anywhere.
 | `ubuntu.welcome.v1` | `1` once the "Welcome to Ubuntu 26.04 LTS" note has been shown | `system/notifications.svelte.ts` |
 | `ubuntu.text-editor.v1` | Text Editor's theme choice and its recent documents | `apps/text-editor/session.svelte.ts` |
 | `ubuntu.files.v1` | Files' view, zoom levels, hidden files and each folder's sort | `apps/files/session.svelte.ts` |
+| `ubuntu.control-center.v1` | The page [Settings](./settings.md) showed last | `apps/settings/Settings.svelte` |
 | `theme` | The **homepage's** theme: `light`, `dark` or `system` | `src/scripts/theme.ts` |
 
 The `.v1` at the end is a version number. If a saved shape ever has to change in a way old data can't fit, the key

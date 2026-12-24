@@ -1,7 +1,7 @@
 // The icons only Files uses, next to it so they load with it. Each file icon comes at two sizes.
 import { fs, fsState } from '../../fs/fs.svelte';
 import type { FsNode } from '../../fs/vfs';
-import { icon } from '../../icons';
+import { icon } from '../icons';
 import { customIconPath, imageUrl } from '../../shell/file-icons';
 
 const files = import.meta.glob('./icons/**/*.{png,svg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

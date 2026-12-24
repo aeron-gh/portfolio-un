@@ -6,7 +6,7 @@ const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };
   return { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => { data[k] = v; }, data };
 };
-const test2 = APPS.filter((a) => a.testOnly);
+const test2 = APPS.filter((a) => a.id.startsWith('test-'));
 
 describe('app grid', () => {
   test('the grid fits tiles the way iconGrid.js does: 10 × 5 at 1920×1080', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { wm } from '../../wm/wm.svelte';
   import { sym } from './icons';
   import { commonPrefix, completions, typedLocation, type Listing } from './location';

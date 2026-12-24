@@ -1,13 +1,14 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import Slider from './Slider.svelte';
-  import { icon } from '../icons';
+  import { icon } from './panel-icons';
   import { systemAction, type SystemAction } from '../system/actions';
   import { batteryIcon, batteryLabel } from '../system/battery';
   import { devices } from '../system/devices.svelte';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { dispatch } from '../system/session.svelte';
   import type { PowerMode } from '../system/settings';
+  import { updateLook } from '../system/look';
   import { currentStyle, settings, updateSettings } from '../system/settings.svelte';
   import { closePanel } from './panel.svelte';
   import { PROFILES, powerModeClick, profileOf, setRadio, volumeIcon, wifiIcon, type Radios } from './quick-settings';
@@ -62,7 +63,7 @@
       menu: 'power-mode', menuLabel: 'Open power profiles menu',
     },
     { id: 'night-light', title: 'Night Light', icon: 'night-light-symbolic', checked: settings.nightLight, toggle: () => updateSettings({ nightLight: !settings.nightLight }) },
-    { id: 'dark-style', title: 'Dark Style', icon: 'dark-mode-symbolic', checked: dark, toggle: () => updateSettings({ style: dark ? 'light' : 'dark' }) },
+    { id: 'dark-style', title: 'Dark Style', icon: 'dark-mode-symbolic', checked: dark, toggle: () => updateLook({ style: dark ? 'light' : 'dark' }) },
     { id: 'dnd', title: 'Do Not Disturb', icon: 'notifications-disabled-symbolic', checked: settings.dnd, toggle: () => updateSettings({ dnd: !settings.dnd }) },
     { id: 'airplane', title: 'Airplane Mode', icon: 'airplane-mode-symbolic', checked: settings.airplane, toggle: () => radio('airplane', !settings.airplane) },
   ]);

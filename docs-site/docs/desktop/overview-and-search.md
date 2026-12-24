@@ -25,9 +25,9 @@ thumbnail to move it there. Workspace thumbnails appear when there is more than 
 
 The search entry ("Type to search") has no focus when the Overview opens, as in GNOME. Start typing anywhere and the
 text goes into it. App results come
-first, then one section per search provider, at most 5 rows each. Search providers belong to apps (files need Files,
-settings need Settings), so until those apps exist only app results show. Esc clears the search first, then closes the
-Overview.
+first, then one section per search provider, at most 5 rows each. Search providers belong to apps: files need Files, and
+settings pages need [Settings](./settings.md), which visitors do not have yet. Esc clears the search first, then closes
+the Overview.
 
 ## App grid
 

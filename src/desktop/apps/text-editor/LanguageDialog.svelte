@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import Dialog from '../adw/Dialog.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';
   import SearchEntry from '../adw/SearchEntry.svelte';

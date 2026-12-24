@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { close, minimize, toggleMaximize } from '../../wm/wm.svelte';
   import './focus-ring';

@@ -84,7 +84,8 @@
 /* AdwPreferencesPage's AdwClamp: max 600px, easing in from 400px (adw-clamp-layout.c). */
 /* Width is floored and the odd pixel goes right, like GTK. The parent must be a container. */
 .adw-clamp {
-  --w:min(100cqw,round(down,400px + 200px*(1 - pow(1 - clamp(0,tan(atan2(100cqw - 400px,600px)),1),3)),1px)); /* kept as written */
+  /* --clamp-min: the content's own minimum width, when that is over 400px. Kept as written. */
+  --w:min(100cqw,round(down,var(--clamp-min,400px) + (600px - var(--clamp-min,400px))*(1 - pow(1 - clamp(0,tan(atan2(100cqw - var(--clamp-min,400px),3*(600px - var(--clamp-min,400px)))),1),3)),1px));
   width: var(--w); margin-left: round(down, (100cqw - var(--w)) / 2, 1px); padding-inline: 12px;
 }
 

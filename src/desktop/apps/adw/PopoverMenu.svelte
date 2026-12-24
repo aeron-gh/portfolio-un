@@ -21,7 +21,7 @@
   import bullet from './assets/bullet-symbolic.svg?url';
   import check from './assets/check-symbolic.svg?url';
   import previous from './assets/go-previous-symbolic.svg?url';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { tick } from 'svelte';
 
   // GtkPopoverMenu (libadwaita 1.9 style): sections split by separators; items 32px high with the accelerator dimmed

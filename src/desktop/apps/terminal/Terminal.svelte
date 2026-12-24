@@ -15,7 +15,7 @@
   // Terminal: Ptyxis 50.1 as Ubuntu builds it (ptyxis-window.ui, ptyxis-terminal.ui, Ubuntu palette).
   import { tick, untrack } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { currentStyle } from '../../system/settings.svelte';
   import { useWindow } from '../../wm/window-context';
   import { close, fitToContent, launch } from '../../wm/wm.svelte';

@@ -18,6 +18,8 @@ export type AppEntry = {
   testOnly?: boolean;
   folder?: 'Utilities';
   window: { w: number; h: number; minW: number; minH: number };
+  /** One window at most: opening the app again brings it forward, and hands it the new arguments. */
+  single?: boolean;
   /** The first size when it opens with no file, if that differs. */
   empty?: { w: number; h: number };
   load?: () => Promise<{ default: Component<AppProps> }>;
@@ -29,7 +31,6 @@ export type AppEntry = {
   actions?: { id: string; label: string }[];
 };
 
-const WIDE = { w: 1100, h: 720, minW: 450, minH: 300 };
 const NORMAL = { w: 900, h: 640, minW: 360, minH: 240 };
 
 export const APPS: AppEntry[] = [
@@ -65,7 +66,12 @@ export const APPS: AppEntry[] = [
     load: () => import('./app-center/AppCenter.svelte'),
   },
   { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', keywords: ['documentation', 'manual'], built: false, window: NORMAL },
-  { id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'configuration'], built: false, window: WIDE },
+  {
+    // testOnly until enough of its pages are built.
+    id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', keywords: ['preferences', 'settings'], built: true, testOnly: true, single: true,
+    window: { w: 980, h: 640, minW: 360, minH: 200 }, // cc-window.blp
+    load: () => import('./settings/Settings.svelte'),
+  },
   {
     id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', keywords: ['photo', 'picture'], built: true,
     folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS

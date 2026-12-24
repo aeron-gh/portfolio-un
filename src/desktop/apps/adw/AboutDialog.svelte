@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { icon as themed } from '../../icons';
+  import { icon as themed } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
   import { openUrl } from '../web';
@@ -14,7 +14,7 @@
   // AdwAboutDialog (libadwaita 1.9, adw-about-dialog.ui): a 360px dialog over its window. The main page shows the
   // icon, name, developer and version, then rows; Credits and Legal are pages of an AdwNavigationView (Esc or Alt+Left
   // goes back, Esc on the main page closes). Rows for things this desktop cannot show are insensitive.
-  let { name, appIcon, developer, version, releaseNotes = false, website, supportUrl, issueUrl, credits, copyright, license, onclose }: {
+  let { name, appIcon, developer, version, releaseNotes = false, website, supportUrl, issueUrl, troubleshooting = true, credits, copyright, license, onclose }: {
     name: string;
     appIcon: string;
     developer: string;
@@ -25,7 +25,10 @@
     /** Adds Support Questions, as support-url does. */
     supportUrl?: string;
     issueUrl: string;
-    credits: { title: string; people: string[] }[];
+    /** debug-info: without it there is no Troubleshooting row. */
+    troubleshooting?: boolean;
+    /** Without any there is no Credits row. */
+    credits?: { title: string; people: string[] }[];
     copyright: string;
     license: { name: string; url: string };
     onclose: () => void;
@@ -98,17 +101,17 @@
                 <button class="adw-row activatable" onclick={() => openUrl(supportUrl!)}><span class="titles">Support Questions</span><span class="sym" style:--icon={`url(${external})`}></span></button>
               {/if}
               <button class="adw-row activatable" onclick={() => openUrl(issueUrl)}><span class="titles">Report an Issue</span><span class="sym" style:--icon={`url(${external})`}></span></button>
-              <button class="adw-row activatable"><span class="titles">Troubleshooting</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
+              {#if troubleshooting}<button class="adw-row activatable"><span class="titles">Troubleshooting</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>{/if}
             </div>
             <div class="adw-boxed-list">
-              <button class="adw-row activatable" onclick={() => go('credits')}><span class="titles">Credits</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
+              {#if credits}<button class="adw-row activatable" onclick={() => go('credits')}><span class="titles">Credits</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>{/if}
               <button class="adw-row activatable" onclick={() => go('legal')}><span class="titles">Legal</span><span class="sym" style:--icon={`url(${themed('go-next-symbolic')})`}></span></button>
             </div>
           </div>
         </div>
       {:else if page === 'credits'}
         <div class="subpage">
-          {#each credits as section (section.title)}
+          {#each credits ?? [] as section (section.title)}
             <div class="adw-group">
               <h3 class="heading">{section.title}</h3>
               <div class="adw-boxed-list">

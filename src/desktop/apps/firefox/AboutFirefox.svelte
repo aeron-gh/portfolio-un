@@ -3,7 +3,7 @@
 <script lang="ts">
   // aboutDialog.xhtml with the official branding (branding/aboutDialog.css)
   import { onMount, tick } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { close, minimize, toggleMaximize } from '../../wm/wm.svelte';
   import type { AppProps } from '../registry';

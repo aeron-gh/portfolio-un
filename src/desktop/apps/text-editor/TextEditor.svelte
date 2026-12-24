@@ -2,7 +2,7 @@
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
   import { dirname, HOME } from '../../fs/vfs';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { close, focus, guardClose, launch } from '../../wm/wm.svelte';
   import AboutDialog from '../adw/AboutDialog.svelte';

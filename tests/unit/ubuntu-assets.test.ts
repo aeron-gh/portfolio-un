@@ -20,9 +20,21 @@ describe('real Ubuntu assets', () => {
   });
 
   test('wallpapers are AVIF and at most 250 KB each', () => {
-    for (const f of ['ubuntu-light.avif', 'ubuntu-dark.avif']) {
-      expect(statSync(`${A}/wallpapers/${f}`).size).toBeLessThanOrEqual(250 * 1024);
+    const files = readdirSync(`${A}/wallpapers`).filter((f) => f.endsWith('.avif'));
+    expect(files).toContain('ubuntu-light.avif');
+    for (const f of files) expect(statSync(`${A}/wallpapers/${f}`).size, f).toBeLessThanOrEqual(250 * 1024);
+  });
+
+  test('every wallpaper has its pictures and a small one for Settings', () => {
+    const files = new Set(readdirSync(`${A}/wallpapers`));
+    const thumbs = readdirSync('src/desktop/apps/settings/thumbs');
+    const named = [...readFileSync('src/desktop/system/wallpapers.ts', 'utf8').matchAll(/^  \['[^']+', '([^']+)'(?:, '([^']+)')?\]/gm)];
+    expect(named).toHaveLength(19); // ubuntu-wallpapers 26.04.2 lists 19
+    for (const [, light, dark] of named) {
+      for (const f of [light, dark]) if (f) expect(files.has(`${f}.avif`), f).toBe(true);
+      expect(thumbs, light).toContain(`${dark ? light.replace(/-light$/, '') : light}.avif`);
     }
+    for (const f of thumbs) expect(statSync(`src/desktop/apps/settings/thumbs/${f}`).size, f).toBeLessThanOrEqual(20 * 1024);
   });
 
   test('wallpaper placeholders are tiny data URLs', () => {
@@ -51,9 +63,9 @@ describe('real Ubuntu assets', () => {
       'places/user-home.png', 'places/user-desktop.png', 'places/folder.png', 'places/user-trash.png',
       'places/distributor-logo-symbolic.svg',
       'mimetypes/text-x-generic.png', 'mimetypes/text-markdown.png', 'mimetypes/application-pdf.png', 'mimetypes/image-x-generic.png',
-      'actions/go-next-symbolic.svg', 'actions/view-app-grid-symbolic.svg',
-      'status/network-wireless-signal-excellent-symbolic.svg', 'status/network-wireless-offline-symbolic.svg',
-      'status/audio-volume-high-symbolic.svg', 'status/battery-missing-symbolic.svg',
+      'actions/go-next-symbolic.svg',
+      'status/network-wireless-signal-excellent-symbolic.svg',
+      'status/audio-volume-high-symbolic.svg',
       'status/battery-level-100-charged-symbolic.svg', 'status/battery-level-50-symbolic.svg', 'status/battery-level-50-charging-symbolic.svg',
     ];
     const missing = needed.filter((p) => !existsSync(`${A}/icons/${p}`));
@@ -62,24 +74,37 @@ describe('real Ubuntu assets', () => {
 
   test('every icon the interaction layer uses is present', () => {
     const needed = [
-      'actions/view-app-grid-ubuntu-symbolic.svg', 'actions/edit-find-symbolic.svg', 'actions/edit-clear-symbolic.svg',
-      'actions/system-lock-screen-symbolic.svg', 'actions/system-shutdown-symbolic.svg',
-      'ui/window-minimize-symbolic.svg', 'ui/window-maximize-symbolic.svg', 'ui/window-restore-symbolic.svg', 'ui/window-close-symbolic.svg',
-      'ui/pan-start-symbolic.svg', 'ui/pan-end-symbolic.svg', 'ui/pan-down-symbolic.svg',
+      'actions/view-app-grid-ubuntu-symbolic.svg', 'actions/edit-find-symbolic.svg', 
+      'ui/window-close-symbolic.svg',
+      'ui/pan-start-symbolic.svg', 'ui/pan-end-symbolic.svg',
       'status/network-wireless-disabled-symbolic.svg', 'status/network-wireless-no-route-symbolic.svg',
-      'status/bluetooth-active-symbolic.svg', 'status/bluetooth-disabled-symbolic.svg',
       'status/power-profile-balanced-symbolic.svg', 'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
       'status/night-light-symbolic.svg', 'status/notifications-disabled-symbolic.svg', 'status/airplane-mode-symbolic.svg',
       'status/audio-volume-muted-symbolic.svg', 'status/audio-volume-low-symbolic.svg', 'status/audio-volume-medium-symbolic.svg',
-      'status/display-brightness-symbolic.svg', 'status/user-trash-full.png', 'mimetypes/application-x-executable.png',
-      'actions/dark-mode-symbolic.svg', 'status/no-notifications-symbolic.svg', 'actions/ornament-check-symbolic.svg',
+      'status/user-trash-full.png', 'mimetypes/application-x-executable.png',
+      'status/no-notifications-symbolic.svg', 'actions/ornament-check-symbolic.svg',
       'actions/ornament-dot-checked-symbolic.svg', 'actions/ornament-dot-unchecked-symbolic.svg', 'actions/preview-close-symbolic.svg', 'status/message-indicator-symbolic.svg',
       'actions/group-collapse-symbolic.svg', 'actions/notification-expand-symbolic.svg', 'actions/cog-wheel-symbolic.svg',
       'org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
-      'devices/network-wireless-symbolic.svg', 'status/network-wireless-encrypted-symbolic.svg', 'actions/object-select-symbolic.svg',
+      'devices/network-wireless-symbolic.svg', 'actions/object-select-symbolic.svg',
     ];
     const missing = needed.filter((p) => !existsSync(`${A}/icons/${p}`));
     expect(missing).toEqual([]);
+  });
+
+  test('an icon only a later-loaded part draws is kept with it, so the login does not load its address', () => {
+    const names = (dir: string) => readdirSync(dir).map((f) => f.replace('-symbolic.svg', '')).sort();
+    expect(names('src/desktop/shell/icons')).toEqual([
+      'bluetooth-active', 'bluetooth-disabled', 'dark-mode', 'display-brightness', 'network-wireless-encrypted', 'org.gnome.Settings', 'screenshooter', 'system-lock-screen', 'system-shutdown',
+    ]);
+    expect(names('src/desktop/apps/icons')).toEqual([
+      'document-open', 'document-open-recent', 'edit-clear', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
+      'value-decrease', 'value-increase', 'window-maximize', 'window-minimize', 'window-restore', 'zoom-in', 'zoom-out',
+    ]);
+    // Drawn by the shell or by a boot screen, one of these would be a blank square.
+    const early = ['TopBar', 'Dock', 'DesktopIcons', 'Session'].map((f) => `shell/${f}`).concat('boot/Login', 'boot/Lock');
+    const code = early.map((f) => readFileSync(`src/desktop/${f}.svelte`, 'utf8')).join();
+    for (const n of [...names('src/desktop/shell/icons'), ...names('src/desktop/apps/icons')]) expect(code, n).not.toContain(`'${n}-symbolic'`);
   });
 
   test('every SVG declares the SVG namespace, or a browser cannot draw it', () => {

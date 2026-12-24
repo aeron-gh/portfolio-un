@@ -10,7 +10,7 @@
 <script lang="ts">
   // Firefox 162 as the Ubuntu snap ships it
   import { onDestroy, onMount, tick, untrack } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { keepFocus } from '../adw/keep-focus';
   import { currentStyle } from '../../system/settings.svelte';
   import { useWindow } from '../../wm/window-context';

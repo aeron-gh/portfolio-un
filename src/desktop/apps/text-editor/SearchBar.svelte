@@ -7,7 +7,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import Popover from '../adw/Popover.svelte';
   import PopoverMenu from '../adw/PopoverMenu.svelte';
 
