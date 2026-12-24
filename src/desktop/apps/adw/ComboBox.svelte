@@ -4,13 +4,14 @@
   import { icon } from '../icons';
   import Entry from './Entry.svelte';
   import Popover from './Popover.svelte';
-  import PopoverMenu from './PopoverMenu.svelte';
+  import PopoverMenu, { type MenuItem } from './PopoverMenu.svelte';
   import './adw.css';
 
   // GtkComboBox, or with `entry` a GtkComboBoxText one can write in: a button as wide as its list.
   let { value = $bindable(), options, label, entry = false, wrong = false, disabled = false, title }: {
     value: string;
-    options: string[];
+    /** null: a line between two of them. */
+    options: (string | null)[];
     label: string;
     entry?: boolean;
     wrong?: boolean;
@@ -21,7 +22,9 @@
   let box = $state<HTMLElement>();
   let button = $state<HTMLElement>();
   let open = $state(false);
-  const items = $derived(options.map((o) => ({ label: o, onactivate: () => (value = o) })));
+  const sections = $derived(
+    options.reduce<MenuItem[][]>((all, o) => (o === null ? [...all, []] : [...all.slice(0, -1), [...all.at(-1)!, { label: o, onactivate: () => (value = o) }]]), [[]]),
+  );
 </script>
 
 <span bind:this={box} class="combo" {title}>
@@ -35,7 +38,7 @@
 
 {#if open && box}
   <Popover anchor={box} {label} menu arrow={false} offset={6} align="start" onclose={() => (open = false)} refocus={() => button?.focus()}>
-    <div style:width="{box.offsetWidth - 2}px"><PopoverMenu sections={[items]} onclose={() => (open = false)} /></div>
+    <div style:width="{box.offsetWidth - 2}px"><PopoverMenu {sections} onclose={() => (open = false)} /></div>
   </Popover>
 {/if}
 

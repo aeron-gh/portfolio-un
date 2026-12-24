@@ -17,7 +17,7 @@
   import HeaderBar from '../adw/HeaderBar.svelte';
 
   // AdwNavigationPage: a header bar over its content. With onback it is pushed on top of the page before it.
-  let { title: name, subtitle, header, start: leading, end: trailing, controls = true, from = 'Settings', covered = false, width = $bindable(0), dialogs, onback, children }: {
+  let { title: name, subtitle, header, start: leading, end: trailing, controls = true, from = 'Settings', covered = false, tight = false, width = $bindable(0), dialogs, onback, children }: {
     title: string;
     subtitle?: string;
     /** A title widget in place of the title. */
@@ -30,6 +30,8 @@
     from?: string;
     /** Another page is on top. */
     covered?: boolean;
+    /** There is a second top bar, such as a search bar, under the header (.collapse-spacing). */
+    tight?: boolean;
     width?: number;
     /** The page's dialogs, drawn over the whole window. */
     dialogs?: Snippet;
@@ -82,7 +84,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="panel" class:pushed={onback} inert={covered} bind:this={root} bind:clientWidth={width} {onkeydown} in:slide out:slide>
+<div class="panel" class:tight class:pushed={onback} inert={covered} bind:this={root} bind:clientWidth={width} {onkeydown} in:slide out:slide>
   <HeaderBar flat {controls} natural={header ? headerWidth : Math.max(nameWidth, subtitleWidth) + 24}>
     {#snippet start()}
       {#if leading}{@render leading()}{:else if goBack}
@@ -110,6 +112,7 @@
     content: ''; position: absolute; inset: 0 100% 0 auto; width: 56px; pointer-events: none;
     background: linear-gradient(to left, color-mix(in srgb, var(--adw-shade) 70%, transparent), color-mix(in srgb, var(--adw-shade) 14%, transparent) 40px, transparent 56px);
   }
+  .tight > :global(.headerbar.flat) { min-height: 40px; padding-block: 3px; margin-top: 3px; }
   .title > span { display: inline-block; } /* an inline box does not tell when its width changes */
   .widget { display: flex; overflow: hidden; }
   .widget > div { flex: none; }

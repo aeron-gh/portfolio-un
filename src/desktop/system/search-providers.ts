@@ -3,7 +3,7 @@ import type { AppId } from '../apps/registry';
 import type { Prefs } from './prefs';
 
 /** By name, the order of those with no place of their own. */
-const ANSWERING: AppId[] = ['app-center', 'files', 'firefox', 'settings'];
+export const PROVIDERS: AppId[] = ['app-center', 'files', 'firefox', 'settings'];
 /** These two answer through Ubuntu's Shell extensions, which come after the apps' own answers. */
 const EXTENSIONS: AppId[] = ['app-center', 'firefox'];
 
@@ -11,7 +11,7 @@ const EXTENSIONS: AppId[] = ['app-center', 'firefox'];
 export function ordered(order: string): AppId[] {
   const chosen = order.split(',');
   const at = (id: AppId) => (chosen.includes(id) ? chosen.indexOf(id) : chosen.length);
-  return ANSWERING.toSorted((a, b) => at(a) - at(b));
+  return PROVIDERS.toSorted((a, b) => at(a) - at(b));
 }
 
 /** An app takes the place another one has. */

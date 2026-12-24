@@ -6,6 +6,7 @@
   import { noAppDialog } from '../../shell/file-icons';
   import { answer as reply, type ChooserRequest } from '../../shell/file-chooser';
   import { layers } from '../../system/layers.svelte';
+  import { prefs as system } from '../../system/prefs.svelte';
   import { close, launch } from '../../wm/wm.svelte';
   import { useWindow } from '../../wm/window-context';
   import AlertDialog from '../adw/AlertDialog.svelte';
@@ -585,7 +586,7 @@
 
   /** The default app, by name, even when it is not built yet. */
   function defaultApp(items: Entry[]): { name: string; ready: boolean } | null {
-    const apps = new Set(items.map((e) => appFor(e.node, () => true)));
+    const apps = new Set(items.map((e) => appFor(e.node, () => true, system)));
     const [id] = apps;
     if (apps.size !== 1 || !id || id === 'files') return null;
     const app = appById(id);
