@@ -21,7 +21,7 @@
   import bullet from './assets/bullet-symbolic.svg?url';
   import check from './assets/check-symbolic.svg?url';
   import previous from './assets/go-previous-symbolic.svg?url';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { tick } from 'svelte';
 
   // GtkPopoverMenu (libadwaita 1.9 style): sections split by separators; items 32px high with the accelerator dimmed
@@ -29,13 +29,13 @@
   let { sections, onclose }: { sections: MenuSection[]; onclose: () => void } = $props();
 
   let root = $state<HTMLElement>();
-  let page = $state<MenuItem | null>(null);
+  let page = $state.raw<MenuItem | null>(null);
   const shown = $derived(page?.submenu ?? sections);
   // Every page but its snippets, which may bind elements of their own.
   const lists = (list: MenuSection[]) => list.filter((s) => typeof s !== 'function');
   const pages = $derived([sections, ...sections.flatMap((s) => (typeof s === 'function' ? [] : 'title' in s ? s.items : s)).flatMap((i) => (i.submenu ? [i.submenu] : []))].map(lists));
   // gtk_popover_menu_set_active_item: one item lit by focus or pointer, unlit when the pointer leaves.
-  let lit = $state<MenuItem | null>(null);
+  let lit = $state.raw<MenuItem | null>(null); // raw: a wrapped copy would equal no item
   let opened = false;
 
   function select(item: MenuItem) {

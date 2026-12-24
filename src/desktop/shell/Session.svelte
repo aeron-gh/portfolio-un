@@ -17,23 +17,37 @@
   import { endSwitch } from './switcher.svelte';
   import { cancelEndSession, endSession } from '../system/end-session.svelte';
   import { quitAll, tiling } from '../wm/wm.svelte';
-  import { currentStyle } from '../system/settings.svelte';
+  import { currentStyle, screenFade, settings } from '../system/settings.svelte';
+  import { wallpaper } from '../system/wallpaper.svelte';
   import { openLayer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
   import type { Env } from '../env';
 
   // locked: the lock screen covers the session, so nothing in it may take focus or be read out.
   let { env, locked = false }: { env: Env; locked?: boolean } = $props();
-  const dark = $derived(currentStyle() === 'dark');
-  const wallpaper = $derived(dark ? env.wallpaperDark : env.wallpaperLight);
-  const placeholder = $derived(dark ? env.placeholders.dark : env.placeholders.light);
-  let loaded = $state(false);
+  const picture = $derived(wallpaper(env));
+  const placeholder = $derived(settings.wallpaper === null ? `url(${env.placeholders[currentStyle()]})` : 'none');
 
+  // background.js: a new picture shows once it has loaded, over the old one, which stays until the fade is over.
+  let shown = $state.raw<string | null>(null);
+  let old = $state.raw<string | null>(null);
+  let fade = $state(400); // the first picture, over its small copy
   $effect(() => {
-    loaded = false;
+    const next = picture;
+    if (!next) return;
     const img = new Image();
-    img.onload = () => (loaded = true);
-    img.src = wallpaper;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    img.onload = () => {
+      if (next === shown) return;
+      fade = screenFade.visible ? 0 : shown ? 1000 : fade; // under the screen's own fade the picture changes at once
+      [old, shown] = [shown, next];
+      timer = setTimeout(() => (old = null), fade); // FADE_ANIMATION_TIME
+    };
+    img.src = next;
+    return () => {
+      img.onload = null;
+      clearTimeout(timer);
+    };
   });
 
   // The Overview loads on first use (and is prefetched when the browser is idle after login).
@@ -106,8 +120,10 @@
 </script>
 
 <div class="session" inert={locked}>
-  <div class="wall" style:background-image={`url(${placeholder})`}></div>
-  <div class="wall real" class:show={loaded} style:background-image={`url(${wallpaper})`}></div>
+  <div class="wall" style:background-image={old ? `url(${old})` : placeholder}></div>
+  {#key shown}
+    <div class="wall real" class:show={shown} style:animation-duration={`${fade}ms`} style:background-image={shown && `url(${shown})`}></div>
+  {/key}
   <TopBar mode="session" />
   <DesktopIcons />
   <WindowLayer />
@@ -123,8 +139,9 @@
 
 <style>
   .session { position: fixed; inset: 0; animation: session-in var(--dur) var(--ease); }
-  .wall { position: absolute; inset: 0; background: center / cover no-repeat; }
-  .wall.real { opacity: 0; transition: opacity .4s; }
-  .wall.real.show { opacity: 1; }
+  .wall { position: absolute; inset: 0; background: #2c001e center / cover no-repeat; } /* the wallpapers' primary-color */
+  .wall.real { animation: wall-in var(--ease); }
+  .wall.real:not(.show) { visibility: hidden; }
+  @keyframes wall-in { from { opacity: 0; } }
   @keyframes session-in { from { opacity: 0; transform: scale(1.04); } }
 </style>

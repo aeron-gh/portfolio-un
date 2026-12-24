@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { dirname, basename } from '../../fs/vfs';
   import ComboRow from '../adw/ComboRow.svelte';
   import Scrollbar from '../adw/Scrollbar.svelte';

@@ -30,27 +30,15 @@ const ICONS = [
   '48x48@2x/mimetypes/image-x-generic.png',
   'scalable/places/distributor-logo-symbolic.svg',
   'scalable/actions/go-next-symbolic.svg',
-  'scalable/actions/view-app-grid-symbolic.svg',
   'scalable/status/network-wireless-signal-excellent-symbolic.svg',
-  'scalable/status/network-wireless-offline-symbolic.svg',
   'scalable/status/audio-volume-high-symbolic.svg',
-  'scalable/status/battery-missing-symbolic.svg',
   'scalable/actions/view-app-grid-ubuntu-symbolic.svg',
   'scalable/actions/edit-find-symbolic.svg',
-  'scalable/actions/edit-clear-symbolic.svg',
-  'scalable/actions/system-lock-screen-symbolic.svg',
-  'scalable/actions/system-shutdown-symbolic.svg',
-  'scalable/ui/window-minimize-symbolic.svg',
-  'scalable/ui/window-maximize-symbolic.svg',
-  'scalable/ui/window-restore-symbolic.svg',
   'scalable/ui/window-close-symbolic.svg',
   'scalable/ui/pan-start-symbolic.svg',
   'scalable/ui/pan-end-symbolic.svg',
-  'scalable/ui/pan-down-symbolic.svg',
   'scalable/status/network-wireless-disabled-symbolic.svg',
   'scalable/status/network-wireless-no-route-symbolic.svg',
-  'scalable/status/bluetooth-active-symbolic.svg',
-  'scalable/status/bluetooth-disabled-symbolic.svg',
   'scalable/status/power-profile-balanced-symbolic.svg',
   'scalable/status/power-profile-power-saver-symbolic.svg',
   'scalable/status/power-profile-performance-symbolic.svg',
@@ -60,31 +48,47 @@ const ICONS = [
   'scalable/status/audio-volume-muted-symbolic.svg',
   'scalable/status/audio-volume-low-symbolic.svg',
   'scalable/status/audio-volume-medium-symbolic.svg',
-  'scalable/status/display-brightness-symbolic.svg',
   'scalable/org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
   'scalable/devices/network-wireless-symbolic.svg',
-  'scalable/status/network-wireless-encrypted-symbolic.svg',
   'scalable/actions/object-select-symbolic.svg',
   '48x48@2x/status/user-trash-full.png',
   '48x48@2x/mimetypes/application-x-executable.png',
-  // Text Editor
   '48x48@2x/apps/org.gnome.TextEditor.png',
   '48x48@2x/apps/org.gnome.Nautilus.png',
-  'scalable/actions/open-menu-symbolic.svg',
-  'scalable/ui/tab-new-symbolic.svg',
-  'scalable/status/info-outline-symbolic.svg',
-  'scalable/actions/document-open-symbolic.svg',
-  'scalable/actions/document-open-recent-symbolic.svg',
-  'scalable/actions/go-up-symbolic.svg',
-  'scalable/actions/go-down-symbolic.svg',
-  'scalable/actions/edit-find-replace-symbolic.svg',
-  'scalable/emblems/emblem-system-symbolic.svg',
-  'scalable/actions/zoom-in-symbolic.svg',
-  'scalable/actions/zoom-out-symbolic.svg',
+  '48x48@2x/apps/org.gnome.Settings.png',
   ...BATTERY,
 ];
+/** Drawn by Quick Settings only. */
+const PANEL_ICONS = [
+  'scalable/actions/system-lock-screen-symbolic.svg',
+  'scalable/actions/system-shutdown-symbolic.svg',
+  'scalable/status/bluetooth-active-symbolic.svg',
+  'scalable/status/bluetooth-disabled-symbolic.svg',
+  'scalable/status/display-brightness-symbolic.svg',
+  'scalable/status/network-wireless-encrypted-symbolic.svg',
+];
+/** Drawn by apps only, so they are kept apart from the icons the login loads. */
+const APP_ICONS = [
+  'scalable/actions/document-open-recent-symbolic.svg',
+  'scalable/actions/document-open-symbolic.svg',
+  'scalable/actions/edit-clear-symbolic.svg',
+  'scalable/actions/edit-find-replace-symbolic.svg',
+  'scalable/actions/go-down-symbolic.svg',
+  'scalable/actions/go-up-symbolic.svg',
+  'scalable/actions/open-menu-symbolic.svg',
+  'scalable/actions/zoom-in-symbolic.svg',
+  'scalable/actions/zoom-out-symbolic.svg',
+  'scalable/emblems/emblem-system-symbolic.svg',
+  'scalable/status/info-outline-symbolic.svg',
+  'scalable/ui/pan-down-symbolic.svg',
+  'scalable/ui/tab-new-symbolic.svg',
+  'scalable/ui/window-maximize-symbolic.svg',
+  'scalable/ui/window-minimize-symbolic.svg',
+  'scalable/ui/window-restore-symbolic.svg',
+  'scalable/actions/value-decrease-symbolic.svg',
+  'scalable/actions/value-increase-symbolic.svg',
+];
 const SHELL_ICONS = [
-  'scalable/actions/dark-mode-symbolic.svg',
   'scalable/status/no-notifications-symbolic.svg',
   'scalable/actions/ornament-check-symbolic.svg',
   'scalable/actions/ornament-dot-checked-symbolic.svg',
@@ -95,6 +99,32 @@ const SHELL_ICONS = [
   'scalable/actions/notification-expand-symbolic.svg',
   'scalable/actions/cog-wheel-symbolic.svg',
 ];
+
+/** The other wallpapers Settings offers: our name → the file in ubuntu-wallpapers. */
+const WALLPAPERS = {
+  anomaly: 'iryge-Anomaly.png',
+  'ask-a-friend': 'osselo-Ask_a_friend.jpg',
+  'big-dipper': 'mizuno-as-Big_Dipper.jpg',
+  bluebells: 'mendhak-Bluebells_Suspended_In_Time.jpg',
+  'electric-veins': 'vale1ntin0omf-Electric_Veins_of_the_Storm.jpg',
+  'flying-boxes-light': 'endycal-Flying_Boxes_Light.png',
+  'flying-boxes-dark': 'endycal-Flying_Boxes_Dark.png',
+  'low-poly-raccoon-light': 'moskalenko-v-Low_poly_Raccoon_Light.webp',
+  'low-poly-raccoon-dark': 'moskalenko-v-Low_poly_Raccoon_Very_Dark.webp',
+  'raccoon1-light': 'jdituicha-raccoon1-light.jpg',
+  'raccoon1-dark': 'jdituicha-raccoon1-dark.jpg',
+  'red-acer': 'mendhak-Red_Acer.jpg',
+  'simple-raccoon-light': 'cnusr25-Simple_Raccoon_Light.png',
+  'simple-raccoon-dark': 'cnusr25-Simple_Raccoon_Dark.png',
+  'snowy-ubuntu-light': 'moskalenko-v-Snowy_Ubuntu_Light.webp',
+  'snowy-ubuntu-dark': 'moskalenko-v-Snowy_Ubuntu_Dark.webp',
+  'twin-brothers': 'rubenslp-Twin_brothers.png',
+  'coffee-mug-light': 'ezspain-Ubuntu_Coffee_Mug_Light.png',
+  'coffee-mug-dark': 'ezspain-Ubuntu_Coffee_Mug_Dark.png',
+  'ubuntu-greyscale': 'ubuntu-default-greyscale-wallpaper.png',
+  vor: 'manuej-Vor.jpg',
+  'winter-grand-triangle': 'mizuno-as-Winter_Grand_Triangle.jpg',
+};
 
 const OUT = 'src/desktop/assets';
 const SYS = 'src/desktop/fs/system';
@@ -119,11 +149,11 @@ async function unpack(debUrl: string, dir: string, paths: string[]) {
   await $`tar -xf ${join(dir, data)} -C ${dir} ${paths}`;
 }
 
-/** PNG → AVIF at most 2560 px wide and under 250 KB (quality steps down only when needed). */
+/** Any picture → AVIF at most 2560 px wide and under 250 KB (quality steps down only when needed). */
 async function toAvif(src: string, out: string) {
   const png = join(tmp, 'resized.png');
   await $`magick ${src} -resize ${'2560x2560>'} ${png}`;
-  for (const q of [60, 52, 45, 38]) {
+  for (const q of [60, 52, 45, 38, 32, 27, 22]) {
     await $`avifenc --speed 6 -q ${q} ${png} ${out}`.quiet();
     if (statSync(out).size <= 250 * 1024) return;
   }
@@ -146,6 +176,32 @@ mkdirSync(`${OUT}/wallpapers`, { recursive: true });
 await toAvif(light, `${OUT}/wallpapers/ubuntu-light.avif`);
 await toAvif(dark, `${OUT}/wallpapers/ubuntu-dark.avif`);
 writeFileSync(`${OUT}/wallpapers/placeholders.json`, `${JSON.stringify({ light: await placeholder(light), dark: await placeholder(dark) }, null, 2)}\n`);
+
+// 1b. The other wallpapers, and a small picture of each for Settings: half light, half dark when there are two.
+const backgrounds = join(wp, 'usr/share/backgrounds');
+await $`tar -xf ${join(wp, readdirSync(wp).find((f) => f.startsWith('data.tar'))!)} -C ${wp} ${Object.values(WALLPAPERS).map((f) => `./usr/share/backgrounds/${f}`)}`;
+const sources: Record<string, string> = { 'ubuntu-light': light, 'ubuntu-dark': dark };
+for (const [name, file] of Object.entries(WALLPAPERS)) {
+  sources[name] = join(backgrounds, file);
+  await toAvif(sources[name], `${OUT}/wallpapers/${name}.avif`);
+}
+const THUMBS = 'src/desktop/apps/settings/thumbs';
+mkdirSync(THUMBS, { recursive: true });
+async function thumbnail(name: string, left: string, right?: string) {
+  const [a, b] = [join(tmp, 'thumb.png'), join(tmp, 'thumb-dark.png')];
+  await $`magick ${left} -resize 288x216^ -gravity center -extent 288x216 ${a}`;
+  if (right) {
+    await $`magick ${right} -resize 288x216^ -gravity center -extent 288x216 +gravity -crop 144x216+144+0 +repage ${b}`;
+    await $`magick ${a} ${b} -gravity east -composite ${a}`;
+  }
+  await $`avifenc --speed 4 -q 62 ${a} ${THUMBS}/${name}.avif`.quiet();
+}
+for (const [name, file] of Object.entries(sources)) {
+  if (name.endsWith('-light') && sources[name.replace(/light$/, 'dark')]) await thumbnail(name.replace(/-light$/, ''), file, sources[name.replace(/light$/, 'dark')]);
+  else if (!name.endsWith('-dark')) await thumbnail(name, file);
+}
+await thumbnail('ubuntu-light', light);
+await thumbnail('ubuntu-dark', dark);
 
 // 2. System files (base-files 14ubuntu6.2 = 26.04.1) and default dotfiles (bash 5.3-2ubuntu1).
 const bf = join(tmp, 'base-files');
@@ -176,6 +232,9 @@ async function downloadIcon(rel: string, to: string, hops = 3, base = YARU): Pro
 for (const rel of ICONS) {
   await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^(48x48@2x|scalable)\//, '')}`);
 }
+for (const rel of PANEL_ICONS) await downloadIcon(rel, `src/desktop/shell/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
+await downloadIcon('scalable/actions/dark-mode-symbolic.svg', 'src/desktop/shell/icons/dark-mode-symbolic.svg', 3, YARU_SHELL);
+for (const rel of APP_ICONS) await downloadIcon(rel, `src/desktop/apps/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 for (const rel of SHELL_ICONS) {
   await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^scalable\//, '')}`, 3, YARU_SHELL);
 }
@@ -224,6 +283,17 @@ await downloadIcon('16x16@2x/emblems/emblem-unreadable.png', `${FILES}/emblem-un
 for (const name of ['nautilus-folder-search-symbolic', 'nautilus-search-filters-symbolic', 'quotation-symbolic', 'rich-text-symbolic', 'image-print-symbolic', 'paper-symbolic', 'cut-symbolic', 'cut-large-symbolic']) {
   await download(`https://gitlab.gnome.org/GNOME/nautilus/-/raw/50.2.2/src/resources/icons/scalable/actions/${name}.svg`, `${FILES}/sym/${name}.svg`);
 }
+
+// Settings: one icon for each page of its list.
+const SETTINGS = 'src/desktop/apps/settings/icons';
+for (const name of [
+  'about', 'appearance', 'applications', 'bluetooth', 'color', 'display', 'keyboard', 'mouse', 'multitasking', 'network', 'notifications', 'online-accounts',
+  'power', 'printers', 'privacy', 'region', 'search', 'sharing', 'sound', 'system', 'time', 'users',
+]) await downloadIcon(`scalable/org.gnome.Settings/org.gnome.Settings-${name}-symbolic.svg`, `${SETTINGS}/org.gnome.Settings-${name}-symbolic.svg`);
+for (const rel of [
+  'scalable/apps/org.gnome.Settings-wellbeing-symbolic.svg', 'scalable/categories/preferences-ubuntu-panel-symbolic.svg',
+  'scalable/actions/background-selected-symbolic.svg', 'scalable/actions/list-add-symbolic.svg', '256x256/apps/org.gnome.Settings.png',
+]) await downloadIcon(rel, `${SETTINGS}/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 
 // GTK 4.22's own symbolic format ("grappa") leaves out the SVG namespace and paints with a GTK-only reference;
 // browsers need both fixed. The drawing is unchanged.

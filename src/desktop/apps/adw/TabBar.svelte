@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { icon as themed } from '../../icons';
+  import { icon as themed } from '../icons';
   import './adw.css';
 
   // AdwTabBar inside an AdwToolbarView (libadwaita 1.9): tabs share the width, 5px apart, with thin separators that

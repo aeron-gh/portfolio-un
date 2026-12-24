@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
 
   // GtkSearchEntry (GTK 4.22): a find icon, the text, and a clear icon once there is text.
   let { value = $bindable(''), chars, placeholder = 'Search', oninput, onkeydown }: {

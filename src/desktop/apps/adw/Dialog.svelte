@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';
@@ -79,7 +79,7 @@
   /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
   @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the window button in its small round style. */
-  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
+  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .hb-title { grid-column: 2; font-weight: bold; }
   /* .collapse-spacing: with two top bars the header is 40px, and each bar has 3px above and below. */
   .hb.collapse { min-height: 40px; padding-block: 3px; margin-top: 3px; }

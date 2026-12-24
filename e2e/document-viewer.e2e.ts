@@ -45,6 +45,15 @@ const ink = (page: Page, n: number) =>
     return dark;
   });
 
+test('F10 opens the menu, also from the page number', async ({ page }) => {
+  await openResume(page);
+  await entry(page).focus();
+  await page.keyboard.press('F10');
+  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+});
+
 test('a PDF on the desktop opens in Document Viewer: its title over the file name, pages drawn, thumbnails beside', async ({ page }) => {
   await openResume(page);
   const win = viewer(page);

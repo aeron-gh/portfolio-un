@@ -7,7 +7,7 @@
   import { cubicOut } from 'svelte/easing';
   import { fs, fsState } from '../../fs/fs.svelte';
   import { basename, dirname } from '../../fs/vfs';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { fitToContent, launch } from '../../wm/wm.svelte';
   import AlertDialog from '../adw/AlertDialog.svelte';

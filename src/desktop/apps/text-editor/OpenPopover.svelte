@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fs } from '../../fs/fs.svelte';
   import { basename, dirname } from '../../fs/vfs';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import Popover from '../adw/Popover.svelte';
   import { collapse } from './document';
   import { rank } from './recents';

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { dispatch } from '../system/session.svelte';
   import { formatClock } from '../system/clock';
-  import { currentStyle, settings } from '../system/settings.svelte';
+  import { settings } from '../system/settings.svelte';
+  import { wallpaper } from '../system/wallpaper.svelte';
   import { icon } from '../icons';
   import type { Env } from '../env';
 
@@ -12,7 +13,7 @@
   let pending = '';
   const time = $derived(formatClock(now, settings.clock24).time);
   const date = $derived(now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }));
-  const wallpaper = $derived(currentStyle() === 'dark' ? env.wallpaperDark : env.wallpaperLight);
+  const picture = $derived(wallpaper(env) ?? ''); // url() asks for nothing
 
   $effect(() => {
     const t = setInterval(() => (now = new Date()), 1000);
@@ -48,7 +49,7 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="lock" role="presentation" onclick={() => step === 'curtain' && (step = 'prompt')}>
-  <div class="lock-bg" style:background-image={`url(${wallpaper})`}></div>
+  <div class="lock-bg" style:background-image={`url(${picture})`}></div>
   {#if step === 'curtain'}
     <div class="lock-clock">
       <div class="lock-time">{time}</div>

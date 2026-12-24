@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { close, minimize, toggleMaximize } from '../../wm/wm.svelte';
   import './focus-ring';
@@ -27,8 +27,8 @@
   let boxWidth = $state(0);
   const columns = $derived.by(() => {
     if (natural === undefined) return undefined;
-    // The box's 7px padding each side; each side keeps a 6px margin toward the title.
-    const { pos, width } = centre(boxWidth - 14, startWidth + 6, endWidth + 6, natural);
+    // 6px of padding each side, and each side keeps a 6px margin toward the title.
+    const { pos, width } = centre(boxWidth - 12, startWidth + 6, endWidth + 6, natural);
     return `${pos}px ${width}px minmax(0, 1fr)`;
   });
 </script>
@@ -41,17 +41,17 @@
   </div>
   <div class="end" bind:clientWidth={endWidth}>
     {@render end?.()}
-    {#if controls}<div class="controls">
+    {#if controls}<div class="controls"><!-- tabindex: no window button takes the focus in GTK -->
       <!-- gtkwindowcontrols.c: only a "sovereign" window (not modal, no parent) gets minimise and maximise -->
       {#if !w.win.parent}
-        <button aria-label="Minimize" onclick={() => minimize(w.win.id)}>
+        <button tabindex="-1" aria-label="Minimize" onclick={() => minimize(w.win.id)}>
           <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-minimize-symbolic')})`}></span></span>
         </button>
-        <button aria-label={maximized ? 'Restore' : 'Maximize'} onclick={() => toggleMaximize(w.win.id)}>
+        <button tabindex="-1" aria-label={maximized ? 'Restore' : 'Maximize'} onclick={() => toggleMaximize(w.win.id)}>
           <span class="ctl"><span class="sym" style:--icon={`url(${icon(maximized ? 'window-restore-symbolic' : 'window-maximize-symbolic')})`}></span></span>
         </button>
       {/if}
-      <button aria-label="Close" onclick={() => close(w.win.id)}>
+      <button tabindex="-1" aria-label="Close" onclick={() => close(w.win.id)}>
         <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
       </button>
     </div>{/if}
@@ -61,7 +61,7 @@
 <style>
   /* libadwaita 1.9: headerbar, headerbar > windowhandle > box (and its .start / .end), windowcontrols. */
   .headerbar {
-    flex: none; min-height: 47px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 7px 7px;
+    flex: none; min-height: 47px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 6px 6px 7px; /* 7px at the sides, less the bar's margin of -1px */
     background: var(--hb-bg); box-shadow: inset 0 -1px var(--hb-shade); transition: background-color 200ms ease-out;
   }
   :global(.window.backdrop) .headerbar { background: var(--win-bg); }

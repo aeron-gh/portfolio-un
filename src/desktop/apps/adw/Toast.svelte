@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import './adw.css';
 
   // AdwToast in an AdwToastOverlay: a dark pill near the bottom, its title, an optional button, then Dismiss. It goes by

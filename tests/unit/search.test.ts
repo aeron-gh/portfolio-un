@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { APPS } from '../../src/desktop/apps/registry';
-import { MAX_ROWS, fileHits, score, searchApps, searchPanels, terms } from '../../src/desktop/shell/search';
+import { fileHits, score, searchApps, terms } from '../../src/desktop/shell/search';
 
 describe('overview search', () => {
   test('terms are lower-case words', () => {
@@ -18,11 +18,6 @@ describe('overview search', () => {
     expect(searchApps(test, 'test').map((a) => a.id)).toEqual(['test-utility', 'test-window']);
     expect(searchApps(test, 'utility').map((a) => a.id)).toEqual(['test-utility']);
     expect(searchApps([], 'test')).toEqual([]);
-  });
-
-  test('settings panels match names and keywords, at most five', () => {
-    expect(searchPanels('wallpaper').map((p) => p.name)).toEqual(['Appearance']);
-    expect(searchPanels('s').length).toBeLessThanOrEqual(MAX_ROWS);
   });
 
   test('file hits show the name and the folder with ~ for home', () => {

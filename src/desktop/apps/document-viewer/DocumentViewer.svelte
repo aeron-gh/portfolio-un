@@ -6,7 +6,7 @@
   import { tick } from 'svelte';
   import { fs } from '../../fs/fs.svelte';
   import { basename, HOME } from '../../fs/vfs';
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { useWindow } from '../../wm/window-context';
   import { launch } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
@@ -188,11 +188,14 @@
   const toggle = (anchor: HTMLElement | undefined, sections: () => MenuSection[]) =>
     (menu = menu?.anchor === anchor || !anchor ? null : { anchor, sections: sections() });
 
+  const toggleMain = () => toggle(mainButton, shown.kind === 'doc' ? mainMenu : () => [appItems]);
+
   // ---- keys (pps-document-view.blp's ShortcutController, pps-view.c bindings) ----
   function keys(e: KeyboardEvent) {
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key;
     if (ctrl && k.toLowerCase() === 'o') return e.preventDefault(), void openFiles();
+    if (k === 'F10' && !e.shiftKey) return e.preventDefault(), toggleMain();
     if (!pdf || (e.target as HTMLElement).closest('input')) return;
     const act = (fn: () => void) => (e.preventDefault(), fn());
     if (ctrl && k.toLowerCase() === 'i') act(() => setNight(!night));
@@ -220,7 +223,7 @@
 </script>
 
 {#snippet mainMenuButton()}
-  <button bind:this={mainButton} class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.anchor === mainButton} onclick={() => toggle(mainButton, shown.kind === 'doc' ? mainMenu : () => [appItems])}>
+  <button bind:this={mainButton} class="adw-button flat image" aria-label="Main Menu" title="Main Menu" aria-haspopup="menu" aria-expanded={menu?.anchor === mainButton} onclick={toggleMain}>
     <span class="sym" style:--icon={`url(${icon('open-menu-symbolic')})`}></span>
   </button>
 {/snippet}

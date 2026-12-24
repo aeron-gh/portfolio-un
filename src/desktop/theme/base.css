@@ -30,6 +30,11 @@ img { display: block; }
   mask: var(--icon) center / contain no-repeat;
 }
 
+/* updateLook: a picture of the old screen over the new one, for 250ms and then fading out. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation: screen-out 500ms var(--ease) 250ms both; }
+@keyframes screen-out { to { opacity: 0; } }
+
 /* Plymouth: black, spinner, Ubuntu wordmark at the bottom. Pure HTML/CSS so it paints at once. */
 .plymouth { position: fixed; inset: 0; z-index: 1000; background: #000; transition: opacity .3s; }
 .plymouth.done { opacity: 0; pointer-events: none; }

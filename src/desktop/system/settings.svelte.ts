@@ -16,6 +16,9 @@ export function updateSettings(patch: Partial<Settings>): void {
   saveSettings(store, $state.snapshot(settings));
 }
 
+/** ScreenTransition.visible: the old screen still covers the new one. */
+export const screenFade = { visible: false };
+
 export function currentStyle(): 'light' | 'dark' {
   return resolveStyle(settings.style, appearance.prefersDark);
 }

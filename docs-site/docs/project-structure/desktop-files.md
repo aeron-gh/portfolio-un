@@ -75,6 +75,8 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | --- | --- |
 | `session.ts`, `session.svelte.ts` | The session state machine: boot → login → session ⇄ lock, power off, restart. |
 | `settings.ts`, `settings.svelte.ts` | Settings (style, accent, Night Light, Power Mode, radios, volume, brightness…), loaded safely from storage. |
+| `look.ts` | A change of style or accent, under GNOME's screen fade. |
+| `wallpaper.svelte.ts`, `wallpapers.ts` | The wallpaper in use, and the list of all of them (loaded when needed). |
 | `shortcuts.ts` | Key event → action table. |
 | `fullscreen.ts` | The full-screen session (Fullscreen API + Keyboard Lock). |
 | `drag-grab.ts` | A drag, for any app: it holds the pointer and the keys, shows the cursor, and slides the picture back. |
@@ -102,8 +104,10 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `apps/adw/` | The libadwaita kit every app uses: header bar, popovers and menus, dialogs, tab bar, status page, colours and buttons. See [Apps](../desktop/apps.md). |
 | `apps/text-editor/` | [Text Editor](../desktop/text-editor.md). |
 | `apps/files/` | [Files](../desktop/files.md). |
+| `apps/settings/` | [Settings](../desktop/settings.md). |
+| `apps/icons.ts`, `apps/icons/` | Yaru icons only the apps draw, so the login does not load their addresses. |
 | `apps/test-window/` | *Test Window* and *Test Utility*, used by the browser tests. |
 | `theme/tokens.css` | Every colour and size, light and dark, from Yaru and GNOME Shell. |
 | `theme/base.css` | Reset, fonts, symbolic icons (`.sym`), reduced motion. |
-| `assets/icons/` | Yaru icons (symbolic SVGs and colour PNGs), fetched from a pinned Yaru commit. |
-| `assets/wallpapers/` | The default Ubuntu 26.04 wallpapers (light and dark) as AVIF, plus tiny placeholders. |
+| `assets/icons/` | The shell's Yaru icons (symbolic SVGs and colour PNGs), fetched from a pinned Yaru commit. |
+| `assets/wallpapers/` | The Ubuntu 26.04 wallpapers as AVIF, each loaded when chosen, plus tiny placeholders for the default one. |

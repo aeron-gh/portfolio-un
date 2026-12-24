@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { icon } from '../../icons';
+  import { icon } from '../icons';
   import { prefs, setStyle, type StyleVariant } from './session.svelte';
 
   // EditorThemeSelector (editor-theme-selector.ui, style.css): three 44px circles; the chosen one gets an accent ring

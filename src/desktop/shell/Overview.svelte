@@ -5,7 +5,7 @@
   import { icon } from '../icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
-  import { currentStyle } from '../system/settings.svelte';
+  import { wallpaper } from '../system/wallpaper.svelte';
   import { moveToWorkspace, rootOf, switchWorkspace, visibleWins, workspaceCount } from '../wm/windows';
   import { close, focus, wm } from '../wm/wm.svelte';
   import { owner } from './dock';
@@ -25,7 +25,7 @@
   const thumbs = $derived(picking && showThumbnails(count));
   const card = $derived(cardRect(wm.area, thumbs));
   const wins = $derived(visibleWins(wm).filter((w) => !w.parent && (!overview.spread || owner(w, openLocations) === overview.spread)));
-  const wallpaper = $derived(currentStyle() === 'dark' ? env.wallpaperDark : env.wallpaperLight);
+  const picture = $derived(wallpaper(env) ?? ''); // url() asks for nothing
   const box = $derived(`left: ${wm.area.x}px; top: ${wm.area.y}px; width: ${wm.area.w}px; height: ${wm.area.h}px`);
   const cx = $derived(card.x - wm.area.x);
   const cy = $derived(card.y - wm.area.y);
@@ -79,7 +79,7 @@
     if (id) moveToWorkspace(wm, id, ws);
   }
 
-  const thumbStyle = () => `width: ${Math.round(wm.area.w * THUMB_SCALE)}px; height: ${Math.round(wm.area.h * THUMB_SCALE)}px; background-image: url(${wallpaper})`;
+  const thumbStyle = () => `width: ${Math.round(wm.area.w * THUMB_SCALE)}px; height: ${Math.round(wm.area.h * THUMB_SCALE)}px; background-image: url(${picture})`;
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -87,12 +87,12 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="overview ov-back" role="presentation" style={box} onclick={(e) => e.target === e.currentTarget && hideOverview()}>
   {#if picking}
-    <div class="ws-card" style="translate: {cx}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({wallpaper})"></div>
+    <div class="ws-card" style="translate: {cx}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"></div>
     {#if wm.workspace > 0}
       <button
         class="ws-card sliver prev"
         aria-label="Previous workspace"
-        style="translate: {cx - card.w - CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({wallpaper})"
+        style="translate: {cx - card.w - CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"
         onclick={() => switchWorkspace(wm, wm.workspace - 1)}
         ondragover={(e) => e.preventDefault()}
         ondrop={(e) => drop(e, wm.workspace - 1)}
@@ -101,7 +101,7 @@
     <button
       class="ws-card sliver next"
       aria-label="Next workspace"
-      style="translate: {cx + card.w + CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({wallpaper})"
+      style="translate: {cx + card.w + CARD_GAP}px {cy}px; width: {card.w}px; height: {card.h}px; background-image: url({picture})"
       onclick={() => switchWorkspace(wm, wm.workspace + 1)}
       ondragover={(e) => e.preventDefault()}
       ondrop={(e) => drop(e, wm.workspace + 1)}

@@ -3,7 +3,7 @@
   import { appById, availableApps, type AppId } from '../apps/registry';
   import { icon } from '../icons';
   import { safeStorage } from '../system/settings';
-  import { currentStyle } from '../system/settings.svelte';
+  import { wallpaper } from '../system/wallpaper.svelte';
   import { switchWorkspace, workspaceCount } from '../wm/windows';
   import { launch, wm } from '../wm/wm.svelte';
   import { FOLDER_NAME_KEY, folderName, gridLayout, loadOrder, moveTile, pages, saveOrder, tiles, type GridTile } from './app-grid';
@@ -26,7 +26,7 @@
   const shape = $derived(gridLayout(wm.area.w, gridH));
   const all = $derived(tiles(availableApps().filter((a) => !dock.pins.includes(a.id)), order));
   const paged = $derived(pages(all, shape.cols * shape.rows));
-  const wallpaper = $derived(currentStyle() === 'dark' ? env.wallpaperDark : env.wallpaperLight);
+  const picture = $derived(wallpaper(env));
   const folder = $derived(all.find((t): t is Extract<GridTile, { kind: 'folder' }> => t.kind === 'folder' && t.id === overview.folder));
   let name = $state(folderName(store));
   let editing = $state(false);
@@ -97,7 +97,7 @@
         class="ws-preview"
         class:current={i === wm.workspace}
         aria-label="Workspace {i + 1}"
-        style="width: {prevW}px; height: {prevH}px; background-image: url({wallpaper})"
+        style="width: {prevW}px; height: {prevH}px; background-image: url({picture})"
         onclick={() => {
           switchWorkspace(wm, i);
           showOverview('windows');

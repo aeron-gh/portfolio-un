@@ -6,7 +6,10 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 |---|---|---|
 | Wallpaper `ubuntu-light.avif` | Ubuntu 26.04 `ubuntu-wallpapers` 26.04.2, `warty-final-ubuntu.png` (© 2016-2025 Canonical Ltd), converted to AVIF | CC BY-SA 4.0 |
 | Wallpaper `ubuntu-dark.avif` | Ubuntu 26.04 `ubuntu-wallpapers` 26.04.2, `ubuntu-wallpaper-d.png` (package copyright `Files: *`), converted to AVIF | CC BY-SA 3.0 |
-| Icons in `icons/` | Yaru icon theme, github.com/ubuntu/yaru, commit 7f18973e | CC BY-SA 4.0 |
+| Wallpaper `ubuntu-greyscale.avif` | The same package, `ubuntu-default-greyscale-wallpaper.png` (package copyright `Files: *`), converted to AVIF | CC BY-SA 3.0 |
+| Wallpapers `anomaly` (iryge), `ask-a-friend` (osselo), `big-dipper` and `winter-grand-triangle` (mizuno-as), `bluebells` and `red-acer` (mendhak), `coffee-mug-*` (ezspain), `electric-veins` (vale1ntin0omf), `flying-boxes-*` (endycal), `low-poly-raccoon-*` and `snowy-ubuntu-*` (moskalenko-v), `raccoon1-*` (jdituicha), `simple-raccoon-*` (cnusr25), `twin-brothers` (rubenslp), `vor` (manuej) | The same package, the community pictures of 26.04, resized and converted to AVIF | CC BY-SA 4.0 |
+| `apps/settings/thumbs/` | Small copies of the wallpapers above, the ones with two styles cut in half and joined | As the wallpaper they show |
+| Icons in `icons/`, `apps/icons/`, `shell/icons/`, `apps/settings/icons/` | Yaru icon theme, github.com/ubuntu/yaru, commit 7f18973e | CC BY-SA 4.0 |
 | `apps/text-editor/icons/org.gnome.TextEditor*`, `apps/adw/assets/go-previous-symbolic.svg` | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |
 | `apps/text-editor/icons/document-modified-symbolic.svg` | GNOME Text Editor 50.1 (© Christian Hergert) | GPL-3.0-or-later |
 | `apps/adw/assets/check-symbolic.svg`, `bullet-symbolic.svg`, `adw-external-link-symbolic.svg` | libadwaita 1.9 (the last with the SVG namespace added) | LGPL-2.1-or-later |

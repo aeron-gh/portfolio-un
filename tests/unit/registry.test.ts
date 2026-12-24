@@ -7,9 +7,10 @@ describe('app registry', () => {
     expect(APPS.filter((a) => a.built && !a.testOnly).every((a) => a.load)).toBe(true);
   });
 
-  test('the two test apps exist only in test mode', () => {
-    expect(availableApps(true).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'image-viewer', 'document-viewer', 'test-window', 'test-utility']);
+  test('the two test apps, and Settings until it is finished, exist only in test mode', () => {
+    expect(availableApps(true).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'settings', 'image-viewer', 'document-viewer', 'test-window', 'test-utility']);
     expect(isAvailable(appById('test-window'), false)).toBe(false);
+    expect(isAvailable(appById('settings'), false)).toBe(false);
     expect(appById('test-utility').folder).toBe('Utilities');
   });
 

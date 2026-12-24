@@ -120,7 +120,18 @@ test('with the providers on, files and settings answer', async ({ page }) => {
   await page.keyboard.type('readme');
   await expect(page.locator('.search-section-content[aria-label="Files"]')).toContainText('README.md');
   await page.locator('input.search-entry').fill('wallpaper');
-  await expect(page.locator('.search-section-content[aria-label="Settings"]')).toContainText('Appearance');
+  const row = page.locator('.search-section-content[aria-label="Settings"]').getByRole('button', { name: /^Appearance/ });
+  await expect(row).toContainText('Change your background image or the UI colors');
+  await row.click();
+  await expect(page.locator('.window[data-app="settings"] [data-page="background"]')).toBeVisible();
+  await expect(page.locator('.ov-back')).toHaveCount(0);
+  // Enter opens the first page found, in the window that is open.
+  await activities(page).click();
+  await page.keyboard.type('power saving');
+  await expect(page.locator('.search-section-content[aria-label="Settings"]')).toContainText('Power');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.window[data-app="settings"] [data-page="power"]')).toBeVisible();
+  await expect(page.locator('.window[data-app="settings"]')).toHaveCount(1);
 });
 
 test('keys typed while the Overview is still loading go into the search', async ({ page }) => {
@@ -164,7 +175,7 @@ test('dropping a window on the next workspace moves it; thumbnails show with thr
 test('the app grid shows apps and folders; a folder opens and Esc closes it first', async ({ page }) => {
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(4); // pinned apps stay out of the grid
+  await expect(page.locator('.app-grid .overview-tile')).toHaveCount(5); // pinned apps stay out of the grid
   await page.locator('.overview-tile[data-tile="Utilities"]').click();
   const folder = page.getByRole('dialog', { name: 'Utilities' });
   await expect(folder).toBeVisible();
@@ -199,14 +210,14 @@ test('dragging a tile reorders the grid and the order is kept', async ({ page })
   await session(page);
   await page.getByRole('button', { name: 'Show Apps' }).click();
   const ids = () => page.locator('.app-grid .overview-tile').evaluateAll((els) => els.map((e) => e.getAttribute('data-tile')));
-  await expect.poll(ids).toEqual(['Utilities', 'terminal', 'test-window', 'text-editor']); // the schema places Utilities, the rest by name
+  await expect.poll(ids).toEqual(['settings', 'Utilities', 'terminal', 'test-window', 'text-editor']); // the schema places the first two, the rest by name
   await page.locator('[data-tile="text-editor"]').dragTo(page.locator('[data-tile="terminal"]'));
-  await expect.poll(ids).toEqual(['Utilities', 'text-editor', 'terminal', 'test-window']);
+  await expect.poll(ids).toEqual(['settings', 'Utilities', 'text-editor', 'terminal', 'test-window']);
   await page.reload();
   await page.locator('.gdm-user').click();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect.poll(ids).toEqual(['Utilities', 'text-editor', 'terminal', 'test-window']);
+  await expect.poll(ids).toEqual(['settings', 'Utilities', 'text-editor', 'terminal', 'test-window']);
 });
 
 test('a visitor\'s app grid shows the workspace and the built apps', async ({ page }) => {

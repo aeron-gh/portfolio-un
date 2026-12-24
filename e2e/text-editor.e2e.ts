@@ -25,6 +25,24 @@ async function openReadme(page: Page) {
   await expect(editor(page).getByRole('textbox', { name: 'README.md' })).toBeFocused();
 }
 
+test('the window buttons sit where the real ones do, and Tab skips them', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  const [win, x] = [(await editor(page).boundingBox())!, (await editor(page).getByRole('button', { name: 'Close', exact: true }).locator('.sym').boundingBox())!];
+  expect(win.x + win.width - (x.x + x.width / 2)).toBe(23);
+  for (const name of ['Minimize', 'Maximize', 'Close']) await expect(editor(page).getByRole('button', { name, exact: true })).toHaveAttribute('tabindex', '-1');
+});
+
+test('F10 opens the menu, and the arrow keys light its lines', async ({ page }) => {
+  await session(page);
+  await openReadme(page);
+  await page.keyboard.press('F10');
+  await expect(page.getByRole('menuitem', { name: 'New Window' })).toBeVisible();
+  await expect(page.getByRole('radio').first()).toBeFocused(); // the theme circles come before the lines
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'New Window' })).toHaveClass(/lit/);
+});
+
 test('double-clicking README.md on the desktop opens it in Text Editor', async ({ page }) => {
   await session(page);
   await icon(page).dblclick();

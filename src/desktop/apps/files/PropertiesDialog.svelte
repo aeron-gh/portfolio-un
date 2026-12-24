@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import { icon as themed } from '../../icons';
+  import { icon as themed } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
   import '../adw/adw.css';
@@ -74,7 +74,7 @@
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
   /* toolbarview > .top-bar headerbar: flat, 46px; show-title is off on the main page. */
-  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px 7px; }
+  .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .start { justify-self: start; align-self: stretch; display: flex; }
   .end { justify-self: end; display: flex; align-items: center; gap: 6px; }
   .close { min-width: 24px; padding: 5px; display: grid; place-items: center; }
