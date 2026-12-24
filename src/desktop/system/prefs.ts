@@ -1,5 +1,5 @@
-// Settings nothing reads at start-up, so they stay out of the first download: Night Light's schedule and what only the
-// Settings app shows. The names and defaults are GSettings', with Ubuntu's overrides. Pure (unit-tested).
+// Settings nothing reads at start-up, so they stay out of the first download.
+// The names and defaults are GSettings', with Ubuntu's overrides. Pure (unit-tested).
 import type { StoreLike } from './settings';
 
 export const PREFS = {
@@ -22,6 +22,9 @@ export const PREFS = {
   alertSound: 'default',
   startupSound: false,
   balance: 0,
+  // the "System Sounds" stream, in percent (the sound server's, not GSettings')
+  systemVolume: 100,
+  systemMuted: false,
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
 };

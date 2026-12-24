@@ -3,8 +3,8 @@
 <script lang="ts" module>
   import { getContext, setContext } from 'svelte';
 
-  /** The split view a panel sits in: collapsed, its first page has a button back to the list. */
-  export type Panes = { readonly collapsed: boolean; toList: () => void };
+  /** The split view a panel sits in. Collapsed, its first page has a button back to the list. */
+  export type Panes = { readonly collapsed: boolean; toList: () => void; dialogs?: Snippet /* over both panes */ };
   const KEY = Symbol('panes');
   export const providePanes = (panes: Panes) => setContext(KEY, panes);
 </script>
@@ -17,7 +17,7 @@
   import HeaderBar from '../adw/HeaderBar.svelte';
 
   // AdwNavigationPage: a header bar over its content. With onback it is pushed on top of the page before it.
-  let { title: name, subtitle, header, start: leading, end: trailing, controls = true, from = 'Settings', covered = false, width = $bindable(0), onback, children }: {
+  let { title: name, subtitle, header, start: leading, end: trailing, controls = true, from = 'Settings', covered = false, width = $bindable(0), dialogs, onback, children }: {
     title: string;
     subtitle?: string;
     /** A title widget in place of the title. */
@@ -31,6 +31,8 @@
     /** Another page is on top. */
     covered?: boolean;
     width?: number;
+    /** The page's dialogs, drawn over the whole window. */
+    dialogs?: Snippet;
     onback?: () => void;
     children?: Snippet;
   } = $props();
@@ -40,6 +42,11 @@
   let subtitleWidth = $state(0);
   let headerWidth = $state(0);
   let root = $state<HTMLElement>();
+  $effect(() => {
+    if (!dialogs) return;
+    panes.dialogs = dialogs;
+    return () => (panes.dialogs = undefined);
+  });
   const goBack = $derived(onback ?? (panes.collapsed ? panes.toList : undefined));
 
   onMount(() => {
@@ -99,6 +106,7 @@
     content: ''; position: absolute; inset: 0 100% 0 auto; width: 56px; pointer-events: none;
     background: linear-gradient(to left, color-mix(in srgb, var(--adw-shade) 70%, transparent), color-mix(in srgb, var(--adw-shade) 14%, transparent) 40px, transparent 56px);
   }
+  .title > span { display: inline-block; } /* an inline box does not tell when its width changes */
   .widget { display: flex; overflow: hidden; }
   .widget > div { flex: none; }
   .title { display: block; text-align: center; padding: 0 12px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -6,8 +6,7 @@
   import { settings, updateSettings } from '../../system/settings.svelte';
   import ListRow from '../adw/ListRow.svelte';
   import SwitchRow from '../adw/SwitchRow.svelte';
-  import reminders2x from './art/appointment-soon@2x.png?url';
-  import reminders from './art/appointment-soon.png?url';
+  import reminders from './art/org.gnome.Evolution-alarm-notify.svg?url';
   import files2x from './art/org.gnome.Nautilus@2x.png?url';
   import files from './art/org.gnome.Nautilus.png?url';
   import accounts from './art/online-accounts-symbolic.svg?url';
@@ -16,7 +15,7 @@
 
   /** The apps of this machine that say they use notifications (X-GNOME-UsesNotifications). */
   const APPS: { id: string; name: string; icon: [string, string] | string }[] = [
-    { id: 'org-gnome-evolution-alarm-notify', name: 'Events and Tasks Reminders', icon: [reminders, reminders2x] },
+    { id: 'org-gnome-evolution-alarm-notify', name: 'Events and Tasks Reminders', icon: [reminders, reminders] },
     { id: 'org-gnome-nautilus', name: 'Files', icon: [files, files2x] },
     { id: 'gnome-online-accounts-panel', name: 'Online Accounts', icon: accounts },
   ];

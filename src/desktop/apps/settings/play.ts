@@ -1,10 +1,14 @@
 // Plays a sound at the desktop's volume.
 import { settings } from '../../system/settings.svelte';
 
-/** pan: -1 for the left speaker, 1 for the right one. Resolves when the sound is over, or cannot play. */
-export async function play(url: string, pan = 0): Promise<void> {
+/** Resolves when the sound is over, or cannot play. */
+export async function play(
+  url: string,
+  pan = 0, // -1 for the left speaker, 1 for the right one
+  level = 1, // the stream's own volume, 0 to 1
+): Promise<void> {
   const audio = new Audio(url);
-  audio.volume = settings.muted ? 0 : Math.min(1, settings.volume / 100);
+  audio.volume = settings.muted ? 0 : Math.min(1, (level * settings.volume) / 100);
   const context = pan ? new AudioContext() : null;
   context?.createMediaElementSource(audio).connect(new StereoPannerNode(context, { pan })).connect(context.destination);
   try {

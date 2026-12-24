@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The Bluetooth page: cc-bluetooth-panel.blp and .c, and gnome-bluetooth's settings widget. A page has no radio to find devices with.
+  // The Bluetooth page: cc-bluetooth-panel.blp and .c, and gnome-bluetooth's settings widget.
   import { setRadio, type Radios } from '../../shell/quick-settings';
   import { settings, updateSettings } from '../../system/settings.svelte';
   import { HOME } from '../../fs/vfs';
@@ -39,6 +39,7 @@
     <PreferencesPage description={visible}>
       <div class="adw-group">
         <div class="header"><h2 class="heading">Devices</h2><Spinner /></div>
+        <!-- For ever: a page has no radio to find devices with. -->
         <div class="adw-boxed-list"><div class="adw-row searching">Searching for devices…</div></div>
       </div>
     </PreferencesPage>

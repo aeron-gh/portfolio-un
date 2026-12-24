@@ -28,7 +28,7 @@
     <span class="label">Select a Speaker</span>
     {#each SPEAKERS as s (s.name)}
       <span class="bin" style:left="{s.x * 50}%" style:top="{(1 - Math.SQRT1_2) * 50}%">
-        <button class="adw-button" class:playing={playing.has(s.name)} aria-label={s.name} onclick={() => test(s)}><span class="sym" style:--icon={`url(${s.icon})`}></span></button>
+        <button class="adw-button circular" data-first={s.pan < 0 ? '' : undefined} class:playing={playing.has(s.name)} aria-label={s.name} onclick={() => test(s)}><img src={s.icon} alt="" width="16" height="16" draggable="false" /></button>
       </span>
     {/each}
   </div>
@@ -38,6 +38,6 @@
   .wheel { position: relative; display: grid; place-items: center; width: 280px; height: 280px; margin: 40px; border-radius: 50%; background: color-mix(in srgb, currentColor 8%, transparent); }
   .label { font-weight: bold; }
   .bin { position: absolute; translate: -50% -50%; padding: 2px; border-radius: 99px; background: var(--win-bg); }
-  .bin button { display: grid; width: 34px; min-width: 34px; height: 34px; padding: 5px; place-items: center; border-radius: 50%; }
+  .bin button { padding: 5px; box-sizing: content-box; } /* wheel button, over .circular's 34px */
   .bin .playing { background: var(--accent); color: #fff; }
 </style>

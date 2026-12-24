@@ -3,7 +3,7 @@
 /** The screen's own white, in kelvin: no tint. */
 export const DAYLIGHT = 6500;
 
-/** gsd_night_light_frac_day_is_between, hours of the day; equal ends mean the whole day. */
+/** gsd_night_light_frac_day_is_between, in hours. Equal ends mean the whole day. */
 function between(hour: number, start: number, end: number): boolean {
   if (end <= start) end += 24;
   if (hour < start && hour < end) hour += 24;

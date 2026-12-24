@@ -33,6 +33,6 @@
 {#if !gone}<div class="night-light" style:background-color={colour} ontransitionend={() => (gone = kelvin === DAYLIGHT)} aria-hidden="true"></div>{/if}
 
 <style>
-  /* The colour ramp scales green and blue down, as multiply does. A change takes five seconds (GSD_NIGHT_LIGHT_SMOOTH_SMEAR). */
+  /* The colour ramp scales green and blue down, as multiply does. 5s: GSD_NIGHT_LIGHT_SMOOTH_SMEAR. */
   .night-light { position: fixed; inset: 0; z-index: 1000; pointer-events: none; mix-blend-mode: multiply; transition: background-color 5s linear; }
 </style>

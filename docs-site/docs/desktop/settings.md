@@ -6,9 +6,9 @@ title: Settings
 # Settings
 
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
-come from its source with Ubuntu's patches, and every screen was compared with the real app in light and dark.
+come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Bluetooth, Displays, Sound, Power, Appearance and Notifications are built. So it opens only on the test address,
+It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Appearance and Notifications are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -17,9 +17,14 @@ It is **not finished**: Bluetooth, Displays, Sound, Power, Appearance and Notifi
 | `pages.ts` | Every page with its description and keywords, and how a search finds and orders them |
 | `Panel.svelte` | One page: its header bar and content, and a page that slides over another one |
 | `Appearance.svelte` | Style, Accent Color, Background |
+| `WiFi.svelte` | The switches, the one network (Home), its QR code, and the saved networks |
+| `NetworkOptions.svelte`, `IpPage.svelte`, `network.ts` | The window behind the cog of Home: five tabs, and which addresses are right |
+| `HiddenNetwork.svelte`, `Hotspot.svelte` | The two other windows of the Wi-Fi page |
+| `SecurityFields.svelte`, `security.ts` | The kinds of Wi-Fi security, and the fields each one has |
+| `connection.svelte.ts` | The saved network, as Network Options left it |
 | `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
-| `Sound.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, alert sounds, and the speaker test |
+| `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
 | `texts.ts` | How times, the battery and resolutions are written |
@@ -38,10 +43,15 @@ It is **not finished**: Bluetooth, Displays, Sound, Power, Appearance and Notifi
   screen during the fade, and with reduced motion there is none.
 - **A page can open over another one** (`onback` on `Panel`). It slides in from the right on a spring. Escape,
   Alt+Left and the button back leave it, and the row that opened it gets the focus back.
-- **Volume, Bluetooth, Power Mode, Do Not Disturb and Night Light are the shell's own settings**, so Quick Settings
+- **Volume, Wi-Fi, Bluetooth, Airplane Mode, Power Mode, Do Not Disturb and Night Light are the shell's own settings**, so Quick Settings
   changes with them.
 - **Overamplification** lets the volume go to 153% (11 dB), here and in Quick Settings. Turning it off brings a louder
   volume back to 100%.
+- **The QR code of Home is a real one** for a made-up password. It is a saved picture (`art/home-qr.svg`), so no code for
+  making one is loaded.
+- **Network Options works on a copy.** Only *Apply* puts it in place. *Apply* is off while a field is wrong, by the same
+  rules as the real one: an address without a netmask is fine, and a DNS server beside *Automatic* gives only a warning.
+- **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
@@ -57,6 +67,10 @@ It is **not finished**: Bluetooth, Displays, Sound, Power, Appearance and Notifi
 ## Known differences
 
 - **Add Picture…** does nothing yet.
+- *Connect* and *Turn On* only close their windows: a page can join no network and open no hotspot.
+- A forgotten network is joined again with one click. Ubuntu asks for the password first.
+- What Network Options changes is kept until the page is loaded again, and the network is always listed as "Home".
+- There are no certificates to choose, so those lists do nothing.
 - The other pages show only their title.
 - Screen blank, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.

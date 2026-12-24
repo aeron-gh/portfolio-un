@@ -42,7 +42,7 @@ const starting = new Set<AppId>();
 export async function launch(app: AppId, args?: unknown, own?: OwnWindow): Promise<string | null> {
   const entry = appById(app);
   if (!isAvailable(entry) || !entry.load) return null;
-  const running = entry.single && wm.wins.find((w) => w.app === app);
+  const running = !own && entry.single && wm.wins.find((w) => w.app === app);
   if (running) {
     if (args !== undefined) running.args = args;
     focus(running.id);

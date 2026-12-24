@@ -23,7 +23,7 @@
   let scale = $state(now.scale);
   let nightLight = $state(false);
   let width = $state(1000);
-  // A page cannot turn or scale the visitor's screen, and the real page has words for that: the change cannot be applied.
+  // A page cannot turn or scale the screen, so it says the real "change cannot be applied".
   const changed = $derived(turn !== now.turn || scale !== now.scale);
   const cancel = () => ([turn, scale] = [now.turn, now.scale]);
   const percent = SCALES.map((s) => `${Math.trunc(s * 100)} %`);

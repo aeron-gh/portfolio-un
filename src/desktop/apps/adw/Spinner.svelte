@@ -1,10 +1,10 @@
 <svelte:options css="injected" />
 
-<!-- AdwSpinner as Ubuntu draws it (adw-spinner-paintable-design-and-animation.patch): three arcs, six turns in 8 seconds. -->
+<!-- AdwSpinner as Ubuntu draws it (adw-spinner-paintable-design-and-animation.patch). -->
 <svg class="spinner" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="Loading"><circle cx="8" cy="8" r="7" pathLength="360" /></svg>
 
 <style>
-  /* It turns with reduced motion too, as in GNOME. */
+  /* Three arcs, six turns in 8 seconds. It turns with reduced motion too, as in GNOME. */
   .spinner { flex: none; animation: turn 8s cubic-bezier(.37, 0, .63, 1) infinite !important; }
   circle { fill: none; stroke: currentColor; stroke-width: 2; animation: gaps 8s infinite !important; }
   @keyframes turn { from { rotate: 63deg; } to { rotate: 2223deg; } }

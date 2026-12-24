@@ -5,7 +5,7 @@
 
   // GtkPopover (GTK 4.22) in libadwaita 1.9 style, under its button with the arrow's tip at the button's centre.
   // It lives in the window layer: above its window, below the top bar and dock, and never clipped by the frame.
-  let { anchor, point, onclose, label, menu = false, role = menu ? 'menu' : 'dialog', flush = false, arrow = true, align = 'center', above = false, refocus, children }: {
+  let { anchor, point, onclose, label, menu = false, role = menu ? 'menu' : 'dialog', flush = false, arrow = true, offset = 0, align = 'center', above = false, refocus, children }: {
     anchor: HTMLElement;
     /** Point at this spot (a right-click) and not at the whole anchor. */
     point?: { x: number; y: number };
@@ -19,6 +19,8 @@
     flush?: boolean;
     /** gtk_popover_set_has_arrow: context menus have none. */
     arrow?: boolean;
+    /** Room between the button and a popover with no arrow. */
+    offset?: number;
     /** halign start: the popover's left edge lines up with the button's (the arrow still points at its centre). */
     align?: 'center' | 'start';
     /** gtk_popover_set_position (GTK_POS_TOP): above the button, below it only when there is no room. */
@@ -52,10 +54,10 @@
     // Over its window, or over the popover it was opened from, which is not inside the window any more.
     const win = anchor.closest<HTMLElement>('.popover, .window');
     // GDK_ANCHOR_FLIP_Y: with no room below the button, the popover opens above it, its arrow pointing down.
-    const gap = arrow ? 12 : 0;
+    const gap = arrow ? 12 : offset;
     const h = box!.offsetHeight + gap;
     const up = above ? r.top - h >= 0 || r.bottom + h > innerHeight : r.bottom + h > innerHeight && r.top - h >= 0;
-    at = { x, y: up ? r.top - h : r.bottom, tip, z: (win ? Number(getComputedStyle(win).zIndex) || 0 : 0) + 1, up };
+    at = { x, y: up ? r.top - h : r.bottom + offset, tip, z: (win ? Number(getComputedStyle(win).zIndex) || 0 : 0) + 1, up };
   }
 
   onMount(() => {

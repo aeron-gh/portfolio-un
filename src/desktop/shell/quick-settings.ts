@@ -1,4 +1,4 @@
-// Quick Settings rules from GNOME Shell 50 (status/*.js): Power Mode's profiles and toggle, the radios and airplane mode.
+// Quick Settings rules from GNOME Shell 50 (status/*.js): Power Mode, the radios and airplane mode.
 // Its icons are in status.ts, which the top bar loads at the start.
 import type { PowerMode, Settings } from '../system/settings';
 

@@ -3,7 +3,7 @@
 
 <script lang="ts">
   // Settings (gnome-control-center 50.3): cc-window.blp, cc-panel-list.blp and cc-panel-list.c.
-  import { onMount, tick, untrack, type Component } from 'svelte';
+  import { onMount, tick, untrack, type Component, type Snippet } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
   import { fade, slide } from 'svelte/transition';
@@ -26,6 +26,7 @@
 
   /** The pages built so far, each in a file of its own. */
   const VIEWS: Record<string, () => Promise<{ default: Component }>> = {
+    wifi: () => import('./WiFi.svelte'),
     bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
     sound: () => import('./Sound.svelte'),
@@ -183,7 +184,8 @@
   let width = $state(untrack(() => w.win.rect.w));
   const collapsed = $derived(width <= 550);
   let listTitle = $state(0);
-  providePanes({ get collapsed() { return collapsed; }, toList: () => (inPage = false) });
+  let dialogs = $state.raw<Snippet>();
+  providePanes({ get collapsed() { return collapsed; }, toList: () => (inPage = false), set dialogs(d: Snippet | undefined) { dialogs = d; } });
 </script>
 
 {#snippet row(p: Page, found = false)}
@@ -253,6 +255,7 @@
       </div>
     {/key}
   </div>
+  {@render dialogs?.()}
 </div>
 
 {#if menu && menuButton}
