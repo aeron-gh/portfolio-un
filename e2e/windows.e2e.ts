@@ -175,7 +175,7 @@ test('an attached dialog sits centred on its window, dims it, takes its clicks, 
   await page.mouse.click(shut.x + shut.width / 2, shut.y + shut.height / 2);
   await expect(parent).not.toHaveClass(/closing/);
   await expect(dialog).not.toHaveClass(/backdrop/);
-  await expect(parent).toHaveClass(/backdrop/);
+  await expect(parent).not.toHaveClass(/backdrop/); // meta_window_appears_focused
   await expect(parent.locator('.frame')).toHaveAttribute('inert', '');
 
   // A drag on the dialog moves the window
