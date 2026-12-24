@@ -26,4 +26,10 @@ describe('the overlay scrollbar (gtkscrollbar, _scrolling.scss)', () => {
     expect(dragToScroll(0, -50, m)).toBe(0);
     expect(dragToScroll(500, 900, m)).toBe(500);
   });
+  test('the Shell\'s own bar keeps nothing free at its ends', () => {
+    const m = { scrollTop: 0, scrollHeight: 926, clientHeight: 611 };
+    const s = slider(m, 0)!;
+    expect([s.top, Math.round(s.length)]).toEqual([0, 403]); // measured in the dock's menu
+    expect(dragToScroll(0, 611 - s.length, m, 0)).toBe(315);
+  });
 });

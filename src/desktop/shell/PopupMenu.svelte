@@ -1,17 +1,25 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
+  import Scrollbar from '../apps/adw/Scrollbar.svelte';
   import { icon } from './panel-icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { nextIndex, type MenuItem } from './menu';
   let layer: Layer | undefined;
 
-  let { items, anchor, side = 'bottom', label, app = false, onactivate, onclose }: {
+  let { items, anchor, side = 'bottom', label, app = false, picture, maxHeight, onactivate, onclose }: {
     items: MenuItem[];
     anchor: DOMRect;
     side?: 'bottom' | 'right' | 'top' | 'left';
     label: string;
     /** GNOME's .app-menu (dock menus): narrower, small name header. */
     app?: boolean;
+    /** Draws an item inside the fold. seen: it has been unfolded. */
+    picture?: Snippet<[id: string, seen: boolean]>;
+    /** When the menu would be higher, the fold scrolls. */
+    maxHeight?: number;
     onactivate: (id: string) => void;
     onclose: () => void;
   } = $props();
@@ -24,12 +32,19 @@
   };
   let box = $state<HTMLElement>();
   let active = $state(-1);
+  let open = $state(false);
+  let seen = $state(false);
+  let atOnce = $state(false);
+  let width = $state<number>(); // it stays as wide as its pictures made it, also when they are closed
+  let folded = $state<HTMLElement>();
+  const outer = $derived(items.filter((i) => !i.inside));
+  const unfolded = $derived(open && items.some((i) => i.kind === 'item' && i.fold && !i.disabled));
+  const shown = $derived(unfolded ? items : outer);
   let pos = $state({ x: -9999, y: -9999 });
   const opener = document.activeElement as HTMLElement | null;
-  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi); // too high for the screen: over the top bar
 
-  onMount(() => {
-    layer = openLayer();
+  function place() {
     const w = box!.offsetWidth;
     const h = box!.offsetHeight;
     // boxpointer.js floors the position.
@@ -40,6 +55,14 @@
             x: Math.floor(clamp(anchor.left + anchor.width / 2 - w / 2, GAP, innerWidth - w - GAP)),
             y: side === 'top' ? anchor.top - h - GAP : anchor.bottom + GAP,
           };
+  }
+
+  onMount(() => {
+    layer = openLayer();
+    place();
+    if (picture) width = box!.offsetWidth;
+    const sizes = new ResizeObserver(place); // unfolding makes it higher
+    sizes.observe(box!);
     box!.focus();
     const away = (e: PointerEvent) => {
       if (!box?.contains(e.target as Node)) onclose();
@@ -48,27 +71,73 @@
     addEventListener('pointerdown', away, true);
     return () => {
       layer?.close();
+      sizes.disconnect();
       removeEventListener('pointerdown', away, true);
       if (opener?.isConnected) opener.focus();
     };
   });
 
+  function unfold(to: boolean) {
+    const at = shown[active];
+    open = to;
+    atOnce = !!maxHeight && !!folded && box!.offsetHeight + (to ? folded.scrollHeight : 0) >= maxHeight; // no animation with a scrollbar
+    if (to) seen = true;
+    if (at?.inside) active = shown.findIndex((i) => i.kind === 'item' && i.fold);
+  }
+
   function choose(item: MenuItem) {
     if (item.kind !== 'item' || item.disabled) return;
+    if (item.fold) return unfold(!unfolded);
     // Activate first: closing tears down the caller's {#if} block, and with it any value the action reads.
     onactivate(item.id);
     onclose();
   }
 
   function onkey(e: KeyboardEvent) {
+    const at = shown[active];
     if (e.key === 'Escape') onclose();
-    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') active = nextIndex(items, active, e.key === 'ArrowDown' ? 1 : -1);
-    else if ((e.key === 'Enter' || e.key === ' ') && active >= 0) choose(items[active]);
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') active = nextIndex(shown, active, e.key === 'ArrowDown' ? 1 : -1);
+    else if ((e.key === 'Enter' || e.key === ' ') && active >= 0) choose(shown[active]);
+    else if (e.key === 'ArrowRight' && at?.kind === 'item' && at.fold) {
+      unfold(true);
+      active = nextIndex(shown, active, 1);
+    } else if (e.key === 'ArrowLeft' && unfolded && at?.kind === 'item' && (at.fold || at.inside)) unfold(false);
     else return;
     e.preventDefault();
     e.stopPropagation();
   }
 </script>
+
+{#snippet row(item: MenuItem)}
+  {#if item.kind === 'separator'}
+    <div class="separator" class:labelled={!!item.label} class:inside={item.inside} role="separator">
+      {#if item.label}<span class="sep-label">{item.label}</span>{/if}<span class="line"></span>
+    </div>
+  {:else}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div
+      class="item"
+      class:active={item === shown[active] && !item.disabled}
+      class:ornamented={item.ornament === 'check' || item.ornament === 'none'}
+      class:open={item.fold && unfolded}
+      class:inside={item.inside}
+      role="menuitem"
+      tabindex="-1"
+      aria-disabled={item.disabled || undefined}
+      aria-expanded={item.fold ? unfolded : undefined}
+      aria-label={item.inside ? item.label : undefined}
+      data-id={item.id}
+      onclick={() => choose(item)}
+      onpointerenter={() => (active = item.disabled ? -1 : shown.indexOf(item))}
+    >
+      {#if item.ornament}
+        <span class="ornament">{#if ORNAMENT[item.ornament]}<span class="sym" style:--icon={`url(${icon(ORNAMENT[item.ornament])})`}></span>{/if}</span>
+      {/if}
+      {#if item.inside && picture}{@render picture(item.id, seen)}{:else}<span class="label">{item.label}</span>{/if}
+      {#if item.fold && !item.disabled}<span class="sym arrow" style:--icon={`url(${icon('pan-end-symbolic')})`}></span>{/if}
+    </div>
+  {/if}
+{/snippet}
 
 <div
   bind:this={box}
@@ -81,30 +150,18 @@
   aria-label={label}
   tabindex="-1"
   style="--x: {pos.x}px; --y: {pos.y}px"
+  style:max-height={maxHeight && `${maxHeight}px`}
+  style:min-width={width && `${width}px`}
   onkeydown={onkey}
 >
-  {#each items as item, i (i)}
-    {#if item.kind === 'separator'}
-      <div class="separator" class:labelled={!!item.label} role="separator">
-        {#if item.label}<span class="sep-label">{item.label}</span>{/if}<span class="line"></span>
-      </div>
-    {:else}
-      <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <div
-        class="item"
-        class:active={i === active}
-        class:ornamented={item.ornament === 'check' || item.ornament === 'none'}
-        role="menuitem"
-        tabindex="-1"
-        aria-disabled={item.disabled || undefined}
-        data-id={item.id}
-        onclick={() => choose(item)}
-        onpointerenter={() => (active = item.disabled ? -1 : i)}
-      >
-        {#if item.ornament}
-          <span class="ornament">{#if ORNAMENT[item.ornament]}<span class="sym" style:--icon={`url(${icon(ORNAMENT[item.ornament])})`}></span>{/if}</span>
-        {/if}
-        <span class="label">{item.label}</span>
+  {#each outer as item, i (i)}
+    {@render row(item)}
+    {#if item.kind === 'item' && item.fold}
+      <div class="fold" class:open={unfolded} class:at-once={atOnce}>
+        <div class="folded" bind:this={folded}>
+          {#each items.filter((s) => s.inside) as sub (sub.kind === 'item' ? sub.id : sub.kind)}{@render row(sub)}{/each}
+        </div>
+        {#if unfolded}<div class="bar"><Scrollbar target={folded} shell /></div>{/if}
       </div>
     {/if}
   {/each}
@@ -128,6 +185,29 @@
   :global(:root[data-style='dark']) .item[aria-disabled='true'] { color: color-mix(in srgb, var(--pop-fg) 50%, transparent); }
   .ornament { width: 1.091em; flex: none; display: grid; place-items: center; }
   .ornament .sym { width: 1.091em; height: 1.091em; }
+  /* PopupSubMenuMenuItem: 250ms ease-out-expo, the arrow turning a quarter. */
+  .item.open { border-radius: 12px 12px 0 0; }
+  .item.open:not(.active) { background: #e0e0e0; }
+  :global(:root[data-style='dark']) .item.open:not(.active) { background: #535359; }
+  .arrow { width: 1.091em; height: 1.091em; margin-left: auto; transform-origin: 50% 60%; transition: rotate 250ms cubic-bezier(.16, 1, .3, 1); }
+  .item.open .arrow { rotate: 90deg; }
+  .popup-menu.app-menu { display: flex; flex-direction: column; }
+  .app-menu > :global(*) { flex: none; }
+  .app-menu > .fold { flex: 0 1 auto; }
+  .fold { position: relative; display: grid; grid-template-rows: 0fr; min-height: 0; overflow: hidden; visibility: hidden; transition: grid-template-rows 250ms cubic-bezier(.16, 1, .3, 1), visibility 250ms; }
+  .fold.open { grid-template-rows: 1fr; visibility: visible; }
+  .fold.at-once { transition: none; }
+  .bar { position: absolute; inset: 1px 1px 7px auto; }
+  .folded { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 1px; border-radius: 0 0 13px 13px; background: #d4d4d4; }
+  :global(:root[data-style='dark']) .folded { background: #56565c; }
+  .fold.open .folded { padding-bottom: 1px; margin-bottom: 6px; border-top: 1px solid transparent; }
+  /* .5em and 1em in whole pixels, as St has them. The menu is 15px wider than its widest picture. */
+  .item.inside { position: relative; display: block; padding: 7px 14.5px; border-radius: 0; overflow: clip; }
+  .item.inside:first-child { padding-top: 15px; }
+  .item.inside:last-child { padding-bottom: 15px; border-radius: 0 0 12px 12px; }
+  .item.inside.active { background: #c2c2c2; }
+  :global(:root[data-style='dark']) .item.inside.active { background: #67676c; }
+  .separator.inside { margin-right: 2.5em; }
   .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* An insensitive .popup-menu-item: its padding and its colour. */
   .separator { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: var(--menu-insensitive); }

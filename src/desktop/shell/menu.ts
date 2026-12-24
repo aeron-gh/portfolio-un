@@ -1,7 +1,8 @@
 // Shell popup menus (dock, Quick Settings, top bar): the item model, keyboard movement, separator rules.
 export type MenuItem =
-  | { kind: 'item'; id: string; label: string; disabled?: boolean; ornament?: 'none' | 'check' | 'dot' | 'no-dot' }
-  | { kind: 'separator'; label?: string };
+  /** fold: a click unfolds the `inside` items below it (PopupSubMenuMenuItem). */
+  | { kind: 'item'; id: string; label: string; disabled?: boolean; ornament?: 'none' | 'check' | 'dot' | 'no-dot'; fold?: boolean; inside?: boolean }
+  | { kind: 'separator'; label?: string; inside?: boolean };
 
 export function selectable(item: MenuItem | undefined): boolean {
   return item?.kind === 'item' && !item.disabled;

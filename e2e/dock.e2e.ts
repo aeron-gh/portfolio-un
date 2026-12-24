@@ -82,7 +82,7 @@ test('right-click menu: windows, New Window, Pin to Dock, Quit', async ({ page }
   await launch(page);
   await tile(page).click({ button: 'right' });
   const menu = page.getByRole('menu', { name: 'Test Window' });
-  await expect(menu).toContainText('Open Windows');
+  await expect(menu.getByRole('menuitem', { name: 'All Windows' })).toHaveAttribute('aria-expanded', 'false');
   await expect(menu.getByRole('menuitem', { name: 'Quit 2 Windows' })).toBeVisible();
   await menu.getByRole('menuitem', { name: 'Pin to Dock' }).click();
   await expect(menu).toHaveCount(0);
@@ -103,7 +103,7 @@ test('the menu works from the keyboard and Esc closes only the menu', async ({ p
   await tile(page).click({ button: 'right' });
   await expect(page.locator('.popup-menu')).toBeFocused(); // the menu code loads on first use
   await page.keyboard.press('ArrowDown');
-  await expect(page.locator('.popup-menu .item.active')).toHaveText('Test Window');
+  await expect(page.locator('.popup-menu .item.active')).toHaveText('All Windows');
   await page.keyboard.press('Escape');
   await expect(page.locator('.popup-menu')).toHaveCount(0);
   expect((await wins(page)).length).toBe(1);

@@ -1,26 +1,22 @@
 <script lang="ts">
-  import type PopupMenuView from './PopupMenu.svelte';
-  import type { dockMenu as DockMenu } from './dock-menu';
-  import { loadDockMenu, loadPopupMenu } from './surfaces';
+  import type DockMenuView from './DockMenu.svelte';
+  import { loadDockMenu } from './surfaces';
   import { appById, isAvailable, type AppId } from '../apps/registry';
   import { fs, fsState } from '../fs/fs.svelte';
   import { TRASH } from '../fs/vfs';
   import { icon } from '../icons';
   import { prefs } from '../system/prefs.svelte';
-  import { safeStorage } from '../system/settings';
   import { switchWorkspace } from '../wm/windows';
-  import { close, dockIcons, focus, launch, wm } from '../wm/wm.svelte';
-  import { clickAction, dockItems, owner, pinApp, savePins, unpinApp, type Owner } from './dock';
+  import { dockIcons, focus, launch, wm } from '../wm/wm.svelte';
+  import { clickAction, dockItems, owner, type Owner } from './dock';
   import { dock } from './pins.svelte';
   import { openLocations } from './file-manager.svelte';
   import { hideOverview, overview, showAppsClicked, spread } from './overview.svelte';
   import { dockWidth } from './layout';
   import type { dockArt } from './dock-art';
-  // The menu and its items load on first use (prefetched when the browser is idle after login).
-  let PopupMenu = $state.raw<typeof PopupMenuView | null>(null);
-  let dockMenu = $state.raw<typeof DockMenu | null>(null);
+  // The menu loads on first use (prefetched when the browser is idle after login).
+  let DockMenu = $state.raw<typeof DockMenuView | null>(null);
 
-  const store = safeStorage();
   let nav = $state<HTMLElement>();
   let menu = $state<{ app: Owner; anchor: DOMRect } | null>(null);
   let tip = $state.raw<{ text: string; r: DOMRect } | null>(null);
@@ -118,25 +114,6 @@
     }
   }
 
-  function onMenu(app: Owner, id: string) {
-    if (id.startsWith('win:')) {
-      focus(id.slice(4));
-      hideOverview();
-    } else if (id === 'new-window') open(app);
-    else if ((id === 'pin' || id === 'unpin') && app !== 'trash') {
-      dock.pins = id === 'pin' ? pinApp(dock.pins, app) : unpinApp(dock.pins, app);
-      savePins(store, dock.pins);
-    } else if (id === 'quit') for (const w of windowsOf(app)) close(w.id);
-    else if (id === 'empty-trash') emptyTrash();
-  }
-
-  /** FileOperations2.EmptyTrash(ask_confirmation): Nautilus asks first, in a window of its own. */
-  async function emptyTrash() {
-    const { default: view } = await import('../apps/files/EmptyTrashWindow.svelte');
-    // Opened as wide as an alert can be (600px), so it can measure its natural size before shrinking to it.
-    await launch('files', undefined, { view, size: { w: 600, h: 160, minW: 300, minH: 100 }, title: '', alert: true });
-  }
-
   function hover(el: HTMLElement, text: string, app?: AppId) {
     clearTimeout(tipTimer);
     if (app) appById(app).load?.(); // prefetch the app's code
@@ -165,14 +142,7 @@
     switchWorkspace(wm, wm.workspace + (e.deltaY > 0 ? 1 : -1));
   }
   $effect(() => {
-    if (menu && !PopupMenu) {
-      Promise.all([loadPopupMenu(), loadDockMenu()])
-        .then(([m, d]) => {
-          dockMenu = d.dockMenu;
-          PopupMenu = m.default;
-        })
-        .catch(() => (menu = null));
-    }
+    if (menu && !DockMenu) loadDockMenu().then((m) => (DockMenu = m.default)).catch(() => (menu = null));
   });
 </script>
 
@@ -233,22 +203,9 @@
 <svelte:document onmouseleave={pushed} />
 {#if away}<div class="edge {side}" onpointerenter={() => come(true, 250)} onpointerleave={() => clearTimeout(nearTimer)}></div>{/if}
 {#if tip}<div class="dash-label" bind:this={label}>{tip.text}</div>{/if}
-{#if menu && PopupMenu && dockMenu}
-  {@const m = menu}
-  <PopupMenu
-    items={dockMenu(
-      nameOf(m.app),
-      m.app === 'trash' ? null : dock.pins.includes(m.app),
-      windowsOf(m.app).map((w) => ({ id: w.id, title: w.title })),
-      m.app === 'trash' ? (trashFull ? [{ id: 'empty-trash', label: 'Empty Trash' }] : []) : (appById(m.app)?.actions ?? []),
-    )}
-    anchor={m.anchor}
-    side={side === 'left' ? 'right' : side === 'right' ? 'left' : 'top'}
-    app
-    label={nameOf(m.app)}
-    onactivate={(id) => onMenu(m.app, id)}
-    onclose={() => (menu = null)}
-  />
+{#if menu && DockMenu}
+  {@const { app, anchor } = menu}
+  <DockMenu {app} {anchor} {trashFull} name={nameOf(app)} windows={windowsOf(app)} side={side === 'left' ? 'right' : side === 'right' ? 'left' : 'top'} open={() => open(app)} onclose={() => (menu = null)} />
 {/if}
 
 <style>

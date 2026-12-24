@@ -42,6 +42,9 @@ export const canHoldStars = (path: string) => (path === HOME || path.startsWith(
 
 /** By window id: where each of its tabs is, and how to bring one to the front. */
 export { locations };
+/** Nautilus runs on for a while after its last window (inactivity-timeout). */
+export const awake = { until: 0 };
+export const INACTIVITY = 12_000;
 export const showTab: Record<string, (path: string, select?: string[]) => void> = {};
 
 /** NAUTILUS_OPEN_FLAG_REUSE_EXISTING, get_window_with_location: the window in front first. `select`: what to select. */
