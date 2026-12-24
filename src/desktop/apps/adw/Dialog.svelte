@@ -27,8 +27,8 @@
   let sheet = $state<HTMLElement>();
 
   onMount(() => {
-    // focus-widget: the entry if there is one, not the close button that comes first.
-    (sheet?.querySelector<HTMLElement>('input') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+    // focus-widget: the entry or the first control of the content, not the close button that comes first here.
+    (sheet?.querySelector<HTMLElement>('input, [data-first]') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
     return () => {
       layer.close();
       if (before?.isConnected) before.focus({ preventScroll: true });
@@ -43,6 +43,9 @@
     }
   }
 </script>
+
+<!-- When the control with the focus goes away, as a deleted row does, the page itself gets the keys. -->
+<svelte:window onkeydown={(e) => document.activeElement === document.body && onkeydown(e)} />
 
 <div class="dialog-host">
   <div class="dimming"></div>

@@ -74,4 +74,5 @@
   button:last-child { border-width: 1px 0 0; border-radius: 0 0 9px 9px; }
   button:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
   button:active { background: color-mix(in srgb, currentColor 16%, transparent); }
+  button:disabled { opacity: .3; } /* button.flat:disabled */
 </style>

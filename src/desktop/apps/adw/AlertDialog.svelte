@@ -10,7 +10,8 @@
   import './adw.css';
 
   // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. The buttons sit in one row
-  // of equal widths, and that row decides the width (300px to 600px); the text wraps to fit. Esc gives `close`.
+  // of equal widths, and that row decides the width (up to 600px); the text wraps to fit. Esc gives `close`.
+  // A row that fits in 300px lets the text widen the dialog up to 372px (adw_alert_dialog_measure).
   // `windowed`: presented with no parent, it is a window of its own (adw-dialog.c present_as_window).
   let { heading, body, responses, close = 'cancel', windowed = false, onresponse, children }: {
     heading: string;
@@ -29,6 +30,7 @@
   // allocate_heading: a .title-2 heading that does not fit on one line gives way to a wrapping .title-4 one.
   let headingEl = $state<HTMLElement>();
   let small = $state(false);
+  let few = $state(false);
   $effect(() => {
     void heading;
     small = false;
@@ -36,6 +38,7 @@
   });
 
   onMount(() => {
+    few = sheet!.offsetWidth <= 300; // the text does not count yet
     sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
     return () => {
       layer.close();
@@ -54,7 +57,7 @@
 <div class="dialog-host" class:windowed>
   {#if !windowed}<div class="dimming"></div>{/if}
   <div bind:this={sheet} class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
-    <div class="message-area">
+    <div class="message-area" class:few>
       <h2 id="{id}-heading" class="heading" class:small bind:this={headingEl}>{heading}</h2>
       <p id="{id}-body" class="body">{body}</p>
       {#if children}<div class="child">{@render children()}</div>{/if}
@@ -79,6 +82,7 @@
   .windowed .sheet { box-shadow: none; }
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
+  .few { width: auto; max-width: 372px; }
   .heading { margin: 0; font-size: 136%; font-weight: 800; white-space: nowrap; overflow: hidden; }
   .heading.small { font-size: 118%; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
   .body { margin: 0; line-height: 140%; overflow-wrap: anywhere; } /* .body */
