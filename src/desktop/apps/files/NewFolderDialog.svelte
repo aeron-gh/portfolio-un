@@ -23,7 +23,7 @@
 
 <Dialog title="New Folder" width={450} {onclose}>
   <div class="page adw-clamp">
-    <EntryRow title="Folder Name" bind:value={name} warning={!!feedback} onactivate={accept} />
+    <EntryRow title="Folder Name" bind:value={name} look={feedback ? 'warning' : undefined} onactivate={accept} />
     <div>{#if feedback}<p class="feedback">{feedback}</p>{/if}</div>
     <button class="adw-button suggested pill create" disabled={!check.passed} onclick={accept}>Create</button>
   </div>

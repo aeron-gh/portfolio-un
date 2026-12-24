@@ -29,5 +29,6 @@
   .compact .icon:not(:last-child) { margin-bottom: 12px; }
   .description { margin: 0; line-height: round(up, 140%, 1px); } /* .body, as GTK rounds a label up to whole pixels */
   .child { margin-top: 24px; }
+  .compact .child { margin-top: 12px; }
   .child:empty { display: none; } /* a child bin with nothing in it is hidden, and takes no room */
 </style>

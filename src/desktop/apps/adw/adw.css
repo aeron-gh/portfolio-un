@@ -63,7 +63,7 @@
   transition: background 200ms var(--ease), outline-color 200ms var(--ease), outline-width 200ms var(--ease), outline-offset 200ms var(--ease);
 }
 .adw-button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
-.adw-button:active { background: color-mix(in srgb, currentColor 30%, transparent); }
+.adw-button:active, .adw-button.has-open-popup { background: color-mix(in srgb, currentColor 30%, transparent); }
 .adw-button.flat { background: transparent; }
 .adw-button.flat:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
 .adw-button.flat:active { background: color-mix(in srgb, currentColor 16%, transparent); }
