@@ -97,8 +97,8 @@ describe('real Ubuntu assets', () => {
       'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'screenshooter', 'system-lock-screen', 'system-shutdown',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([
-      'document-open', 'document-open-recent', 'edit-clear', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
-      'value-decrease', 'value-increase', 'window-maximize', 'window-minimize', 'window-restore', 'zoom-in', 'zoom-out',
+      'check-outlined', 'document-open', 'document-open-recent', 'edit-clear', 'edit-copy', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
+      'value-decrease', 'value-increase', 'view-conceal', 'view-reveal', 'window-maximize', 'window-minimize', 'window-restore', 'zoom-in', 'zoom-out',
     ]);
     // Drawn by the shell or by a boot screen, one of these would be a blank square.
     const early = ['TopBar', 'Dock', 'DesktopIcons', 'Session'].map((f) => `shell/${f}`).concat('boot/Login', 'boot/Lock');

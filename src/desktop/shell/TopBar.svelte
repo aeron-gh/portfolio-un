@@ -1,8 +1,9 @@
 <script lang="ts">
   import { batteryLabel } from '../system/battery';
   import { formatClock } from '../system/clock';
+  import { inUse } from '../system/locale.svelte';
   import { devices, watchDevices } from '../system/devices.svelte';
-  import { settings } from '../system/settings.svelte';
+  import { settings, wallNow } from '../system/settings.svelte';
   import { icon } from '../icons';
   import { overview, toggleOverview } from './overview.svelte';
   import { panel, togglePanel } from './panel.svelte';
@@ -13,8 +14,11 @@
 
   let { mode }: { mode: 'login' | 'session' } = $props();
 
-  let now = $state(new Date());
-  const clock = $derived(formatClock(now, settings.clock24));
+  let tick = $state(0);
+  const now = $derived((tick, wallNow()));
+  // The login screen has clock settings of its own: the date and the time.
+  const parts = $derived(mode === 'session' ? { weekday: settings.clockWeekday, date: settings.clockDate, seconds: settings.clockSeconds } : {});
+  const clock = $derived(formatClock(now, settings.clock24, inUse.tag, parts));
   // Night Light and Do Not Disturb belong to the logged-in user; the login screen has its own (off).
   const icons = $derived(statusIcons({ ...settings, nightLight: mode === 'session' && devices.nightLight, dnd: mode === 'session' && settings.dnd, online: devices.online, battery: devices.battery }));
   const qsOpen = $derived(mode === 'session' && panel.open === 'quick-settings');
@@ -26,7 +30,7 @@
   const grow = $derived(count <= 2 ? 3.625 : count <= 5 ? 3.25 : 2.75);
 
   $effect(() => {
-    const t = setInterval(() => (now = new Date()), 1000);
+    const t = setInterval(() => tick++, 1000);
     return () => clearInterval(t);
   });
   $effect(() => watchDevices());

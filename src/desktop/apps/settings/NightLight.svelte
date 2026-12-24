@@ -4,6 +4,7 @@
   // The Night Light page: cc-night-light-page.blp and .c, night-light.css.
   // Its Schedule row is for location services, which a new Ubuntu has off: the times are always the ones below.
   import { uses24h } from '../../system/clock';
+  import { inUse } from '../../system/locale.svelte';
   import { previewNight } from '../../system/night-light.svelte';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import { settings, updateSettings } from '../../system/settings.svelte';
@@ -15,7 +16,7 @@
 
   let { onback }: { onback: () => void } = $props();
   const on = $derived(settings.nightLight);
-  const h24 = $derived(settings.clock24 ?? uses24h());
+  const h24 = $derived(settings.clock24 ?? uses24h(inUse.tag));
 
   type End = 'nightFrom' | 'nightTo';
   const hour = (end: End) => Math.floor(prefs[end]);

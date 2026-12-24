@@ -1,7 +1,9 @@
 // Ubuntu 26.04's commands: uutils 0.10.0, except GNU 9.7's cp, mv and rm.
 import { appFor } from '../open';
 import { basename, dirname, HOME, resolvePath, type FsNode } from '../../fs/vfs';
-import { HOST } from '../host';
+import { inZone } from '../../system/clock';
+import { zoneLetters } from '../../system/zones';
+import { clockTime, hostName, KERNEL, timeZone } from '../host';
 import { USER, why, type Ctx, type Program } from './shell';
 
 // ---- shared ------------------------------------------------------------------
@@ -105,9 +107,10 @@ export function matches(found: { name: string; dir: boolean }[], width: number):
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** display.rs: %b %e %H:%M within half a year, else %b %e  %Y. */
-export function lsDate(iso: string, now = Date.now()): string {
-  const d = new Date(iso);
-  const age = (now - d.getTime()) / 1000;
+export function lsDate(iso: string, now = clockTime(), zone = timeZone()): string {
+  const at = Date.parse(iso);
+  const d = inZone(at, zone);
+  const age = (now - at) / 1000;
   const day = `${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2)}`;
   return age >= 0 && age < 15_778_476 ? `${day} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : `${day}  ${d.getFullYear()}`;
 }
@@ -399,32 +402,23 @@ function copyMove(c: Ctx, move: boolean): number {
 
 // ---- about the system ------------------------------------------------------------------
 
-const KERNEL = '7.0.0-48-generic'; // linux 7.0.0-48.48, resolute-updates (Launchpad)
 /** uname.rs: -s alone by default, and -a is every field but -p and -i. */
 function uname(c: Ctx): number {
   const { flags } = options(c.args);
   // ponytail: the kernel's build date is not in any source read, so -v stops after PREEMPT_DYNAMIC
-  const fields: [string, string][] = [['s', 'Linux'], ['n', HOST], ['r', KERNEL], ['v', '#48-Ubuntu SMP PREEMPT_DYNAMIC'], ['m', 'x86_64'], ['p', 'unknown'], ['i', 'unknown'], ['o', 'GNU/Linux']];
+  const fields: [string, string][] = [['s', 'Linux'], ['n', hostName()], ['r', KERNEL], ['v', '#48-Ubuntu SMP PREEMPT_DYNAMIC'], ['m', 'x86_64'], ['p', 'unknown'], ['i', 'unknown'], ['o', 'GNU/Linux']];
   const all = flags.has('a');
   const picked = fields.filter(([f]) => (all ? !'pi'.includes(f) : flags.has(f)));
   c.out(`${(picked.length ? picked : fields.slice(0, 1)).map(([, v]) => v).join(' ')}\n`);
   return 0;
 }
 
-/** The zone's letters as tzdata writes them (IST, CET), from whichever English locale knows them. */
-function zone(d: Date): string {
-  for (const loc of ['en-US', 'en-GB', 'en-IN', 'en-AU']) {
-    const z = new Intl.DateTimeFormat(loc, { timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value;
-    if (z && !/^GMT[+-]/.test(z)) return z;
-  }
-  const off = -d.getTimezoneOffset();
-  return `${off < 0 ? '-' : '+'}${String(Math.floor(Math.abs(off) / 60)).padStart(2, '0')}${String(Math.abs(off) % 60).padStart(2, '0')}`;
-}
 /** date.rs with en_US's date_fmt, "%a %b %e %r %Z %Y": Sat Dec 12 03:06:11 PM IST 2026. */
-export function dateText(d = new Date()): string {
+export function dateText(at = clockTime(), zone = timeZone()): string {
+  const d = inZone(at, zone);
   const day = d.toLocaleDateString('en-US', { weekday: 'short' });
   const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-  return `${day} ${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${time} ${zone(d)} ${d.getFullYear()}`;
+  return `${day} ${MONTHS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${time} ${zoneLetters(zone, at)} ${d.getFullYear()}`;
 }
 
 // ---- apps -------------------------------------------------------------------------------
@@ -462,7 +456,7 @@ export const PROGRAMS: Record<string, Program> = {
   cp: (c) => copyMove(c, false),
   mv: (c) => copyMove(c, true),
   whoami: (c) => (c.out(`${USER}\n`), 0),
-  hostname: (c) => (c.out(`${HOST}\n`), 0),
+  hostname: (c) => (c.out(`${hostName()}\n`), 0),
   uname,
   date: (c) => (c.out(`${dateText()}\n`), 0),
   clear: (c) => (c.out('\x1b[H\x1b[2J\x1b[3J'), 0),

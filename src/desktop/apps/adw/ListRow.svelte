@@ -4,12 +4,16 @@
   import type { Snippet } from 'svelte';
   import { icon } from '../icons';
   import './adw.css';
+  import externalLink from './assets/adw-external-link-symbolic.svg?url';
 
   // CcListRow: a row that opens something, with a dim label at its end.
-  let { title, value, arrow = true, dim = false, disabled = false, prefix, onactivate }: {
+  let { title, subtitle, value, arrow = true, external = false, dim = false, disabled = false, prefix, onactivate }: {
     title: string;
+    subtitle?: string;
     value?: string;
     arrow?: boolean;
+    /** It opens another program: a link icon in place of the arrow. */
+    external?: boolean;
     /** The arrow has dim-label. */
     dim?: boolean;
     disabled?: boolean;
@@ -20,9 +24,9 @@
 
 <button class="adw-row activatable" {disabled} onclick={onactivate}>
   {#if prefix}<span class="prefix">{@render prefix()}</span>{/if}
-  <span class="titles">{title}</span>
+  <span class="titles">{title}{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}</span>
   {#if value}<span class="value">{value}</span>{/if}
-  {#if arrow}<span class="sym" class:dim style:--icon={`url(${icon('go-next-symbolic')})`}></span>{/if}
+  {#if arrow}<span class="sym" class:dim style:--icon={`url(${external ? externalLink : icon('go-next-symbolic')})`}></span>{/if}
 </button>
 
 <style>

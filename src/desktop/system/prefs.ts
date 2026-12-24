@@ -49,10 +49,41 @@ export const PREFS = {
   tiling: true,
   tilingPopup: true,
   tileGroups: true,
+  // org.gnome.desktop.calendar (0 = the locale's own, 1 = Monday to 7 = Sunday), and timedated's network time
+  weekStartDay: 0,
+  weekNumbers: false,
+  autoTime: true,
+  autoZone: false,
+  // hostnamed's pretty hostname
+  deviceName: 'aeron',
   // org.gnome.desktop.notifications
   lockScreenNotifications: true,
+  // Settings > System > Users: the user's own account type and language (accountsservice)
+  admin: true,
+  language: 'en_US',
+  // org.gnome.system.locale's region: '' follows the visitor's browser
+  formats: '',
+  // org.gnome.desktop.remote-desktop.rdp: sharing this session, and logging in from elsewhere
+  desktopSharing: false,
+  remoteControl: false,
+  remoteLogin: false,
+  sharingPassword: '', // the one made up by Settings, never a typed one
+  sharingCertificate: '', // their SHA-256 fingerprints
+  loginCertificate: '',
 };
-export type Prefs = typeof PREFS & { /** One app's notification switches, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
+export type User = {
+  name: string;
+  username: string;
+  admin: boolean;
+  /** A data: address, or '' for the initials. */
+  avatar: string;
+  autoLogin: boolean;
+  /** Set now, or left to the first login. */
+  password: boolean;
+  language: string;
+};
+const USER: User = { name: '', username: '', admin: false, avatar: '', autoLogin: false, password: false, language: '' };
+export type Prefs = typeof PREFS & { /** The other accounts. */ users: User[]; /** One app's notification switches, as "app/key", when they are not the default. */ apps: Record<string, boolean> };
 
 export const PREFS_KEY = 'ubuntu.prefs.v1';
 
@@ -67,5 +98,6 @@ export function loadPrefs(store: StoreLike | null): Prefs {
   }
   const fits = Object.entries(PREFS).map(([k, v]) => [k, typeof saved[k] === typeof v ? saved[k] : v]);
   const apps = Object.entries(saved.apps && typeof saved.apps === 'object' ? saved.apps : {}).filter(([, v]) => typeof v === 'boolean');
-  return { ...Object.fromEntries(fits), apps: Object.fromEntries(apps) } as Prefs;
+  const users = (Array.isArray(saved.users) ? saved.users : []).filter((u) => u && Object.entries(USER).every(([k, v]) => typeof u[k] === typeof v));
+  return { ...Object.fromEntries(fits), apps: Object.fromEntries(apps), users } as Prefs;
 }

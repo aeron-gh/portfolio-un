@@ -2,7 +2,8 @@
   import { onMount, tick } from 'svelte';
   import { iconFor } from '../../shell/file-icons';
   import { uses24h } from '../../system/clock';
-  import { settings } from '../../system/settings.svelte';
+  import { inUse } from '../../system/locale.svelte';
+  import { settings, wall, wallNow } from '../../system/settings.svelte';
   import { dateText, formatSize, itemCount } from './format';
   import { customIcon, fileIcon, sym } from './icons';
   import Popover from '../adw/Popover.svelte';
@@ -48,7 +49,7 @@
   /** A star just clicked turns as it changes (rotate_star, rotate_unstar). */
   let interacted = $state<string | null>(null);
   let matchShown = $state<{ entry: Entry; anchor: HTMLElement } | null>(null);
-  const clock24 = $derived(settings.clock24 ?? uses24h());
+  const clock24 = $derived(settings.clock24 ?? uses24h(inUse.tag));
   const sizeText = (e: Entry) => (e.node.kind !== 'dir' ? formatSize(e.node.size) : e.count < 0 ? '' : itemCount(e.count));
   /** A column header: sorts by that column; on the column already in use, turns the order round. */
   const toggleSort = (key: SortKey) => onsort({ key, reversed: sort.key === key ? !sort.reversed : false });
@@ -364,7 +365,7 @@
             {/if}
           </div>
           <span class="cell dim size">{sizeText(entry)}</span>
-          <span class="cell dim date">{dateText((kind === 'recent' && entry.at) || (kind === 'trash' && entry.node.trashed) || entry.node.mtime, new Date(), clock24)}</span>
+          <span class="cell dim date">{dateText(wall((kind === 'recent' && entry.at) || (kind === 'trash' && entry.node.trashed) || entry.node.mtime), wallNow(), clock24)}</span>
           {#if starable}
             {@const on = isStarred(entry.path)}
             <span class="cell star">

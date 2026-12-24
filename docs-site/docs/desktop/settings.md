@@ -8,7 +8,8 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications and Ubuntu Desktop are built. So it opens only on the test address,
+It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Notifications,
+Ubuntu Desktop and System are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -29,10 +30,20 @@ It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, 
 | `Notifications.svelte` | Do Not Disturb, and a page for each app |
 | `Multitasking.svelte`, `Illustration.svelte` | Hot corner, screen edges and workspaces, with the pictures that take the accent colour |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
+| `System.svelte` | The list of pages inside System. Each one loads when it is opened |
+| `Region.svelte`, `LanguageDialog.svelte`, `FormatsDialog.svelte`, `locales.ts` | Region & Language: the 19 countries with English, and how each one writes dates, times and numbers |
+| `DateTime.svelte`, `TimeDialog.svelte`, `TimeEditor.svelte`, `ZoneDialog.svelte`, `time-entry.ts` | Date & Time: the time zone, the clock's format, and setting the time by hand |
+| `Users.svelte`, `UserPage.svelte`, `AddUser.svelte`, `EnterpriseLogin.svelte`, `PasswordDialog.svelte`, `Avatar.svelte`, `AvatarChooser.svelte`, `accounts.ts` | Users: names, pictures and passwords, and the rules for them |
+| `RemoteDesktop.svelte`, `RemoteView.svelte`, `remote.svelte.ts`, `remote.ts` | Remote Desktop: its two tabs, the made-up passwords and the fingerprint |
+| `SecureShell.svelte`, `About.svelte`, `SystemDetails.svelte`, `machine.ts` | Secure Shell, and the computer this desktop says it is |
 | `texts.ts` | How times, the battery and resolutions are written |
 | `PreferencesPage.svelte` | The scrolling column of groups each page is made of |
 | `page-icon.ts` | A page's icon, also used by the Overview's search |
 | `system/prefs.svelte.ts`, `system/prefs.ts` | The choices only this app shows, saved apart from the shell's settings |
+| `system/clock.ts`, `system/zones.ts` | The clock's text in any time zone, and the list of zones with their countries |
+| `system/account.svelte.ts` | The user's name and picture: the site's own until Users changes them |
+| `system/locale.svelte.ts` | The language and formats of this session |
+| `system/polkit.svelte.ts`, `shell/PolkitDialog.svelte` | The password window, and what it has allowed |
 | `system/look.ts` | A change of style or accent, under GNOME's screen fade |
 | `system/wallpaper.svelte.ts`, `system/wallpapers.ts` | The picture every screen draws, and the list of the 19 wallpapers |
 
@@ -64,6 +75,16 @@ It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, 
 - **A wallpaper fades in over one second**, over the old one. Under the screen fade it changes at once.
 - **No wallpaper is ticked at first**, as on a fresh install. Seven wallpapers have a second picture for the dark style.
 - **Each wallpaper is its own file** and loads only when it is chosen. The list shows small copies.
+- **Any password opens the locks.** Users, Remote Login and Secure Shell ask for one, as on Ubuntu. The right lasts five
+  minutes and ends with the window. No typed password is saved or sent anywhere: a new one is checked by Ubuntu's rules
+  and then forgotten.
+- **A new name or picture shows everywhere**: at login, on the lock screen and when logging out.
+- **Automatic Login skips the login screen**, but only after a start, not after *Log Out*. Ubuntu does the same.
+- **Automatic Time Zone takes the visitor's own zone**, and the *Time Zone* row is off while it is on. At first it is
+  off, as on a fresh install.
+- **Formats count from the next login on**, so Region & Language shows a banner with *Log Out…* after a change. Until a
+  country is chosen, dates follow the visitor's browser.
+- **About shows an invented computer** (`machine.ts`), never the visitor's.
 - **Search** sorts again after every letter, starting from the order it had, so "dark" puts Ubuntu Desktop before
   Appearance. Date & Time, Region & Language, Users and About are found too, though they are pages of System.
 - **Arrow keys walk through a page one control at a time**: Down goes from Default to Dark, then to the first colour. The
@@ -77,6 +98,12 @@ It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, 
 - What Network Options changes is kept until the page is loaded again, and the network is always listed as "Home".
 - There are no certificates to choose, so those lists do nothing.
 - The other pages show only their title.
+- No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords
+  look and work as in the real app.
+- Users added in Users do not show on the login screen.
+- *Add Enterprise Login* answers "Domain not found" for every domain.
+- The list of common passwords is short, so a few weak ones pass that Ubuntu refuses.
+- *Select a File…*, *Manage Installed Languages* and *Software Updates* do nothing yet.
 - Screen blank, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.
 - Nothing on this desktop sends notifications yet, so the switches of each app are only saved.

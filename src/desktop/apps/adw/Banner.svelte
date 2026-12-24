@@ -1,0 +1,25 @@
+<svelte:options css="injected" />
+
+<script lang="ts">
+  import { slide } from 'svelte/transition';
+  import { prefersReducedMotion } from 'svelte/motion';
+  import './adw.css';
+
+  // AdwBanner under a header bar: one line and a button, sliding away when it is no longer needed.
+  let { title, button, shown = true, onbutton }: { title: string; button: string; shown?: boolean; onbutton: () => void } = $props();
+</script>
+
+{#if shown}
+  <div class="banner" role="group" aria-label={title} transition:slide={{ duration: prefersReducedMotion.current ? 0 : 250 }}>
+    <span>{title}</span>
+    <button class="adw-button text suggested" onclick={onbutton}>{button}</button>
+  </div>
+{/if}
+
+<style>
+  .banner { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; background: color-mix(in srgb, #7d7d83 30%, var(--win-bg)); }
+  :global(.window.backdrop) .banner { background: color-mix(in srgb, #7d7d83 15%, var(--win-bg)); }
+  :global(.window.backdrop) .banner > * { opacity: .5; }
+  span { grid-column: 2; text-align: center; font-weight: bold; }
+  button { justify-self: end; }
+</style>

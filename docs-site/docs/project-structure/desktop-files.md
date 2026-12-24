@@ -42,6 +42,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `Keyboard.svelte` | Every keyboard shortcut (see [Keyboard shortcuts](../desktop/keyboard-shortcuts.md)). |
 | `Switcher.svelte`, `SwitcherList.svelte`, `switcher.svelte.ts` | Alt+Tab, Super+Tab and Alt+\` switchers. |
 | `EndSessionDialog.svelte` | Log Out / Restart / Power Off dialogs with the 60-second countdown. |
+| `ModalDialog.svelte`, `PolkitDialog.svelte` | The frame of the shell's own dialogs, and the password window ("Authentication Required"). |
 | `SuspendScreen.svelte` | The dark screen after Suspend. |
 | `Dialog.svelte` | The "no app installed" dialog for files. |
 | `PopupMenu.svelte`, `menu.ts` | Shell popup menus (dock menu, session chooser). |
@@ -77,6 +78,9 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `session.ts`, `session.svelte.ts` | The session state machine: boot → login → session ⇄ lock, power off, restart. |
 | `settings.ts`, `settings.svelte.ts` | Settings (style, accent, Night Light, Power Mode, radios, volume, brightness…), loaded safely from storage. |
 | `prefs.ts`, `prefs.svelte.ts` | The choices only the Settings app shows, loaded with it. |
+| `account.svelte.ts`, `locale.svelte.ts` | The user's name and picture, and the formats of this session. |
+| `polkit.svelte.ts` | What needs the password, and for how long it is allowed. |
+| `zones.ts`, `zones.txt` | The time zones with their countries and letters (IST, GMT…). |
 | `night-light.ts`, `night-light.svelte.ts` | Night Light's colour for each hour, and its preview. |
 | `look.ts` | A change of style or accent, under GNOME's screen fade. |
 | `wallpaper.svelte.ts`, `wallpapers.ts` | The wallpaper in use, and the list of all of them (loaded when needed). |

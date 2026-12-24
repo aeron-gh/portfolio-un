@@ -1,5 +1,5 @@
 // bash 5.3 as Ubuntu 26.04's skel.bashrc sets it up: prompt, aliases, builtins, pipes, redirections.
-import { HOST } from '../host';
+import { hostName } from '../host';
 import { FsError, HOME, resolvePath, type FsNode, type Vfs } from '../../fs/vfs';
 import { parse, type Command, type Word } from './parse';
 
@@ -40,9 +40,11 @@ export class Shell {
   cwd = HOME;
   status = 0;
   history: string[] = [];
+  /** Read once, as bash does: a new name counts from the next shell on. */
+  hostname = hostName();
   aliases = { ...ALIASES };
   env: Record<string, string> = {
-    HOME, USER, LOGNAME: USER, SHELL: '/bin/bash', HOSTNAME: HOST, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PWD: HOME,
+    HOME, USER, LOGNAME: USER, SHELL: '/bin/bash', HOSTNAME: this.hostname, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PWD: HOME,
     // ponytail: Ubuntu's usual /etc/environment PATH, a file not in the sources read
     PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin',
   };
@@ -80,7 +82,8 @@ export class Shell {
   /** PS1 from skel.bashrc:59-70: the title, then bold green user@host, then the bold blue folder. */
   prompt(): string {
     const w = tilde(this.cwd);
-    return `\x1b]0;${USER}@${HOST}: ${w}\x07\x1b[01;32m${USER}@${HOST}\x1b[00m:\x1b[01;34m${w}\x1b[00m$ `;
+    const at = `${USER}@${this.hostname.split('.')[0]}`;
+    return `\x1b]0;${at}: ${w}\x07\x1b[01;32m${at}\x1b[00m:\x1b[01;34m${w}\x1b[00m$ `;
   }
 
   /** Runs a line. 'more' means it is unfinished (an open quote, a trailing |), so bash shows PS2. */
