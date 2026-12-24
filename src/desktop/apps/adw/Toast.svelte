@@ -13,21 +13,22 @@
   });
 </script>
 
-<div class="toast" role="status">
+<div class="toast" class:wide={button} role="status">
   <span class="title">{title}</span>
-  {#if button}<button class="adw-button flat toast-button" onclick={onbutton}>{button}</button>{/if}
+  {#if button}<button class="adw-button toast-button" onclick={onbutton}>{button}</button>{/if}
   <button class="adw-button flat circular" aria-label="Dismiss" title="Dismiss" onclick={ondismiss}>
     <span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span>
   </button>
 </div>
 
 <style>
-  /* toast (libadwaita 1.9): a dark pill 24px above the bottom; 6px apart, its title with 6px more either side. */
+  /* toast (libadwaita 1.9): a pill 24px above the bottom, in Yaru's near-black. */
   .toast {
     position: absolute; left: 50%; bottom: 24px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px);
-    padding: 6px 6px 6px 12px; border-radius: 150px; background: #505053; color: #fff; white-space: nowrap;
+    padding: 6px 6px 6px 12px; border-radius: 150px; background: rgb(29 29 29 / 97.5%); color: #fff; white-space: nowrap;
     box-shadow: 0 1px 3px 1px rgb(0 0 6 / 7%), 0 2px 6px 2px rgb(0 0 6 / 3%);
   }
-  .title { min-width: 0; margin: 0 6px; overflow: hidden; text-overflow: ellipsis; }
+  .wide { width: min(426px, calc(100% - 24px)); } /* with a button: NATURAL_WIDTH less the margins */
+  .title { flex: 1; min-width: 0; margin: 0 6px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
   .toast-button { flex: none; }
 </style>

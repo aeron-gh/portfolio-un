@@ -9,16 +9,16 @@
   import { openLayer } from '../../system/layers.svelte';
   import './adw.css';
 
-  // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. The buttons sit in one row
-  // of equal widths, and that row decides the width (up to 600px); the text wraps to fit. Esc gives `close`.
-  // A row that fits in 300px lets the text widen the dialog up to 372px (adw_alert_dialog_measure).
-  // `windowed`: presented with no parent, it is a window of its own (adw-dialog.c present_as_window).
-  let { heading, body, responses, close = 'cancel', windowed = false, onresponse, children }: {
+  // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. Esc gives `close`.
+  let { heading, body, responses, close = 'cancel', windowed = false, wide = false, onresponse, children }: {
     heading: string;
     body: string;
     responses: Response[];
     close?: string;
+    /** Presented with no parent: a window of its own (adw-dialog.c present_as_window). */
     windowed?: boolean;
+    /** prefer-wide-layout: the buttons stay in a row up to 600px. */
+    wide?: boolean;
     onresponse: (id: string) => void;
     children?: Snippet;
   } = $props();
@@ -31,6 +31,9 @@
   let headingEl = $state<HTMLElement>();
   let small = $state(false);
   let few = $state(false);
+  let row = $state(0); // the width the buttons take side by side
+  // adw_alert_dialog_measure: buttons that need more than 300px are stacked, the last on top.
+  const stacked = $derived(row > 300 && !wide && responses.length > 1);
   $effect(() => {
     void heading;
     small = false;
@@ -38,7 +41,8 @@
   });
 
   onMount(() => {
-    few = sheet!.offsetWidth <= 300; // the text does not count yet
+    row = sheet!.offsetWidth; // the text does not count yet
+    few = row <= 300;
     sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
     return () => {
       layer.close();
@@ -56,7 +60,7 @@
 
 <div class="dialog-host" class:windowed>
   {#if !windowed}<div class="dimming"></div>{/if}
-  <div bind:this={sheet} class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
+  <div bind:this={sheet} class="sheet" class:stacked style:--row="{row}px" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
     <div class="message-area" class:few>
       <h2 id="{id}-heading" class="heading" class:small bind:this={headingEl}>{heading}</h2>
       <p id="{id}-body" class="body">{body}</p>
@@ -82,7 +86,11 @@
   .windowed .sheet { box-shadow: none; }
   /* width 0 + min-width 100%: the text does not widen the dialog, it wraps to the width the buttons set. */
   .message-area { width: 0; min-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 32px 24px 9px; text-align: center; }
-  .few { width: auto; max-width: 372px; }
+  .few { width: auto; max-width: 372px; } /* a short row lets the text widen it */
+  .stacked { max-width: min(372px, var(--row), var(--sheet-max-width)); }
+  .stacked .message-area { width: auto; }
+  .stacked .message-area > :not(.heading) { width: 0; min-width: 100%; } /* only the heading widens it */
+  .stacked .response-area { display: flex; flex-direction: column-reverse; }
   .heading { margin: 0; font-size: 136%; font-weight: 800; white-space: nowrap; overflow: hidden; }
   .heading.small { font-size: 118%; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
   .body { margin: 0; line-height: 140%; overflow-wrap: anywhere; } /* .body */
