@@ -4,6 +4,7 @@ export const loadHotCorner = () => import('./HotCorner.svelte');
 export const loadOverview = () => import('./Overview.svelte');
 export const loadQuickSettings = () => import('./QuickSettings.svelte');
 export const loadEndSession = () => import('./EndSessionDialog.svelte');
+export const loadPolkit = () => import('./PolkitDialog.svelte');
 export const loadDateMenu = () => import('./DateMenu.svelte');
 export const loadBanner = () => import('./Banner.svelte');
 export const loadPopupMenu = () => import('./PopupMenu.svelte');

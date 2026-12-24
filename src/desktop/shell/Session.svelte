@@ -13,8 +13,9 @@
   import { switcher } from './switcher.svelte';
   import { onMount, type Component } from 'svelte';
   import { hideOverview, overview } from './overview.svelte';
-  import { loadBanner, loadDateMenu, loadDesktopIcons, loadEndSession, loadHotCorner, loadOverview, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
+  import { loadBanner, loadDateMenu, loadDesktopIcons, loadEndSession, loadHotCorner, loadOverview, loadPolkit, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
   import { loginNotices, notifications, resetNotifications } from '../system/notifications.svelte';
+  import { takeLocale } from '../system/locale.svelte';
   import { prefs } from '../system/prefs.svelte';
   import { safeStorage } from '../system/settings';
   import { fsState } from '../fs/fs.svelte';
@@ -22,6 +23,7 @@
   import { leaveFullscreen } from '../system/fullscreen';
   import { endSwitch } from './switcher.svelte';
   import { cancelEndSession, endSession } from '../system/end-session.svelte';
+  import { answer, polkit } from '../system/polkit.svelte';
   import { quitAll, tiling } from '../wm/wm.svelte';
   import { currentStyle, screenFade, settings } from '../system/settings.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
@@ -29,6 +31,7 @@
   import { session } from '../system/session.svelte';
   import type { Env } from '../env';
 
+  takeLocale(); // this is made anew at each login
   // locked: the lock screen covers the session, so nothing in it may take focus or be read out.
   let { env, locked = false }: { env: Env; locked?: boolean } = $props();
   const picture = $derived(wallpaper(env));
@@ -93,9 +96,13 @@
     tiling.popup = null;
     endSwitch();
   });
-  let EndSessionView = $state.raw<Component<{ realName: string }> | null>(null);
+  let EndSessionView = $state.raw<Component | null>(null);
   $effect(() => {
     if (endSession.kind && !EndSessionView) loadEndSession().then((m) => (EndSessionView = m.default)).catch(cancelEndSession);
+  });
+  let PolkitView = $state.raw<Component | null>(null);
+  $effect(() => {
+    if (polkit.asking && !PolkitView) loadPolkit().then((m) => (PolkitView = m.default)).catch(() => answer(false));
   });
   let DateMenuView = $state.raw<Component | null>(null);
   $effect(() => {
@@ -120,6 +127,7 @@
     // Leaving the session (log out, restart, power off) quits every app; the next login starts clean.
     return () => {
       quitAll();
+      answer(false);
       hideOverview();
       closePanel();
       endSwitch();
@@ -143,7 +151,8 @@
   {#if QuickSettingsView && panel.open === 'quick-settings'}<QuickSettingsView />{/if}
   {#if DateMenuView && panel.open === 'date-menu'}<DateMenuView />{/if}
   {#if BannerView && notifications.banner}{#key notifications.banner.id}<BannerView />{/key}{/if}
-  {#if EndSessionView && endSession.kind}<EndSessionView realName={env.fullName} />{/if}
+  {#if EndSessionView && endSession.kind}<EndSessionView />{/if}
+  {#if PolkitView && polkit.asking}{#key polkit.asking}<PolkitView />{/key}{/if}
   <Keyboard />
   {#if switcher.visible && Switcher}<Switcher />{/if}
 </div>

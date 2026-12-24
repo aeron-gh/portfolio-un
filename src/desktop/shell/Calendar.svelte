@@ -1,12 +1,13 @@
 <script lang="ts">
   import { icon } from './panel-icons';
+  import { inUse } from '../system/locale.svelte';
   import { dayHeadings, monthGrid, monthLabel, weekNumber, weekStart } from '../system/calendar';
   import { prefs } from '../system/prefs.svelte';
 
   let { today, selected = $bindable() }: { today: Date; selected: Date } = $props();
 
-  const start = $derived(prefs.weekStartDay || weekStart()); // Sunday as 7 does the work of 0
-  const headings = $derived(dayHeadings(start));
+  const start = $derived(prefs.weekStartDay || weekStart(inUse.tag)); // Sunday as 7 does the work of 0
+  const headings = $derived(dayHeadings(start, inUse.tag));
   // The month on show; the Today button and picking a day bring it to the selected day's month.
   let shown = $state(new Date(selected.getFullYear(), selected.getMonth(), 1));
   $effect(() => {
@@ -20,7 +21,7 @@
 <div class="calendar">
   <div class="month-header">
     <button class="pager" aria-label="Previous month" onclick={() => step(-1)}><span class="sym" style:--icon={`url(${icon('pan-start-symbolic')})`}></span></button>
-    <span class="month-label">{monthLabel(shown, today)}</span>
+    <span class="month-label">{monthLabel(shown, today, inUse.tag)}</span>
     <button class="pager" aria-label="Next month" onclick={() => step(1)}><span class="sym" style:--icon={`url(${icon('pan-end-symbolic')})`}></span></button>
   </div>
   <div class="grid" class:numbers={prefs.weekNumbers}>
@@ -38,7 +39,7 @@
         class:today={d.today}
         class:selected={same(d.date, selected) && !d.today}
         aria-pressed={same(d.date, selected)}
-        aria-label={d.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+        aria-label={d.date.toLocaleDateString(inUse.tag, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         onclick={() => (selected = d.date)}>{String(d.date.getDate()).padStart(2, '0')}</button>
     {/each}
   </div>

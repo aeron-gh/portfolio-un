@@ -1,9 +1,11 @@
 <script lang="ts">
   import { dispatch } from '../system/session.svelte';
   import { formatClock } from '../system/clock';
+  import { inUse } from '../system/locale.svelte';
   import { settings, wallNow } from '../system/settings.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
   import { icon } from '../icons';
+  import { realName, userPicture } from '../system/account.svelte';
   import type { Env } from '../env';
 
   let { env }: { env: Env } = $props();
@@ -11,8 +13,8 @@
   let now = $state(wallNow());
   let entry = $state<HTMLInputElement>();
   let pending = '';
-  const time = $derived(formatClock(now, settings.clock24, undefined, { seconds: settings.clockSeconds }).time);
-  const date = $derived(now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }));
+  const time = $derived(formatClock(now, settings.clock24, inUse.tag, { seconds: settings.clockSeconds }).time);
+  const date = $derived(now.toLocaleDateString(inUse.tag, { weekday: 'long', month: 'long', day: 'numeric' }));
   const picture = $derived(wallpaper(env) ?? ''); // url() asks for nothing
 
   $effect(() => {
@@ -58,8 +60,8 @@
     <p class="lock-hint">Click or press a key to unlock</p>
   {:else}
     <div class="lock-prompt">
-      <img src={env.avatar} alt="" width="96" height="96" />
-      <p class="lock-name">{env.fullName}</p>
+      <img src={userPicture()} alt="" width="96" height="96" />
+      <p class="lock-name">{realName()}</p>
       <form onsubmit={(e) => { e.preventDefault(); dispatch('unlock'); }}>
         <input bind:this={entry} type="password" placeholder="Password" aria-label="Password" autocomplete="off" />
         <button aria-label="Unlock"><span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span></button>

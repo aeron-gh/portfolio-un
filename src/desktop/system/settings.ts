@@ -61,6 +61,11 @@ export type Settings = {
   airplane: boolean;
   /** The charge beside the top bar's battery. */
   batteryPercentage: boolean;
+  /** The account's name and picture (a data: address), or null for the page's own. */
+  realName: string | null;
+  avatar: string | null;
+  /** The login screen is skipped when the computer starts. */
+  autoLogin: boolean;
 };
 
 export const DEFAULTS: Settings = {
@@ -84,6 +89,9 @@ export const DEFAULTS: Settings = {
   bluetooth: true,
   airplane: false,
   batteryPercentage: false,
+  realName: null,
+  avatar: null,
+  autoLogin: false,
 };
 
 export const SETTINGS_KEY = 'ubuntu.settings.v1';
@@ -126,6 +134,9 @@ export function loadSettings(store: StoreLike | null): Settings {
     // Airplane mode means every radio is off; anything else is a damaged save.
     airplane: r.airplane === true && !wifi && !bluetooth,
     batteryPercentage: r.batteryPercentage === true,
+    realName: typeof r.realName === 'string' && r.realName.trim() ? r.realName : null,
+    avatar: typeof r.avatar === 'string' && r.avatar.startsWith('data:image/') ? r.avatar : null,
+    autoLogin: r.autoLogin === true,
   };
 }
 

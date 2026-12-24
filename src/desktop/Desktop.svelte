@@ -14,6 +14,7 @@
   import { dispatch, session } from './system/session.svelte';
   import { layers } from './system/layers.svelte';
   import { EMBED, isTyping, notifyParent } from './embed';
+  import { setAccount } from './system/account.svelte';
   import type { Env } from './env';
   import type { FsNode } from './fs/vfs';
   import { close, launch, wm } from './wm/wm.svelte';
@@ -25,6 +26,7 @@
 
   let { seed, env }: { seed: FsNode; env: Env } = $props();
   initFs(seed);
+  setAccount(env);
 
   const BOOT_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200;
 
@@ -55,7 +57,7 @@
     plymouth?.classList.toggle('done', !booting);
     plymouth?.setAttribute('aria-hidden', String(!booting)); // faded out: no longer read as "Starting Ubuntu"
     if (!booting) return;
-    const t = setTimeout(() => dispatch('booted'), BOOT_MS);
+    const t = setTimeout(() => (dispatch('booted'), settings.autoLogin && dispatch('login')), BOOT_MS);
     return () => clearTimeout(t);
   });
 
@@ -105,7 +107,7 @@
 <svelte:window onkeydowncapture={onKeyCapture} {onmouseup} />
 
 {#if session.state === 'login'}
-  <Login {env} />
+  <Login />
 {:else if session.state === 'session' || session.state === 'lock'}
   <Session {env} locked={session.state === 'lock'} />
   {#if session.state === 'lock'}<Lock {env} />{/if}

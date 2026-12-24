@@ -3,13 +3,12 @@
   import { dispatch } from '../system/session.svelte';
   import { EMBED, notifyParent } from '../embed';
   import { icon } from '../icons';
-  import type { Env } from '../env';
+  import { realName, userPicture } from '../system/account.svelte';
   import type PopupMenuView from '../shell/PopupMenu.svelte';
   import { loadPopupMenu } from '../shell/surfaces';
   import { safeStorage } from '../system/settings';
   import { enterFullscreen, loadSession, saveSession, type SessionKind } from '../system/fullscreen';
 
-  let { env }: { env: Env } = $props();
   let step = $state<'users' | 'password'>('users');
   let entry = $state<HTMLInputElement>();
   let userButton = $state<HTMLButtonElement>();
@@ -57,13 +56,13 @@
   <div class="gdm-center">
     {#if step === 'users'}
       <button class="gdm-user" bind:this={userButton} onclick={() => (step = 'password')}>
-        <img src={env.avatar} alt="" width="48" height="48" />
-        <span>{env.fullName}</span>
+        <img src={userPicture()} alt="" width="48" height="48" />
+        <span>{realName()}</span>
       </button>
       <p class="gdm-notlisted">Not listed?</p>
     {:else}
-      <img class="gdm-avatar" src={env.avatar} alt="" width="96" height="96" />
-      <p class="gdm-name">{env.fullName}</p>
+      <img class="gdm-avatar" src={userPicture()} alt="" width="96" height="96" />
+      <p class="gdm-name">{realName()}</p>
       <form class="gdm-prompt" onsubmit={(e) => { e.preventDefault(); logIn(); }}>
         <input bind:this={entry} type="password" placeholder="Password" aria-label="Password" autocomplete="off" />
         <button aria-label="Log in"><span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span></button>
