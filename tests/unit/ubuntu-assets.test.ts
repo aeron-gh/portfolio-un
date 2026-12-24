@@ -93,7 +93,7 @@ describe('real Ubuntu assets', () => {
   test('an icon only a later-loaded part draws is kept with it, so the login does not load its address', () => {
     const names = (dir: string) => readdirSync(dir).map((f) => f.replace('-symbolic.svg', '')).sort();
     expect(names('src/desktop/shell/icons')).toEqual([
-      'bluetooth-active', 'bluetooth-disabled', 'dark-mode', 'display-brightness', 'group-collapse', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand',
+      'application-vnd.snap', 'bluetooth-active', 'bluetooth-disabled', 'dark-mode', 'display-brightness', 'group-collapse', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand',
       'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'screenshooter', 'system-lock-screen', 'system-shutdown',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([
