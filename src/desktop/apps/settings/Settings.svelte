@@ -49,7 +49,7 @@
 
   let { args }: AppProps = $props();
   const w = useWindow();
-  const isPage = (id: unknown): id is string => PAGES.some((p) => p.id === id);
+  const isPage = (id: unknown): id is string => FOUND.some((p) => p.id === id && !p.parent);
   /** The page asked for from outside. One inside another page opens both. */
   const asked = () => FOUND.find((p) => p.id === (args as { page?: string } | undefined)?.page);
   const ms = (n: number) => (prefersReducedMotion.current ? 0 : n);
@@ -60,7 +60,7 @@
   const wanted = untrack(asked);
   const first = wanted ? (wanted.parent ?? wanted.id) : store?.getItem(KEY);
   let page = $state(isPage(first) ? first : PAGES[0].id);
-  const current = $derived(PAGES.find((p) => p.id === page)!);
+  const current = $derived(FOUND.find((p) => p.id === page)!);
   let picked = $state(untrack(() => page)); // the arrow keys move the highlight, Enter opens the page
   let inner = $state.raw<Inner | undefined>(wanted?.parent ? { id: wanted.id } : undefined);
   let past: string[] = [];

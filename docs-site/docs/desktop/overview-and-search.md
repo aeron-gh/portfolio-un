@@ -28,9 +28,8 @@ The layout rules are those of `overviewControls.js`, with ubuntu-dock's changes 
 ## Search
 
 The search entry ("Type to search") has no focus when the Overview opens, as in GNOME. Start typing anywhere and the
-text goes into it. App results come
-first, then one section per search provider (an app that answers searches), at most 5 rows each. Esc clears the search
-first, then closes the Overview.
+text goes into it. Apps come first, at most 6 in one row, then one section per search provider (an app that answers
+searches), at most 5 rows each. Esc or the button in the entry clears the search. Another Esc closes the Overview.
 
 | Provider | Answers with |
 | --- | --- |
@@ -39,6 +38,9 @@ first, then closes the Overview.
 | [App Center](./app-center.md) | Apps that are not installed, half a second after the last key |
 | Firefox | "Search online", for every search |
 
+- Apps are found as GLib finds them (`shell/search.ts` `searchApps`): by name, program, keywords and generic name. The
+  start of a word counts more than its middle.
+- Power Off, Restart, Lock Screen, Log Out, Suspend and Take a Screenshot are found as well, after the apps.
 - The words searched for are bold in each description.
 - The app's own button on the left says how many more there are, and opens the same search in that app.
 - Enter opens the first result. Tab and the arrow keys walk through all of them, and typing goes back to the entry.

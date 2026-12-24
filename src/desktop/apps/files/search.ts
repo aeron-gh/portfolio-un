@@ -13,9 +13,8 @@ import { stem } from './stem';
 export type SearchFrom = {
   list: (dir: string, hidden: boolean) => FsNode[];
   stat: (path: string) => FsNode | null | undefined;
-  /** What localsearch looks in: with all below them, and only what is straight in them. */
+  /** What localsearch looks in, with all below them. */
   folders: string[];
-  singles: string[];
   recents: Recent[];
   hidden: boolean;
   /** fts-enabled: what is inside files counts too. */
@@ -321,7 +320,7 @@ export function snippet(text: string, query: string[][], size = 20): SnippetPart
 /** What localsearch holds: its folders and what is in them, but hidden and ignored items. */
 function indexed(from: SearchFrom): Item[] {
   const items = new Map<string, Item>();
-  const visit = (dir: string, deep: boolean) => {
+  const visit = (dir: string) => {
     let nodes: FsNode[];
     try {
       nodes = from.list(dir, true);
@@ -333,14 +332,14 @@ function indexed(from: SearchFrom): Item[] {
       if (isHidden(node) || (node.kind === 'dir' ? IGNORED_DIRS.includes(node.name) : IGNORED_FILES.some((re) => re.test(node.name)))) continue;
       const path = `${dir}/${node.name}`;
       items.set(path, { path, node });
-      if (deep && node.kind === 'dir') visit(path, true);
+      if (node.kind === 'dir') visit(path);
     }
   };
-  for (const root of [...from.singles, ...from.folders]) {
+  for (const root of from.folders) {
     const node = from.stat(root);
     if (!node) continue;
     items.set(root, { path: root, node });
-    visit(root, from.folders.includes(root));
+    visit(root);
   }
   return [...items.values()];
 }

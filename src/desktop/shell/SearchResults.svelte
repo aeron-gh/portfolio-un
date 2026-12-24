@@ -11,11 +11,13 @@
   import { icon } from '../icons';
   import { prefs } from '../system/prefs.svelte';
   import { asked } from '../system/search-providers';
+  import { systemAction } from '../system/actions';
+  import { dispatch } from '../system/session.svelte';
   import { settings } from '../system/settings.svelte';
   import { launch } from '../wm/wm.svelte';
   import { hideOverview, overview } from './overview.svelte';
   import { icon as panelIcon } from './panel-icons';
-  import { highlight, MAX_ROWS, nearest, searchApps } from './search';
+  import { highlight, MAX_ROWS, nearest, searchActions, searchApps, type Action } from './search';
 
   type Row = { id: string; name: string; description: string; image?: string; symbol?: string; run: () => void };
   type Section = { app: AppEntry; rows: Row[]; total: number; /** launchSearch: the same search in the app itself */ more: () => void };
@@ -66,13 +68,23 @@
     },
     firefox() {
       const run = () => void Promise.all([import('../apps/web'), import('../apps/firefox/url')]).then(([{ openUrl }, { searchUrl }]) => openUrl(searchUrl(text)));
-      return { rows: [{ id: 'web', name: 'Search online', description: `Search "${text}" on the web`, symbol: panelIcon('edit-find-symbolic'), run }], total: 1, more: run };
+      return { rows: [{ id: 'web', name: 'Search online', description: `Search "${text}" on the web`, symbol: icon('edit-find-symbolic'), run }], total: 1, more: run };
     },
   };
 
   let width = $state(0);
-  // GridSearchResults: one row, as many as fit.
-  const apps = $derived(searchApps(availableApps(), text).slice(0, width ? Math.max(1, Math.floor((width + 30) / 150)) : undefined));
+  function act(id: Action['id']) {
+    if (id === 'lock') dispatch('lock');
+    else if (id !== 'screenshot') systemAction(id);
+  }
+  type Tile = { id: string; name: string; image?: string; symbol?: string; run: () => void };
+  // AppSearchProvider: at most 6, in one row (GridSearchResults), as many as fit.
+  const tiles = $derived<Tile[]>(
+    [
+      ...searchApps(availableApps(), text).map((a) => ({ id: a.id, name: a.name, image: icon(a.icon), run: () => void launch(a.id) })),
+      ...searchActions(text).map((a) => ({ id: a.id, name: a.name, symbol: panelIcon(a.icon), run: () => act(a.id) })),
+    ].slice(0, width ? Math.min(6, Math.max(1, Math.floor((width + 30) / 142))) : 6),
+  );
   const sections = $derived<Section[]>(on.map((id) => ({ app: appById(id), ...answers[id]!() })).filter((s) => s.rows.length));
   const waiting = $derived((on.includes('files') && !filesSearch) || (on.includes('app-center') && snapQuery !== text));
 
@@ -105,16 +117,17 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="search-results" role="presentation" bind:this={root} onclick={(e) => e.target === e.currentTarget && hideOverview()}>
-  {#if !apps.length && !sections.length}
+  {#if !tiles.length && !sections.length}
     <p class="search-statustext">{waiting ? 'Searching' : 'No results'}</p>
   {:else}
     <div class="content" bind:clientWidth={width}>
-      {#if apps.length}
+      {#if tiles.length}
         <div class="grid-results" role="list" aria-label="Apps">
-          {#each apps as app, i (app.id)}
-            <button class="overview-tile" class:first={i === 0} onclick={() => go(() => void launch(app.id))}>
-              <img src={icon(app.icon)} alt="" width="64" height="64" draggable="false" />
-              <span class="tile-label">{app.name}</span>
+          {#each tiles as t, i (t.id)}
+            <button class="overview-tile" class:first={i === 0} onclick={() => go(t.run)}>
+              {#if t.symbol}<span class="action"><span class="sym" style:--icon={`url(${t.symbol})`}></span></span>
+              {:else}<img src={t.image} alt="" width="64" height="64" draggable="false" />{/if}
+              <span class="tile-label">{t.name}</span>
             </button>
           {/each}
         </div>
@@ -128,7 +141,7 @@
           <ul>
             {#each rows as r, i (r.id)}
               <li>
-                <button class="list-search-result" class:first={!apps.length && s === 0 && i === 0} onclick={() => go(r.run)}>
+                <button class="list-search-result" class:first={!tiles.length && s === 0 && i === 0} onclick={() => go(r.run)}>
                   {#if r.symbol}<span class="sym" style:--icon={`url(${r.symbol})`}></span>
                   {:else}<img src={r.image} alt="" width="24" height="24" draggable="false" onerror={() => app.id === 'app-center' && (broken[catalog.find((a) => a.id === r.id)!.publisher] = true)} />{/if}
                   <span class="title">{r.name}</span>
@@ -145,19 +158,21 @@
 
 <style>
   /* search.js with the compiled Yaru values. */
-  .search-results { position: absolute; inset: 76px 0 0 0; display: flex; flex-direction: column; align-items: center; padding: 0 4px; overflow: hidden auto; scrollbar-width: none; color: #f2f2f2; }
+  .search-results { position: absolute; inset: 75px 0 0 0; display: flex; flex-direction: column; align-items: center; padding: 0 4px; overflow: hidden auto; scrollbar-width: none; color: #f2f2f2; }
   .search-statustext { margin-top: 18vh; font-size: 1.818em; font-weight: 550; color: rgb(242 242 242 / .8); }
   /* Each section ends in a separator that is 8px high and cannot be seen. */
-  .content { display: flex; flex-direction: column; gap: 26px; width: 100%; max-width: 1044px; padding-bottom: 26px; }
+  .content { display: flex; flex-direction: column; gap: 26px; width: 100%; max-width: calc(1044px + mod(100%, 2px)); padding-bottom: 26px; } /* MaxWidthBox takes a whole pixel off each side */
   .grid-results { display: flex; gap: 30px; justify-content: center; }
-  .overview-tile { flex: none; display: grid; justify-items: center; gap: 6px; width: 120px; padding: 12px; border-radius: 24px; }
+  .overview-tile { flex: none; display: grid; justify-items: center; gap: 6px; width: 112px; padding: 12px; border-radius: 24px; }
+  .action { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgb(242 242 242 / .1); }
+  .action .sym { width: 48px; height: 48px; }
   .tile-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .search-section-content { display: flex; margin: 0 12px; padding: 12px; border: 2px solid transparent; border-radius: 24px; background: #373737; }
   .provider, .list-search-result { padding: 6px; border-radius: 13.2px; text-align: left; }
   .provider { flex: none; align-self: flex-start; display: flex; align-items: center; gap: 12px; margin-right: 4px; }
   .details { display: flex; flex-direction: column; width: 120px; }
   .details span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  ul { list-style: none; flex: 1; min-width: 0; display: grid; align-content: start; gap: 6px; }
+  ul { list-style: none; flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; }
   .list-search-result { display: flex; align-items: center; width: 100%; white-space: nowrap; }
   .list-search-result > .sym { width: 24px; height: 24px; }
   .title { margin-left: 12px; }
@@ -169,6 +184,6 @@
   button:active { background: var(--active); }
   /* highlightDefault: Enter opens the first result while the typing goes on. */
   :global(.ov-front:has(.search-entry:focus)) .first { background: var(--selected); }
-  button:focus { background: color-mix(in srgb, var(--accent) 5%, var(--rest)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); }
-  button:focus:hover { background: color-mix(in srgb, var(--accent) 5%, var(--hover)); }
+  button:focus { background: color-mix(in srgb, var(--focus-base) 5%, var(--rest)); box-shadow: inset 0 0 0 2px var(--focus-ring); }
+  button:focus:hover { background: color-mix(in srgb, var(--focus-base) 5%, var(--hover)); }
 </style>

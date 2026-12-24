@@ -4,30 +4,26 @@ import { DEFAULT_BOOKMARKS } from '../../src/desktop/apps/files/bookmarks';
 import { locations, paths, put } from '../../src/desktop/apps/settings/search-locations';
 import { PREFS } from '../../src/desktop/system/prefs';
 
-const start = { deep: paths(PREFS.searchFolders), single: paths(PREFS.searchSingles) };
+const start = paths(PREFS.searchFolders);
 const names = (list: { name: string }[]) => list.map((l) => l.name);
 
 describe('Search Locations', () => {
-  test('Home first, the other places by name, and what is neither a place nor a bookmark is custom', () => {
+  test('Home alone is searched at first, and the other places come after it by name', () => {
     const lists = locations(start, DEFAULT_BOOKMARKS);
     expect(names(lists.defaults)).toEqual(['Home', 'Documents', 'Downloads', 'Music', 'Pictures', 'Videos']);
-    expect(lists.defaults.every((l) => l.on)).toBe(true);
-    expect(lists.defaults.filter((l) => l.single).map((l) => l.name)).toEqual(['Home', 'Downloads']);
-    expect(names(lists.marked)).toEqual([]);
-    expect(names(lists.custom)).toEqual(['Desktop']);
+    expect(names(lists.defaults.filter((l) => l.on))).toEqual(['Home']);
+    expect([lists.marked, lists.custom]).toEqual([[], []]);
   });
-  test('a bookmark moves its folder to the bookmarks, on only if it is searched', () => {
-    const lists = locations(start, [...DEFAULT_BOOKMARKS, { path: `${HOME}/Desktop` }, { path: '/etc', name: 'Settings files' }]);
+  test('a folder is a custom one, until it is a bookmark; a bookmark is on only if it is searched', () => {
+    const added = put(start, `${HOME}/Desktop`, true);
+    expect(names(locations(added, []).custom)).toEqual(['Desktop']);
+    const lists = locations(added, [{ path: `${HOME}/Desktop` }, { path: '/etc', name: 'Settings files' }]);
     expect(lists.marked.map((l) => [l.name, l.on])).toEqual([['Desktop', true], ['Settings files', false]]);
     expect(lists.custom).toEqual([]);
   });
-  test('a folder is put in the list it belongs to, once, and taken out of it', () => {
-    const [home, documents] = locations(start, []).defaults;
-    expect(put(start, home, false)).toEqual({ deep: start.deep, single: [`${HOME}/Downloads`] });
-    expect(put(put(start, home, false), home, true).single).toEqual([`${HOME}/Downloads`, HOME]);
-    expect(put(start, documents, true)).toEqual(start);
-    const added = put(start, { path: '/etc', single: false }, true);
-    expect(names(locations(added, []).custom)).toEqual(['Desktop', 'etc']);
-    expect(put(added, { path: '/etc', single: false }, false)).toEqual(start);
+  test('a folder is put in the list once, and taken out of it', () => {
+    expect(put(start, HOME, true)).toEqual(start);
+    expect(put(start, HOME, false)).toEqual([]);
+    expect(put(put(start, '/etc', true), '/etc', false)).toEqual(start);
   });
 });

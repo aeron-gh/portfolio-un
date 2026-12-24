@@ -95,30 +95,59 @@ test('Search: with App Search off the apps are quiet, and the two Shell extensio
   await expect.poll(() => sections(page)).toEqual(['App Center', 'Firefox']);
 });
 
-test('Search Locations: a folder is searched once it is added, and no longer once it is removed', async ({ page }) => {
+test('Search Locations: all of Home is searched until it is off, and then only the folders added', async ({ page }) => {
   await open(page);
   await ask(page, 'readme.md');
-  await expect(rows(page, 'Files')).toContainText(['README.md']); // on the desktop, which is searched
+  await expect(rows(page, 'Files')).toContainText(['README.md']);
   await leave(page);
   await top(page).getByRole('button', { name: /^Search Locations/ }).click();
-  await expect(top(page).getByText('Subfolders must be manually added for this location')).toHaveCount(2); // Home and Downloads
+  const places = top(page).locator('.adw-group', { hasText: 'Default Locations' }).getByRole('switch');
   const custom = top(page).locator('.adw-group', { hasText: 'Custom Locations' });
-  await expect(custom.locator('.titles')).toHaveText(['Desktop']);
+  await expect(places.and(page.locator('[aria-checked="true"]'))).toHaveCount(1);
+  await places.first().click(); // Home
+  await expect(custom.locator('.titles')).toHaveCount(0);
   await top(page).getByRole('button', { name: 'Add Location' }).click();
   const chooser = page.getByRole('dialog', { name: 'Select Location' });
   await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Home' }).click();
-  await chooser.getByRole('option', { name: 'Templates', exact: true }).click();
+  await chooser.locator('[data-path="/home/ubuntu/Documents"]').click();
   await chooser.getByRole('button', { name: 'Select', exact: true }).click();
-  await expect(custom.locator('.titles')).toHaveText(['Desktop', 'Templates']);
-  await custom.getByRole('button', { name: 'Remove Folder' }).first().click();
-  await expect(custom.locator('.titles')).toHaveText(['Templates']);
+  await expect(places.and(page.locator('[aria-checked="true"]'))).toHaveCount(1); // Documents has a place of its own
   await ask(page, 'documents');
   await expect.poll(() => sections(page)).toEqual(['Files', 'Firefox']); // Files has loaded, so its silence below counts
   await ask(page, 'readme.md');
   await expect.poll(() => sections(page)).toEqual(['Firefox']);
   await leave(page);
+  await top(page).getByRole('button', { name: 'Add Location' }).click();
+  await chooser.getByRole('listbox', { name: 'Places' }).getByRole('option', { name: 'Home' }).click();
+  await chooser.locator('[data-path="/home/ubuntu/Desktop"]').click();
+  await chooser.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(custom.locator('.titles')).toHaveText(['Desktop']);
+  await ask(page, 'readme.md');
+  await expect(rows(page, 'Files')).toContainText(['README.md']);
+  await leave(page);
   await custom.getByRole('button', { name: 'Open Folder' }).click();
-  await expect(page.locator('.window[data-app="files"]')).toBeVisible();
+  const files = page.locator('.window[data-app="files"]');
+  await expect(files).toBeVisible();
+  await page.keyboard.press('Control+w'); // it covers the page
+  await expect(files).toHaveCount(0);
+  await custom.getByRole('button', { name: 'Remove Folder' }).click();
+  await expect(custom.locator('.titles')).toHaveCount(0);
+});
+
+test('Overview: the system\'s own actions are found too, and the clear button empties the search', async ({ page }) => {
+  await logIn(page, '');
+  await ask(page, 'power');
+  const tiles = page.locator('.grid-results .overview-tile');
+  await expect(tiles).toHaveText(['Power Off']);
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(page.locator('.search-results')).toHaveCount(0);
+  await expect(page.locator('input.search-entry')).toBeFocused();
+  await ask(page, 's');
+  await expect(tiles).toHaveCount(6); // no more than six, apps first
+  await ask(page, 'restart');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ov-back')).toHaveCount(0);
+  await expect(page.getByRole('alertdialog').or(page.getByRole('dialog'))).toContainText('Restart');
 });
 
 test('Overview: App Center answers half a second later, and its result opens the app\'s page there', async ({ page }) => {

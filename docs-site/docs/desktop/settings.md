@@ -80,8 +80,9 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
 - **Search changes the Overview at once.** The order of the list is the order of the results, and an app that is switched
   off gives none. Rows move by dragging or with their menu. App Center and Firefox answer through Shell extensions, so
   they stay last and *App Search* does not stop them.
-- **Search Locations are the folders of the index**, for the Overview and for [Files](./files.md). Home and Downloads
-  count only what is straight inside them.
+- **Search Locations are the folders of the index**, for the Overview and for [Files](./files.md). At first that is Home,
+  with all below it.
+- **Graphics Tablets and Mobile Network are found by a search only**, as on a computer without that hardware.
 - **The films of Mouse & Touchpad play under the pointer** and stop where they are.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.

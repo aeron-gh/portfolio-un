@@ -18,26 +18,23 @@
 
   let { onback }: { onback: () => void } = $props();
   const w = useWindow();
-  const folders = $derived({ deep: paths(prefs.searchFolders), single: paths(prefs.searchSingles) });
+  const folders = $derived(paths(prefs.searchFolders));
   const lists = $derived(locations(folders, files.bookmarks));
 
-  function set(place: Pick<Location, 'path' | 'single'>, on: boolean) {
-    const { deep, single } = put(folders, place, on);
-    updatePrefs({ searchFolders: deep.join('\n'), searchSingles: single.join('\n') });
-  }
+  const set = (path: string, on: boolean) => updatePrefs({ searchFolders: put(folders, path, on).join('\n') });
   const subtitle = (l: Location) => {
     void fsState.version;
-    return !fs().exists(l.path) ? 'Location not found' : l.single ? 'Subfolders must be manually added for this location' : undefined;
+    return fs().exists(l.path) ? undefined : 'Location not found';
   };
   async function add() {
     const picked = await choose(w.win.id, { mode: 'open-folder', title: 'Select Location' });
-    if (picked) set({ path: picked.paths[0], single: false }, true);
+    if (picked) set(picked.paths[0], true);
   }
 </script>
 
 {#snippet switches(list: Location[])}
   <div class="adw-boxed-list">
-    {#each list as l (l.path)}<SwitchRow title={l.name} subtitle={subtitle(l)} checked={l.on} onchange={(on) => set(l, on)} />{/each}
+    {#each list as l (l.path)}<SwitchRow title={l.name} subtitle={subtitle(l)} checked={l.on} onchange={(on) => set(l.path, on)} />{/each}
   </div>
 {/snippet}
 
@@ -51,7 +48,7 @@
           <div class="adw-row">
             <span class="titles">{l.name}{#if subtitle(l)}<span class="subtitle">{subtitle(l)}</span>{/if}</span>
             <button class="adw-button flat image" aria-label="Open Folder" title="Open Folder" onclick={() => fs().exists(l.path) && void openLocation(l.path)}><span class="sym" style:--icon={`url(${open})`}></span></button>
-            <button class="adw-button flat image" aria-label="Remove Folder" title="Remove Folder" onclick={() => set(l, false)}><span class="sym" style:--icon={`url(${remove})`}></span></button>
+            <button class="adw-button flat image" aria-label="Remove Folder" title="Remove Folder" onclick={() => set(l.path, false)}><span class="sym" style:--icon={`url(${remove})`}></span></button>
           </div>
         {/each}
         <button class="adw-row activatable add" onclick={add}><span class="sym" style:--icon={`url(${plus})`}></span>Add Location</button>

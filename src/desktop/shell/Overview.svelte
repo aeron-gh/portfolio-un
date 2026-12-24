@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import AppGrid from './AppGrid.svelte';
   import SearchResults from './SearchResults.svelte';
+  import clear from '../apps/icons/edit-clear-symbolic.svg?url';
   import { icon } from './panel-icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
@@ -126,6 +127,9 @@
       placeholder="Type to search"
       aria-label="Type to search"
     />
+    {#if searching}
+      <button class="clear" aria-label="Clear" tabindex="-1" onmousedown={(e) => e.preventDefault()} onclick={() => (overview.query = '')}><span class="sym" style:--icon={`url(${clear})`}></span></button>
+    {/if}
   </label>
 
   {#if thumbs}
@@ -215,10 +219,10 @@
     display: flex; align-items: center; gap: 6px; padding: 9px; border-radius: 999px; background: var(--search-bg); color: rgb(242 242 242 / .7);
   }
   .search .sym { margin: 0 4px; } /* .search-entry-icon's padding */
+  .clear { display: flex; }
   .search:hover { background: #454545; color: #f2f2f2; }
-  .search:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 80%, transparent); background: color-mix(in srgb, var(--accent) 5%, var(--search-bg)); }
-  .search-entry { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: #f2f2f2; }
-  .search-entry:placeholder-shown { padding-left: 2px; } /* St nudges the hint text 2px right of the cursor */
+  .search:focus-within, .ov-front:has(:global(.search-results:focus-within)) .search { box-shadow: inset 0 0 0 2px var(--focus-ring); background: color-mix(in srgb, var(--focus-base) 5%, var(--search-bg)); color: #f2f2f2; }
+  .search-entry { flex: 1; min-width: 0; padding: 0 0 0 2px; border: 0; outline: none; background: none; color: #f2f2f2; }
   .search-entry::placeholder { color: rgb(242 242 242 / .7); }
   .search-entry::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
   .ws-thumbs { position: absolute; display: flex; gap: 6px; }

@@ -91,9 +91,8 @@ export const PREFS = {
   appSearch: true,
   searchOrder: 'settings,files',
   searchOff: '',
-  // org.freedesktop.Tracker3.Miner.Files, a folder a line: searched with all below them, and without
-  searchFolders: ['Desktop', 'Documents', 'Music', 'Pictures', 'Videos'].map((name) => `/home/ubuntu/${name}`).join('\n'),
-  searchSingles: '/home/ubuntu\n/home/ubuntu/Downloads',
+  // org.freedesktop.Tracker3.Miner.Files index-recursive-directories, a folder a line
+  searchFolders: '/home/ubuntu',
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',

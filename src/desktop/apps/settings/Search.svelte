@@ -80,7 +80,7 @@
             {@const app = appById(id)}
             {@const on = !isOff(prefs.searchOff, id)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="adw-row activatable" class:over={over === id} data-provider={id} onpointerdown={(e) => press(e, id)} onclick={(e) => !off && !(e.target as Element).closest('button') && turn(id)}>
+            <div class="adw-row" class:activatable={!off} class:over={over === id} data-provider={id} onpointerdown={(e) => press(e, id)} onclick={(e) => !off && !(e.target as Element).closest('button') && turn(id)}>
               <span class="sym handle" style:--icon={`url(${handle})`}></span>
               <img src={id === 'files' ? fileIcon(app.icon, 32) : icon(app.icon)} alt="" width="32" height="32" draggable="false" />
               <span class="titles">{app.name}</span>
@@ -118,7 +118,8 @@
 {#if locations}<SearchLocations onback={() => (locations = false)} />{/if}
 
 <style>
-  .off > :global(.adw-group > *) { filter: opacity(50%); }
+  /* label:disabled, switch:disabled: the pictures, handles and lines stay as they are. */
+  .off :is(:global(.labels > *), .titles, .toggle) { filter: opacity(50%); }
   .handle { opacity: .4; }
   img { margin-right: 6px; }
   .toggle { flex: none; display: flex; border-radius: 13px; }

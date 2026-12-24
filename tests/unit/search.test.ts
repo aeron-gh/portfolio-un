@@ -1,23 +1,32 @@
 import { describe, expect, test } from 'bun:test';
 import { APPS } from '../../src/desktop/apps/registry';
-import { highlight, nearest, score, searchApps, terms } from '../../src/desktop/shell/search';
+import { highlight, nearest, searchActions, searchApps } from '../../src/desktop/shell/search';
 
 describe('overview search', () => {
-  test('terms are lower-case words', () => {
-    expect(terms('  Text  EDitor ')).toEqual(['text', 'editor']);
+  // What GLib 2.88 answers for Ubuntu's launchers (Gio.DesktopAppInfo.search).
+  const found = (q: string) => searchApps(APPS.filter((a) => a.built && a.id !== 'test-window' && a.id !== 'test-utility'), q).map((a) => a.id);
+
+  test('the start of a word comes before its middle, then the name before the program and the keywords', () => {
+    expect(found('d')).toEqual(['document-viewer', 'files', 'terminal', 'text-editor']);
+    expect(found('te')).toEqual(['terminal', 'text-editor', 'app-center', 'settings', 'firefox', 'files']);
+    expect(found('p')).toEqual(['terminal', 'document-viewer', 'settings', 'image-viewer', 'app-center', 'text-editor', 'files', 'firefox']);
   });
 
-  test('a name prefix beats a keyword, every term must match', () => {
-    expect(score('Text Editor', ['notes'], ['te'])).toBeGreaterThan(score('Settings', ['preferences'], ['te']));
-    expect(score('Text Editor', ['notes'], ['notes'])).toBeGreaterThan(0);
-    expect(score('Text Editor', ['notes'], ['text', 'zzz'])).toBe(0);
+  test('every word must match, and signs between words mean nothing', () => {
+    expect(found('ed te')).toEqual(['text-editor']);
+    expect(found('text zzz')).toEqual([]);
+    expect(found(' - ')).toEqual([]);
+    expect(found('nautilus')).toEqual(['files']);
+    expect(found('edit images')).toEqual([]); // the Comment does not count
   });
 
-  test('app results are ranked and only include the apps given', () => {
-    const test = APPS.filter((a) => a.testOnly);
-    expect(searchApps(test, 'test').map((a) => a.id)).toEqual(['test-utility', 'test-window']);
-    expect(searchApps(test, 'utility').map((a) => a.id)).toEqual(['test-utility']);
-    expect(searchApps([], 'test')).toEqual([]);
+  test('the system\'s own actions are found by the start of their keywords, not by their middle', () => {
+    const names = (q: string) => searchActions(q).map((a) => a.name);
+    expect(names('power')).toEqual(['Power Off']);
+    expect(names('s')).toEqual(['Power Off', 'Lock Screen', 'Log Out', 'Suspend', 'Take a Screenshot']);
+    expect(names('lock scr')).toEqual(['Lock Screen']);
+    expect(names('ower')).toEqual([]);
+    expect(names('')).toEqual([]);
   });
 
   test('the words searched for are bold wherever they stand, and signs in them mean nothing', () => {
