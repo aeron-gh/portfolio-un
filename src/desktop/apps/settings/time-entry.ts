@@ -10,9 +10,10 @@ export function typeDigit({ hour, minute }: Time, place: number, digit: number, 
   return { hour: Math.min(h24 ? 23 : 12, Math.max(h24 ? 0 : 1, hour)), minute: Math.min(59, minute) };
 }
 
-/** One up or down. Each part goes round by itself and never moves the other. */
-export function step({ hour, minute }: Time, part: 'hour' | 'minute', by: 1 | -1, h24: boolean): Time {
-  if (part === 'minute') return { hour, minute: (minute + by + 60) % 60 };
+/** One up or down. Each part goes round by itself and never moves the other: past an end, the minutes start over there. */
+export function step({ hour, minute }: Time, part: 'hour' | 'minute', by: 1 | -1, h24: boolean, minutes = 1): Time {
+  const to = minute + by * minutes;
+  if (part === 'minute') return { hour, minute: to >= 60 ? 0 : to < 0 ? 60 - minutes : to };
   return { hour: h24 ? (hour + by + 24) % 24 : ((hour - 1 + by + 12) % 12) + 1, minute };
 }
 
