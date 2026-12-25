@@ -20,6 +20,9 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `Appearance.svelte` | Style, Accent Color, Background |
 | `WiFi.svelte` | The switches, the one network (Home), its QR code, and the saved networks |
 | `NetworkOptions.svelte`, `IpPage.svelte`, `network.ts` | The window behind the cog of Home: five tabs, and which addresses are right |
+| `ConnectionEditor.svelte` | The frame of that window: Cancel, Apply and the tabs. The VPN window uses it too |
+| `Network.svelte`, `Proxy.svelte`, `proxy.ts` | The VPN list, and the proxy page under it |
+| `VpnEditor.svelte`, `WireGuardPage.svelte`, `vpn.ts`, `vpn.svelte.ts` | The window that adds or changes a VPN, which keys and names are right, and the VPNs added |
 | `HiddenNetwork.svelte`, `Hotspot.svelte` | The two other windows of the Wi-Fi page |
 | `SecurityFields.svelte`, `security.ts` | The kinds of Wi-Fi security, and the fields each one has |
 | `connection.svelte.ts` | The saved network, as Network Options left it |
@@ -81,6 +84,11 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
   making one is loaded.
 - **Network Options works on a copy.** Only *Apply* puts it in place. *Apply* is off while a field is wrong, by the same
   rules as the real one: an address without a netmask is fine, and a DNS server beside *Automatic* gives only a warning.
+- **The proxy page has two speeds.** The switch counts at once. Everything else waits for *Save*, and while it waits there
+  is no way back but *Save* or *Cancel*.
+- **A WireGuard VPN is checked as NetworkManager does it**: the key is 32 bytes, the interface name has at most 15, and a
+  peer without a public key does not save.
+- **An attached window gives the focus to its `autofocus` control** when it opens, so Escape works before any click.
 - **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
   [desktop icons](./desktop-icons.md) and the [windows](./window-manager.md) read the choices themselves.
@@ -141,6 +149,10 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - A forgotten network is joined again with one click. Ubuntu asks for the password first.
 - What Network Options changes is kept until the page is loaded again, and the network is always listed as "Home".
 - There are no certificates to choose, so those lists do nothing.
+- The proxy is only saved: the browser keeps its own way to the network.
+- A VPN connects to nothing, and is kept until the page is loaded again. OpenVPN and PPTP are listed, but their forms are
+  not built yet.
+- *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.
 - The other pages show only their title.
 - No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords
   look and work as in the real app.

@@ -29,6 +29,7 @@
   /** The pages built so far, each in a file of its own. A page may have to open one of its inner pages at once. */
   const VIEWS: Record<string, (inner?: string) => Promise<{ default: Component<{ open?: Inner }> }>> = {
     wifi: () => import('./WiFi.svelte'),
+    network: () => import('./Network.svelte'),
     bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
     sound: () => import('./Sound.svelte'),

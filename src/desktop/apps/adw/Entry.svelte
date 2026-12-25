@@ -5,7 +5,7 @@
   import './adw.css';
 
   // GtkEntry (libadwaita 1.9), with a button at its end when it has an icon.
-  let { value = $bindable(''), label, hidden = false, state: look, marked = true, icon: own, iconLabel, onicon, placeholder, disabled = false, locked = false, maxlength, title, basis, oninput }: {
+  let { value = $bindable(''), label, hidden = false, state: look, marked = true, lead, icon: own, iconLabel, onicon, placeholder, disabled = false, locked = false, maxlength, title, basis, oninput }: {
     value?: string;
     label: string;
     /** gtk_entry_set_visibility: dots in place of the letters. */
@@ -13,6 +13,8 @@
     state?: 'error' | 'warning';
     /** widget_set_error in Settings adds an icon to a wrong entry, libnma's does not. */
     marked?: boolean;
+    /** An icon before the text. */
+    lead?: string;
     icon?: string;
     iconLabel?: string;
     onicon?: (button: HTMLElement) => void;
@@ -30,6 +32,7 @@
 </script>
 
 <span class={['entry', look]} class:disabled {title} style:flex-basis={basis && `${basis}px`}>
+  {#if lead}<span class="sym lead" style:--icon={`url(${lead})`}></span>{/if}
   <!-- hidden by style: a password field would have the browser offer to save it -->
   <input class:dots={hidden && value !== ''} type="text" bind:value aria-label={label} aria-invalid={look === 'error' || undefined} {placeholder} {disabled} readonly={locked} tabindex={locked ? -1 : undefined} {maxlength} autocomplete="off" autocapitalize="off" spellcheck="false" {oninput} />
   {#if icon}<button class="icon" class:plain={!onicon} tabindex="-1" aria-label={iconLabel} title={iconLabel} {disabled} onclick={(e) => onicon?.(e.currentTarget)}><span class="sym" style:--icon={`url(${icon})`}></span></button>{/if}
@@ -45,6 +48,7 @@
   input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; caret-color: currentColor; }
   input::placeholder { color: inherit; opacity: .55; }
   .dots { -webkit-text-security: disc; }
+  .lead { flex: none; opacity: .35; } /* insensitive */
   .icon { flex: none; display: grid; place-items: center; width: 16px; height: 34px; opacity: .7; }
   .icon:hover { opacity: 1; }
   .icon:active { opacity: .8; }

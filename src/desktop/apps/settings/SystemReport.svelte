@@ -30,7 +30,8 @@
   <HeaderBar flat />
   <div class="body">
     <div class="scroller" bind:this={scroller}>
-      <p>This is a system report example with real data from this computer. System reports are temporarily stored in <button onclick={() => void launch('files', { path: CACHE })}>~/.cache/ubuntu-insights</button> before being sent to Canonical.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <p>This is a system report example with real data from this computer. System reports are temporarily stored in <button autofocus onclick={() => void launch('files', { path: CACHE })}>~/.cache/ubuntu-insights</button> before being sent to Canonical.</p>
       <pre>{report}</pre>
     </div>
     <Scrollbar target={scroller} />

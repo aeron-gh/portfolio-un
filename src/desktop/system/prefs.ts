@@ -107,6 +107,18 @@ export const PREFS = {
   photosApp: 'image-viewer',
   mediaAutostart: false,
   media: 'unix-software=run',
+  // org.gnome.system.proxy: 'none', 'auto' or 'manual', and its servers. A page cannot send its traffic through one.
+  proxyMode: 'none',
+  proxyUrl: '',
+  httpHost: '',
+  httpPort: 8080,
+  httpsHost: '',
+  httpsPort: 0,
+  ftpHost: '',
+  ftpPort: 0,
+  socksHost: '',
+  socksPort: 0,
+  ignoreHosts: 'localhost, 127.0.0.0/8, ::1',
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',

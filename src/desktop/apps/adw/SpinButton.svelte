@@ -5,7 +5,8 @@
   import './adw.css';
 
   // GtkSpinButton, vertical and wrapping: more above the number, less below it. `row`: AdwSpinRow's, which stops at its ends.
-  let { value, min, max, text, label, row = false, disabled = false, onchange }: {
+  // `flat`: the usual one, a field with less and more at its end.
+  let { value, min, max, text, label, row = false, flat = false, page = 10, title, disabled = false, onchange }: {
     value: number;
     min: number;
     max: number;
@@ -13,11 +14,16 @@
     text: string;
     label: string;
     row?: boolean;
+    flat?: boolean;
+    /** What Page Up and Page Down add. */
+    page?: number;
+    title?: string;
     disabled?: boolean;
     onchange: (value: number) => void;
   } = $props();
 
-  const by = (n: number) => onchange(row ? Math.min(max, Math.max(min, value + n)) : value + n > max ? min : value + n < min ? max : value + n);
+  const ends = $derived(row || flat);
+  const by = (n: number) => onchange(ends ? Math.min(max, Math.max(min, value + n)) : value + n > max ? min : value + n < min ? max : value + n);
   /** What was typed counts once the field is left or Enter is pressed; anything else goes back. */
   function commit(e: Event) {
     const field = e.currentTarget as HTMLInputElement;
@@ -28,8 +34,8 @@
   function onkeydown(e: KeyboardEvent) {
     if (e.key === 'ArrowUp') by(1);
     else if (e.key === 'ArrowDown') by(-1);
-    else if (e.key === 'PageUp') onchange(Math.min(max, value + 10));
-    else if (e.key === 'PageDown') onchange(Math.max(min, value - 10));
+    else if (e.key === 'PageUp') onchange(Math.min(max, value + page));
+    else if (e.key === 'PageDown') onchange(Math.max(min, value - page));
     else if (e.key === 'Enter') commit(e);
     else return;
     e.preventDefault();
@@ -51,18 +57,18 @@
   <button
     tabindex="-1"
     aria-hidden="true"
-    disabled={disabled || (row && value === (n > 0 ? max : min))}
+    disabled={disabled || (ends && value === (n > 0 ? max : min))}
     onpointerdown={(e) => press(e, n)}
     onpointerup={release}
     onpointerleave={release}
   ><span class="sym" style:--icon={`url(${icon(n > 0 ? 'value-increase-symbolic' : 'value-decrease-symbolic')})`}></span></button>
 {/snippet}
 
-<span class="spin" class:row>
-  {#if !row}{@render button(1)}{/if}
+<span class="spin" class:row class:flat class:disabled={flat && disabled} {title}>
+  {#if !ends}{@render button(1)}{/if}
   <input role="spinbutton" inputmode="numeric" aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} value={text} {disabled} onchange={commit} {onkeydown} />
   {@render button(-1)}
-  {#if row}{@render button(1)}{/if}
+  {#if ends}{@render button(1)}{/if}
 </span>
 
 <style>
@@ -85,5 +91,10 @@
   .row button:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
   .row button:active { background: color-mix(in srgb, currentColor 30%, transparent); }
   .row button:disabled { opacity: .5; }
+  /* spinbutton:not(.vertical): 34px like an entry, a line before each button. */
+  .flat { flex: 1; flex-direction: row; width: auto; min-width: 0; height: 34px; overflow: hidden; }
+  .flat input { flex: 1; min-width: 0; height: 34px; padding: 0 6px; text-align: left; font-variant-numeric: normal; }
+  .flat button, .flat button:last-child { flex: none; width: 33px; height: 34px; border-width: 0 0 0 1px; border-radius: 0; }
+  .flat.disabled { filter: opacity(50%); }
   :global([aria-disabled='true']) > .row button { opacity: 1; } /* the row is pale already */
 </style>
