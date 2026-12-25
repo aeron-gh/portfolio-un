@@ -35,7 +35,7 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `Search.svelte`, `system/search-providers.ts` | Which apps answer a search in the Overview, and in what order |
 | `SearchLocations.svelte`, `search-locations.ts` | The folders a search looks in |
 | `Mouse.svelte`, `MouseTest.svelte` | Mouse & Touchpad with its two tabs, and the window to try clicks and scrolling |
-| `Keyboard.svelte`, `AddSource.svelte`, `layouts.ts` | Keyboard: the input sources, and the window that adds one of the 595 layouts |
+| `Keyboard.svelte`, `AddSource.svelte`, `layouts.ts`, `short-names.ts` | Keyboard: the input sources, and the window that adds one of the 595 layouts |
 | `SpecialKeyPage.svelte`, `special-keys.ts` | The Alternate Characters Key and Compose Key pages |
 | `Shortcuts.svelte`, `ShortcutEditor.svelte`, `KeyCaps.svelte` | The list of shortcuts with its search, and the window that waits for a new key |
 | `keybindings.ts`, `keybinding-list.ts` | Every shortcut with its start keys, and the rules: right keys, clashes, Replace, Reset |
@@ -153,8 +153,9 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - *Select a File…*, *Manage Installed Languages* and *Software Updates* do nothing yet.
 - Screen blank, the lock after it, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
 - All of Mouse & Touchpad is only saved: a page cannot change the mouse. *Test Settings* shows the visitor's real clicks.
-- The input sources and the two special keys are only saved: the visitor's own keyboard layout types. *View Keyboard
-  Layout* does nothing yet, as it opens another program.
+- The input sources change only the [top bar](./top-bar-and-quick-settings.md#keyboard-layouts), and the two special keys
+  are only saved: the visitor's own keyboard layout types. *View Keyboard Layout* does nothing yet, as it opens another
+  program.
 - A shortcut for something this desktop cannot do yet, such as a screenshot or *Zoom in*, can be set but does nothing.
 - The Search list has no Clocks, because this desktop has no Clocks app.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.

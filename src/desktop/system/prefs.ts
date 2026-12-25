@@ -87,9 +87,11 @@ export const PREFS = {
   tapToClick: true,
   twoFingerScroll: true,
   touchpadNatural: true,
-  // org.gnome.desktop.input-sources: the layouts with commas between them, and two of the xkb-options
+  // org.gnome.desktop.input-sources: the layouts with commas between them, the last used first in the second list
   sources: 'us',
+  lastSources: '',
   sourcePerWindow: false,
+  // two of its xkb-options
   lv3: '',
   compose: '',
   // org.gnome.mutter's overlay-key: Super alone opens the Overview

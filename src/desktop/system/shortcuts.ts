@@ -7,6 +7,7 @@ export type Action =
   | 'apps' | 'quick-settings' | 'date-menu' | 'lock' | 'logout'
   | 'maximize' | 'unmaximize' | 'toggle-maximize' | 'minimize' | 'close' | 'tile-left' | 'tile-right'
   | 'switch-windows' | 'switch-windows-back' | 'switch-apps' | 'switch-apps-back' | 'switch-group' | 'switch-group-back'
+  | 'switch-input' | 'switch-input-back'
   | 'show-desktop' | 'terminal' | 'workspace-prev' | 'workspace-next' | 'move-prev' | 'move-next'
   | { dock: number; newWindow: boolean }
   /** One with no part in the first download, by its GSettings key. */
@@ -38,6 +39,8 @@ export const BINDINGS: Record<string, [Action, ...string[]]> = {
   'switch-applications-backward': ['switch-apps-back', 'Ss Tab'],
   'switch-group': ['switch-group', 'S Backquote', 'A Backquote'],
   'switch-group-backward': ['switch-group-back', 'Ss Backquote', 'As Backquote'],
+  'switch-input-source': ['switch-input', 'S Space'],
+  'switch-input-source-backward': ['switch-input-back', 'Ss Space'],
   'show-desktop': ['show-desktop', 'SC KeyD', 'CA KeyD', 'S KeyD'],
   'switch-to-workspace-left': ['workspace-prev', 'S PageUp', 'SA ArrowLeft', 'CA ArrowLeft'],
   'switch-to-workspace-right': ['workspace-next', 'S PageDown', 'SA ArrowRight', 'CA ArrowRight'],

@@ -7,6 +7,7 @@ export const loadEndSession = () => import('./EndSessionDialog.svelte');
 export const loadPolkit = () => import('./PolkitDialog.svelte');
 export const loadDateMenu = () => import('./DateMenu.svelte');
 export const loadBanner = () => import('./Banner.svelte');
+export const loadInputMenu = () => import('./InputMenu.svelte');
 export const loadPopupMenu = () => import('./PopupMenu.svelte');
 export const loadGtkMenu = () => import('./GtkMenu.svelte');
 export const loadRenamePopover = () => import('./RenamePopover.svelte');

@@ -6,7 +6,10 @@
   import { settings, wallNow } from '../system/settings.svelte';
   import { icon } from '../icons';
   import { overview, toggleOverview } from './overview.svelte';
-  import { panel, togglePanel } from './panel.svelte';
+  import type { Component } from 'svelte';
+  import { prefs } from '../system/prefs.svelte';
+  import { loadInputMenu } from './surfaces';
+  import { hoverPanel, panel, togglePanel } from './panel.svelte';
   import { statusIcons } from './status';
   import { unseen } from '../system/notifications.svelte';
   import { workspaceCount } from '../wm/windows';
@@ -34,6 +37,12 @@
     return () => clearInterval(t);
   });
   $effect(() => watchDevices());
+  // The keyboard layouts have a button when there are two or more.
+  const layouts = $derived(mode === 'session' && prefs.sources.includes(','));
+  let InputMenu = $state.raw<Component | null>(null);
+  $effect(() => {
+    if (layouts && !InputMenu) loadInputMenu().then((m) => (InputMenu = m.default)).catch(() => {});
+  });
 </script>
 
 <div class="panel" role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'}>
@@ -51,10 +60,12 @@
     aria-expanded={mode === 'session' ? dmOpen : undefined}
     data-panel-button="date-menu"
     onclick={() => mode === 'session' && togglePanel('date-menu')}
+    onpointerenter={(e) => hoverPanel('date-menu', e)}
   >
     <span class="indicator-pad" class:show={dot}></span><span class="clock">{clock.bar}</span><span class="sym messages-indicator" class:show={dot} style:--icon={`url(${icon('message-indicator-symbolic')})`}></span>
   </button>
   <div class="panel-right">
+    {#if layouts && InputMenu}{#key prefs.sources}<InputMenu />{/key}{/if}
     <button
       class="status"
       class:checked={qsOpen}
@@ -62,6 +73,7 @@
       aria-expanded={mode === 'session' ? qsOpen : undefined}
       data-panel-button="quick-settings"
       onclick={() => mode === 'session' && togglePanel('quick-settings')}
+      onpointerenter={(e) => hoverPanel('quick-settings', e)}
     >
       {#each icons as name (name)}<span class="sym" data-icon={name} style:--icon={`url(${icon(name)})`}></span>{/each}
       {#if settings.batteryPercentage}<span class="percentage">{batteryLabel(devices.battery)}</span>{/if}
@@ -77,13 +89,13 @@
     background: var(--panel-bg); color: var(--panel-fg);
   }
   .panel-left { justify-self: start; }
-  .panel-right { justify-self: end; }
-  .panel button { height: 26px; padding: 0 9px; /* -natural-hpadding 12px, counted from the outer border */ border-radius: 999px; transition: background-color var(--dur) var(--ease); }
-  .panel button:hover { background: var(--panel-hover); }
+  .panel-right { justify-self: end; display: flex; }
+  .panel :global(button) { height: 26px; padding: 0 9px; /* -natural-hpadding 12px, counted from the outer border */ border-radius: 999px; transition: background-color var(--dur) var(--ease); }
+  .panel :global(button:hover) { background: var(--panel-hover); }
   .ws { display: flex; align-items: center; gap: 5px; padding: 0 12px !important; } /* + the dots box's 0.2045em */
   .dot { width: 8px; height: 8px; border-radius: 999px; background: #f2f2f2; opacity: .5; scale: .75; transition: width var(--dur) var(--ease), opacity var(--dur), scale var(--dur); }
   .dot.active { width: calc(8px * var(--grow)); opacity: 1; scale: 1; }
-  .ws.checked, .status.checked { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .28); }
+  .ws.checked, .panel :global(.status.checked) { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .28); }
   /* The clock button has no background of its own: the pill is drawn on the time, the unread dot sits beside it. */
   .panel button.clock-display { display: flex; align-items: center; gap: 2px; padding: 0; translate: var(--shift) 0; } /* panel.js: centred in the work area */
   .panel button.clock-display:hover { background: none; }

@@ -15,8 +15,24 @@ title: Top bar and Quick Settings
   weight: Ubuntu's panel rule overrides Yaru's bold.
 - **Right:** status icons in GNOME's order: Night Light (while the screen is warm), network, Do Not Disturb (when on), Airplane Mode
   (when on), volume, power profile (when not Balanced), battery.
+- **Before them:** the keyboard layout in use (`en`), when there are two or more. See [below](#keyboard-layouts).
 
-Hover draws a 17% highlight; an open menu 28%. The clock's highlight covers only the time, not the dot.
+Hover draws a 17% highlight; an open menu 28%. The clock's highlight covers only the time, not the dot. Once a menu is
+open, moving the mouse over another button opens that one's menu instead.
+
+## Keyboard layouts
+
+Add a second layout in Settings, Keyboard, and its short name shows in the top bar. The button's menu lists the layouts
+in the order of Settings, with a dot at the one in use. **Super+Space** switches with a list, like Alt+Tab, with the last
+used layout first. While a menu is open there is no list, and the next layout in the menu comes at once.
+
+- Two layouts with the same short name get a number: `en₁`, `en₂`. These numbers have a font file of their own (1.2 KB),
+  which the browser asks for only when it draws them.
+- With *Switch input sources individually for each window*, every window keeps its own layout, and the Overview too.
+- The button is as wide as the widest name, so it does not move when the layout changes.
+- The code (`InputMenu.svelte`, `input-sources.svelte.ts`) loads only when there are two layouts.
+- Only the choice is real: the visitor's own keyboard layout types. *Show Keyboard Layout* does nothing yet, as it opens
+  another program.
 
 ## Quick Settings
 
