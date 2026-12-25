@@ -39,15 +39,3 @@ export const inOrder = <W extends { workspace: number; minimized: boolean; z: nu
 
 /** unity-quicklist-handler.c: the bookmarks by name, capitals first. */
 export const byName = (a: Item, b: Item) => (a.label < b.label ? -1 : 1);
-
-const MAX = { w: 250, h: 150 };
-/** The shadow around a window, part of its picture (get_buffer_rect): left and right, top, bottom. */
-const SHADOW = { gtk4: [25, 25, 25], firefox: [26, 23, 29], none: [0, 0, 0] };
-
-/** _getWindowPreviewSize: the window with its shadow, in 250 by 150 at most, never enlarged. */
-export function previewSize(w: number, h: number, shadow: keyof typeof SHADOW): { w: number; h: number; scale: number; x: number; y: number } {
-  const [x, y, below] = SHADOW[shadow];
-  const [fw, fh] = [w + 2 * x, h + y + below];
-  const scale = Math.min(1, MAX.w / fw, MAX.h / fh);
-  return { w: fw * scale, h: fh * scale, scale, x, y };
-}

@@ -11,11 +11,12 @@
   import type { Win } from '../wm/windows';
   import { close, focus, launch, wm } from '../wm/wm.svelte';
   import { pinApp, savePins, unpinApp, type Owner } from './dock';
-  import { byName, dockMenu, inOrder, previewSize } from './dock-menu';
+  import { byName, dockMenu, inOrder } from './dock-menu';
   import { hideOverview } from './overview.svelte';
   import { icon } from './panel-icons';
   import { dock } from './pins.svelte';
   import PopupMenu from './PopupMenu.svelte';
+  import { copyOf, previewSize, shadowOf } from './window-copy';
 
   let { app, name, windows, anchor, side, trashFull, open, onclose }: {
     app: Owner;
@@ -81,32 +82,12 @@
     // Opened as wide as an alert can be (600px), so it can measure its natural size before shrinking to it.
     await launch('files', undefined, { view, size: { w: 600, h: 160, minW: 300, minH: 100 }, title: '', alert: true });
   }
-
-  /** Puts a copy of the window in the box. ponytail: a still one, where the Shell's keeps moving. */
-  const copyOf = (id: string) => (box: HTMLElement) => {
-    const el = document.querySelector<HTMLElement>(`.window[data-win="${id}"]`);
-    if (!el) return;
-    const copy = el.cloneNode(true) as HTMLElement;
-    const [from, to] = [el, copy].map((root) => [...root.querySelectorAll<HTMLElement>('*')]);
-    copy.classList.remove('hidden', 'overviewing', 'ov-hidden', 'opening', 'unminimizing');
-    copy.style.translate = 'none';
-    copy.style.scale = '1';
-    for (const name of ['data-win', 'data-app', 'role', 'aria-label', 'tabindex']) copy.removeAttribute(name);
-    // No page may take a picture of another site, so the site is loaded once more, without its scripts.
-    copy.querySelectorAll('iframe').forEach((f) => f.setAttribute('sandbox', ''));
-    copy.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
-    box.replaceChildren(copy);
-    from.forEach((e, i) => {
-      if (e.scrollTop || e.scrollLeft) to[i].scrollTo({ top: e.scrollTop, left: e.scrollLeft, behavior: 'instant' });
-      if (e instanceof HTMLCanvasElement && e.width && e.height) (to[i] as HTMLCanvasElement).getContext('2d')?.drawImage(e, 0, 0);
-    });
-  };
 </script>
 
 {#snippet picture(id: string, seen: boolean)}
   {@const w = shown.find((s) => `win:${s.id}` === id)}
   {#if w}
-    {@const p = previewSize(w.rect.w, w.rect.h, w.state === 'maximized' ? 'none' : entry?.gtk3 ? 'firefox' : 'gtk4')}
+    {@const p = previewSize(w.rect.w, w.rect.h, shadowOf(w))}
     <span class="shot" style="--w: {p.w}px; --h: {p.h}px">
       {#if seen}<span class="copy" inert aria-hidden="true" style="--sx: {p.scale}; --sy: {p.scale * (1 - 7 / p.h)}; --x: {p.x}px; --y: {p.y}px" {@attach copyOf(w.id)}></span>{/if}
     </span>

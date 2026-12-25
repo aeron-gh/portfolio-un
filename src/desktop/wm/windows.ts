@@ -139,6 +139,16 @@ function settle(wm: Wm, win: Win): void {
   }
 }
 
+/** shell_app_activate_window: the app's first window gets the focus, its others on that workspace come up behind it. */
+export function raiseBehind(wm: Wm, ids: string[]): void {
+  const up = (w: Win) => {
+    w.z = ++wm.z;
+    dialogsOf(wm, w.id).sort((a, b) => a.z - b.z).forEach(up);
+  };
+  const first = find(wm, ids[0]);
+  for (const w of ids.slice(1).reverse().map((id) => find(wm, id))) if (w && w.workspace === first?.workspace) up(w);
+}
+
 /** Raises the window and, above it, its attached dialogs. Focus lands on the last dialog (get_modal_transient). */
 export function focusWin(wm: Wm, id: string): void {
   const found = find(wm, id);

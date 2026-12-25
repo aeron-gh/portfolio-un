@@ -65,7 +65,7 @@ Overview, because another key was pressed in the middle. This is mutter's "overl
 | Keys | Action |
 | --- | --- |
 | Alt+Tab, Alt+Shift+Tab | Switch windows (Ubuntu switches windows, not apps, with Alt+Tab) |
-| Super+Tab, Super+Shift+Tab | Switch apps |
+| Super+Tab, Super+Shift+Tab | Switch apps, and with **↓** their windows ([more keys](./window-manager.md#switchers)) |
 | Super+Grave or Alt+Grave (Grave is the key above Tab), and with Shift | Switch between windows of the same app |
 | Super+Space, Super+Shift+Space | Switch the [keyboard layout](./top-bar-and-quick-settings.md#keyboard-layouts), when there are two or more |
 

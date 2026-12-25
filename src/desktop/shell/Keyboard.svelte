@@ -10,7 +10,7 @@
   import { dockItems, hotkeyApp, loadPins } from './dock';
   import { toggleApps, toggleOverview } from './overview.svelte';
   import { togglePanel } from './panel.svelte';
-  import { commitSwitch, endSwitch, heldIn, inputSwitch, released, startSwitch, stepSwitch, switcher, type Held } from './switcher.svelte';
+  import { commitSwitch, endSwitch, heldIn, inputSwitch, listKeys, released, startSwitch, stepSwitch, switcher, type Held } from './switcher.svelte';
 
   const overlay = createOverlayKey();
   const back = (action: string) => action.endsWith('back');
@@ -48,7 +48,7 @@
       case 'terminal': return launch('terminal');
       case 'switch-windows': case 'switch-windows-back': return startSwitch('windows', back(action), held);
       case 'switch-apps': case 'switch-apps-back': return startSwitch('apps', back(action), held);
-      case 'switch-group': case 'switch-group-back': return startSwitch('group', back(action), held);
+      case 'switch-group': case 'switch-group-back': return startSwitch('apps', back(action), held, true);
       case 'switch-input': case 'switch-input-back': return inputSwitch.start?.(back(action), held);
       case 'workspace-prev': return switchWorkspace(wm, wm.workspace - 1);
       case 'workspace-next': return switchWorkspace(wm, wm.workspace + 1);
@@ -86,11 +86,14 @@
     e.preventDefault();
     e.stopPropagation();
     if (!switcher.kind) return run(action!, heldIn(e));
-    if (typeof action === 'string' && action.startsWith(`switch-${switcher.kind}`)) stepSwitch(back(action) ? -1 : 1);
+    const step = typeof action === 'string' ? action : '';
+    const group = switcher.kind === 'apps' && step.startsWith('switch-group');
+    if (group || step.startsWith(`switch-${switcher.kind}`)) stepSwitch(back(step) ? -1 : 1, group);
     else if (e.key === 'ArrowRight') stepSwitch(1);
     else if (e.key === 'ArrowLeft') stepSwitch(-1);
     else if (e.key === 'Escape' || e.key === 'Tab') endSwitch();
     else if (e.key === 'Enter' || e.key === ' ') commitSwitch();
+    else listKeys.press?.(e);
   }
 
   function onkeyup(e: KeyboardEvent) {
