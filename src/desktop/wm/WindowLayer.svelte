@@ -1,6 +1,4 @@
 <script lang="ts">
-  import type TilingPopupView from './TilingPopup.svelte';
-  import { loadTilingPopup } from '../shell/surfaces';
   import Window from './Window.svelte';
   import { untrack } from 'svelte';
   import { snapRect } from './tiling';
@@ -38,10 +36,6 @@
     if (ws === from || !layer || overview.mode !== 'hidden' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     layer.animate([{ translate: `${ws > from ? 100 : -100}vw 0` }, { translate: '0 0' }], { duration: 250, easing: 'cubic-bezier(.25, .46, .45, .94)' });
   });
-  let TilingPopup = $state.raw<typeof TilingPopupView | null>(null);
-  $effect(() => {
-    if (tiling.popup && !TilingPopup) loadTilingPopup().then((m) => (TilingPopup = m.default)).catch(() => (tiling.popup = null));
-  });
 </script>
 
 <div class="window-layer" bind:this={layer}>
@@ -52,7 +46,7 @@
   {#each wm.wins as win (win.id)}
     <Window {win} hidden={!shown(win)} />
   {/each}
-  {#if tiling.popup && TilingPopup}<TilingPopup />{/if}
+  {#if tiling.popup}<tiling.popup.Shade />{/if}
 </div>
 
 <style>

@@ -1,13 +1,10 @@
 // Alt+Tab (windows of this workspace) and Super+Tab (apps, of every workspace or only this one), most recently used first.
 import type { AppId } from '../apps/registry';
-import { rootOf, type Win, type Wm } from './windows';
-
-/** meta_display_get_tab_list: the minimised windows come last. */
-const recentFirst = (wins: Win[]) => [...wins].sort((a, b) => +a.minimized - +b.minimized || b.z - a.z);
+import { byUse, rootOf, type Win, type Wm } from './windows';
 
 /** altTab.js: an attached dialog stands for the window it belongs to. */
 export function windowOrder(wm: Wm, onlyHere = true): Win[] {
-  return [...new Set(recentFirst(wm.wins.filter((w) => !onlyHere || w.workspace === wm.workspace)).map((w) => rootOf(wm, w)))];
+  return [...new Set(byUse(wm.wins.filter((w) => !onlyHere || w.workspace === wm.workspace)).map((w) => rootOf(wm, w)))];
 }
 
 /** Each app with its windows: an app with only minimised ones comes last (shell_app_compare). */

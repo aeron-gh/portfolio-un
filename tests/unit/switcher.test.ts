@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { iconSize, pictureHeight, scrollTo, windowsAt } from '../../src/desktop/shell/switcher-list';
+import { iconSize, pictureHeight, scrollTo, TILING_SIZES, windowsAt } from '../../src/desktop/shell/switcher-list';
 import { appOrder, firstIndex, step, windowOrder } from '../../src/desktop/wm/switcher';
 import { createWm, focusWin, minimizeWin, moveToWorkspace, openWin, raiseBehind } from '../../src/desktop/wm/windows';
 
@@ -91,6 +91,9 @@ describe('the size and the place of a switcher', () => {
     expect(iconSize(8, 859)).toBe(48);
     expect(iconSize(30, 1280)).toBe(16);
     expect(iconSize(1, 100)).toBe(64);
+    expect(iconSize(2, 288, TILING_SIZES)).toBe(96); // 2 entries of 126px
+    expect(iconSize(2, 287, TILING_SIZES)).toBe(64);
+    expect(iconSize(30, 927, TILING_SIZES)).toBe(22);
   });
 
   test('the row scrolls only as far as the selected entry needs', () => {

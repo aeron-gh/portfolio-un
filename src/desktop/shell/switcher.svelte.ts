@@ -1,14 +1,15 @@
 // Alt+Tab, Super+Tab, Alt+` and Super+Space: the popup shows after 150ms (switcherPopup.js POPUP_DELAY_TIMEOUT); releasing
 // the modifier picks the selected entry, so a quick press-and-release switches without showing anything.
+// The tiling list is one of them too, but it shows at once and stays.
 import { appById } from '../apps/registry';
 import { prefs } from '../system/prefs.svelte';
 import { openLayer, type Layer } from '../system/layers.svelte';
 import { appOrder, firstIndex, step, windowOrder } from '../wm/switcher';
 import { raiseBehind } from '../wm/windows';
-import { focus, wm } from '../wm/wm.svelte';
+import { focus, tiling, wm } from '../wm/wm.svelte';
 import type { SwitcherItem } from './SwitcherList.svelte';
 
-export type SwitchKind = 'windows' | 'apps' | 'input';
+export type SwitchKind = 'windows' | 'apps' | 'input' | 'tile';
 /** The modifier whose release picks the entry: the strongest one of the shortcut (primaryModifier). */
 export type Held = 'metaKey' | 'altKey' | 'ctrlKey' | 'shiftKey' | undefined;
 export const heldIn = (e: KeyboardEvent) => (['metaKey', 'altKey', 'ctrlKey', 'shiftKey'] as const).find((k) => e[k]);
@@ -73,7 +74,7 @@ export function stepSwitch(dir: 1 | -1, group = switcher.win >= 0): void {
 /** A key went up. A shortcut without a modifier picks 1.5s after the last one (NO_MODS_TIMEOUT). */
 export function released(e?: KeyboardEvent): void {
   clearTimeout(idle);
-  if (!switcher.kind) return;
+  if (!switcher.kind || switcher.kind === 'tile') return;
   if (!held) idle = setTimeout(commitSwitch, 1500);
   else if (e && !e[held]) commitSwitch();
 }
@@ -86,6 +87,7 @@ export function endSwitch(): void {
   layer = null;
   switcher.kind = null;
   switcher.visible = false; // the items stay: the list fades out with them
+  tiling.popup = null;
 }
 
 export function commitSwitch(): void {
@@ -93,6 +95,6 @@ export function commitSwitch(): void {
   if (!kind) return;
   endSwitch();
   const { id, wins } = items[index];
-  if (wins && win < 0) raiseBehind(wm, wins); // an app brings all its windows, a picked window comes alone
+  if (kind === 'apps' && win < 0) raiseBehind(wm, wins!); // an app brings all its windows, a picked window comes alone
   pick(wins ? wins[Math.max(0, win)] : id);
 }

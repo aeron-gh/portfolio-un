@@ -24,7 +24,7 @@
   import { endSwitch } from './switcher.svelte';
   import { cancelEndSession, endSession } from '../system/end-session.svelte';
   import { answer, polkit } from '../system/polkit.svelte';
-  import { launch, quitAll, tiling } from '../wm/wm.svelte';
+  import { launch, quitAll } from '../wm/wm.svelte';
   import type { AppId } from '../apps/registry';
   import { currentStyle, screenFade, settings } from '../system/settings.svelte';
   import { wallpaper } from '../system/wallpaper.svelte';
@@ -94,7 +94,6 @@
   $effect(() => {
     if (!locked) return;
     closePanel();
-    tiling.popup = null;
     endSwitch();
   });
   let EndSessionView = $state.raw<Component | null>(null);
@@ -160,7 +159,7 @@
   {#if EndSessionView && endSession.kind}<EndSessionView />{/if}
   {#if PolkitView && polkit.asking}{#key polkit.asking}<PolkitView />{/key}{/if}
   <Keyboard />
-  {#if switcher.visible && Switcher}<Switcher />{/if}
+  {#if Switcher}<Switcher />{/if}
 </div>
 
 <style>

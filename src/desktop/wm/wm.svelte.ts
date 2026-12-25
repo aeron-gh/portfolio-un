@@ -4,8 +4,9 @@ import type { Component } from 'svelte';
 import { appById, isAvailable, type AppId, type AppProps } from '../apps/registry';
 import type { Owner } from '../shell/dock';
 import { workArea, type Rect } from '../shell/layout';
+import { loadTilingList } from '../shell/surfaces';
 import { prefs } from '../system/prefs.svelte';
-import { freeTile, popupCandidates, type Snap } from './tiling';
+import type { Snap } from './tiling';
 import * as W from './windows';
 
 export type Phase = 'opening' | 'closing' | 'minimizing' | 'unminimizing';
@@ -23,7 +24,8 @@ export type OwnWindow = {
   view: Component<AppProps>; size: { w: number; h: number; minW: number; minH: number }; title: string; alert?: boolean; parent?: string;
 };
 export const drag: { id: string | null; snap: Snap } = $state({ id: null, snap: null });
-export const tiling: { popup: { tile: W.Tile; tiledId: string } | null } = $state({ popup: null });
+/** While the tiling list is open: the free space, the tiled windows, and the shade over the others. */
+export const tiling: { popup: { free: Rect; tiled: string[]; Shade: Component } | null } = $state({ popup: null });
 /** Where each app's dock icon is on screen: minimise flies the window into it. Filled by the dock. */
 export const dockIcons = new Map<Owner, DOMRect>();
 
@@ -132,13 +134,12 @@ export function minimize(id: string): void {
 export const toggleMaximize = (id: string) => W.toggleMaximize(wm, id);
 export const unmaximize = (id: string) => W.unmaximizeWin(wm, id);
 
-/** Tile a window; when it fills a half, Tiling Assistant offers the other windows for the free half. */
-export function tile(id: string, where: W.Tile, opts: { popup?: boolean } = {}): void {
-  W.tileWin(wm, id, where);
-  if (prefs.tiling && prefs.tileGroups) W.groupTiles(wm);
-  const win = find(id);
-  const free = opts.popup !== false && prefs.tiling && prefs.tilingPopup && win?.state === `tiled-${where}` ? freeTile(where) : null;
-  tiling.popup = free && popupCandidates(wm, id).length > 0 ? { tile: free, tiledId: id } : null;
+/** Tile a window. Tiling Assistant then offers the other windows for the space that is left. */
+export function tile(id: string, where: W.Tile, toggle = true): void {
+  W.tileWin(wm, id, where, toggle);
+  if (!prefs.tiling || !prefs.tileGroups) return; // without groups there is no list either
+  W.groupTiles(wm);
+  if (prefs.tilingPopup) loadTilingList().then((m) => m.offerSpace(id)).catch(() => {});
 }
 
 export function fitToViewport(): void {
@@ -180,5 +181,4 @@ export function quitAll(): void {
   for (const id of Object.keys(ownViews)) delete ownViews[id];
   drag.id = null;
   drag.snap = null;
-  tiling.popup = null;
 }

@@ -213,7 +213,7 @@ test.describe('tiling', () => {
     await expect(page.locator('.tile-preview')).toBeVisible();
     await page.mouse.up();
     await expect.poll(async () => (await win(page, id)).state).toBe('tiled-left');
-    await expect(page.locator('.tiling-popup')).toHaveCount(0);
+    await expect(page.locator('.switcher-popup')).toHaveCount(0);
   });
 
   test('with both off, a window at the side stays as it is', async ({ page }) => {

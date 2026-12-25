@@ -40,10 +40,25 @@ Drag a window to an edge and release:
 | Bottom | Bottom half |
 | Top | Maximise; hold for 600 ms to get the top half instead |
 
-**Super+Left** / **Super+Right** tile from the keyboard. After tiling, a **tiling popup** offers the other windows for
-the free half (Tab, Shift+Tab or the arrows to choose, Enter to place, Esc to skip).
+**Super+Left** / **Super+Right** tile from the keyboard.
 
-Windows tiled side by side are a **group**: when one comes to the front, the others come with it (`groupTiles`).
+Windows tiled side by side are a **group**: when one comes to the front, the others come with it (`groupTiles`). A window
+tiled over a part of a group starts a new one.
+
+### The tiling list
+
+If the group leaves one free half or quarter, a list in that space offers the other apps (`wm/tiling-list.ts`). A dark
+shade covers the other windows. The list is drawn by the same code as Super+Tab (`Switcher.svelte`).
+
+| Keys and buttons | Result |
+| --- | --- |
+| ←, → (also A, D and H, L) | Previous or next app |
+| ↑, ↓ (also W, S and K, J) | To the windows of the app and back |
+| Enter, Space, right or middle button | Put the selected window into the free space |
+| The same with Shift or Alt | Fill only the first or the second half, then offer the rest |
+| Esc, Tab, a click beside the list | Close it |
+
+Minimised windows are offered last. Without *Tile Groups* there is no list, because the extension stops before it.
 
 [Settings](./settings.md) → Ubuntu Desktop can turn the popup, the groups or the whole extension off. Without the
 extension GNOME's own rules are left: halves within 48px of the sides, full size at the top bar, no quarters. That is

@@ -36,14 +36,14 @@ test('Esc with the date menu over the Overview closes only the menu', async ({ p
   expect((await overview(page)).mode).toBe('windows');
 });
 
-test('locking closes the tiling popup, and Enter unlocks instead of tiling a window behind the lock', async ({ page }) => {
+test('locking closes the tiling list, and Enter unlocks instead of tiling a window behind the lock', async ({ page }) => {
   await session(page, true);
   await launch(page);
   await launch(page, 'test-utility');
   await page.keyboard.press('Meta+ArrowLeft');
-  await expect(page.locator('.tiling-popup .item-box')).toHaveCount(1);
+  await expect(page.locator('.switcher-popup .item-box')).toHaveCount(1);
   await page.evaluate(() => (window as unknown as Hooks).ubuntu.lock());
-  await expect(page.locator('.tiling-popup')).toHaveCount(0);
+  await expect(page.locator('.switcher-popup')).toHaveCount(0);
   await page.keyboard.press('a');
   await page.keyboard.press('Enter');
   await expect(page.locator('.lock')).toHaveCount(0);

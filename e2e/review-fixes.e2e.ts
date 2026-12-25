@@ -60,17 +60,3 @@ test('if the Overview code cannot be downloaded, the desktop does not get stuck'
   await page.keyboard.press('Meta');
   await expect.poll(() => page.evaluate(() => (window as unknown as Hooks).ubuntu.overview().mode)).toBe('hidden');
 });
-
-test('tiling popup: Tab and Shift+Tab move both ways', async ({ page }) => {
-  await session(page, true);
-  for (let i = 0; i < 4; i++) await page.evaluate(() => (window as unknown as Hooks).ubuntu.launch('test-window'));
-  await page.keyboard.press('Meta+ArrowLeft');
-  const items = page.locator('.tiling-popup .item-box');
-  await expect(items).toHaveCount(3);
-  const selected = page.locator('.tiling-popup .item-box[aria-selected="true"]');
-  const firstId = await selected.getAttribute('data-id');
-  await page.keyboard.press('Tab');
-  await expect(selected).not.toHaveAttribute('data-id', firstId!);
-  await page.keyboard.press('Shift+Tab');
-  await expect(selected).toHaveAttribute('data-id', firstId!);
-});

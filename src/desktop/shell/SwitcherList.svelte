@@ -44,7 +44,6 @@
     addEventListener('keydown', disableHover, true);
     addEventListener('wheel', disableHover, true);
     return () => {
-      clearTimeout(timer);
       removeEventListener('keydown', disableHover, true);
       removeEventListener('wheel', disableHover, true);
     };

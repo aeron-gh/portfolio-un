@@ -56,7 +56,7 @@ focus moves into it, back to whatever was focused there last time.
 The first download stays small (see [size budgets](../testing.md#size-budgets)). Everything a visitor does not need at
 first paint loads the first time it is used, and is prefetched when the browser is idle after login:
 Overview, Quick Settings, the date menu, banners, end-session dialogs, menus, the rename popover, the switcher, the
-tiling popup, the "no app" dialog, the power-off screen. This logic is in `shell/surfaces.ts`. If one of these fails
+tiling list, the "no app" dialog, the power-off screen. This logic is in `shell/surfaces.ts`. If one of these fails
 to download (for example, offline right after a deploy), the surface backs out cleanly instead of getting stuck.
 Apps load the same way, from the registry. The code the desktop needs at start is grouped into one file (see
 [size budgets](../testing.md#when-a-budget-fails)).

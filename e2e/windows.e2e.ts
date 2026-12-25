@@ -87,7 +87,7 @@ test('dragging to the top edge maximises; grabbing it again restores the size', 
   expect(w.rect.w).toBe(640);
 });
 
-test('dragging to the left edge tiles; the tiling popup offers the other window', async ({ page }) => {
+test('dragging to the left edge tiles; the tiling list offers the other window', async ({ page }) => {
   await session(page);
   const a = await launch(page);
   const b = await launch(page);
@@ -98,9 +98,9 @@ test('dragging to the left edge tiles; the tiling popup offers the other window'
   await expect(page.locator('.tile-preview')).toBeVisible();
   await page.mouse.up();
   await expect.poll(async () => (await wins(page)).find((w) => w.id === a)?.state).toBe('tiled-left');
-  await page.locator(`.tiling-popup .item-box[data-id="${b}"]`).click();
+  await page.locator('.switcher-popup .item-box[data-id="test-window"]').click();
   await expect.poll(async () => (await wins(page)).find((w) => w.id === b)?.state).toBe('tiled-right');
-  await expect(page.locator('.tiling-popup')).toHaveCount(0);
+  await expect(page.locator('.switcher-popup')).toHaveCount(0);
 });
 
 test('resizing from an edge keeps the minimum size', async ({ page }) => {
