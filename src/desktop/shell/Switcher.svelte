@@ -1,3 +1,6 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts">
   // Alt+Tab, Super+Tab, Alt+` and Super+Space, once their list shows (altTab.js).
   import { onMount, untrack } from 'svelte';

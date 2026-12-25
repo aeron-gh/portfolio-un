@@ -1,3 +1,6 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts">
   // A small picture of a window, with the room for its shadow (_createWindowClone).
   import type { Win } from '../wm/windows';

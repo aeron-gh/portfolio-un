@@ -1,3 +1,6 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts">
   // The windows of the selected app, under its entry in the list (ThumbnailSwitcher).
   import { untrack } from 'svelte';

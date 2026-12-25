@@ -1,3 +1,6 @@
+<!-- Its CSS comes with its code, so the start-up page does not carry it. -->
+<svelte:options css="injected" />
+
 <script lang="ts" module>
   /** With an icon, with a short name in big letters, or as a window. wins: an app's windows. */
   export type SwitcherItem = { id: string; label: string; icon?: string; symbol?: string; wins?: string[] };
