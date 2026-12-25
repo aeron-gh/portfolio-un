@@ -78,14 +78,14 @@
             <span class="item-label">{item.label}</span>
           {/if}
           {#if item.wins && (item.wins.length > 1 || (outline && i === selected))}
-            <svg class="more" class:bright={i === selected && item.wins.length > 1} viewBox="0 0 8 4" aria-hidden="true"><path d="M8 0 4 4 0 0" /></svg>
+            <svg class="more" class:bright={i === selected && item.wins.length > 1} viewBox="0 0 8 4" aria-hidden="true"><path d="M0 0H8L8.35.35 4 4.71-.35.35" /></svg>
           {/if}
         </div>
       {/each}
     </div>
   </div>
-  {#if end > 0 && x > 0}<svg class="edge" viewBox="0 0 4 8" aria-hidden="true"><path d="M4 8 0 4 4 0" /></svg>{/if}
-  {#if end > 0 && x < end}<svg class="edge right" viewBox="0 0 4 8" aria-hidden="true"><path d="M0 0 4 4 0 8" /></svg>{/if}
+  {#if end > 0 && x > 0}<svg class="edge" viewBox="0 0 4 8" aria-hidden="true"><path d="M4 0V8L3.65 8.35-.71 4 3.65-.35" /></svg>{/if}
+  {#if end > 0 && x < end}<svg class="edge right" viewBox="0 0 4 8" aria-hidden="true"><path d="M0 0V8L.35 8.35 4.71 4 .35-.35" /></svg>{/if}
   {#if title !== undefined}<span class="item-label title">{title}</span>{/if}
 </div>
 
@@ -98,7 +98,8 @@
   }
   :global(:root[data-style='dark']) .switcher-list { box-shadow: 0 8px 8px 0 rgb(0 0 0 / .2); }
   .view { overflow-x: clip; }
-  .scrolls { mask: linear-gradient(to right, transparent, #000 var(--left), #000 calc(100% - var(--right)), transparent); } /* .hfade */
+  /* .hfade: 68px that begin 2px outside, as measured. */
+  .scrolls { mask: linear-gradient(to right, transparent -2px, #000 calc(var(--left) - 2px), #000 calc(100% + 2px - var(--right)), transparent calc(100% + 2px)); }
   .row { display: flex; gap: 12px; }
   .scrolls .row { transition: translate 100ms cubic-bezier(.25, .46, .45, .94); } /* POPUP_SCROLL_TIME, ease-out-quad */
   /* A square: the icon, the 18px name and the padding (switcherPopup.js squareItems). */
@@ -110,10 +111,11 @@
   .item-label { position: relative; left: -.25px; line-height: 18px; } /* half a pixel is rounded down */
   .title { display: block; width: 0; min-width: 100%; margin-top: 12px; text-align: center; }
   .symbol { width: 0; min-width: max(96px, 100%); font-size: 34pt; line-height: 96px; text-align: center; text-indent: -.25px; }
-  /* .switcher-arrow: under an app with more windows, and at the ends of a row that scrolls. */
-  svg { position: absolute; fill: #fff; stroke: #fff; paint-order: stroke; }
+  /* .switcher-arrow: under an app with more windows, and at the ends of a row that scrolls. Its 1px line is in the path. */
+  svg { position: absolute; fill: #fff; }
   .more { left: calc(50% - 4px); bottom: -8px; width: 8px; height: 4px; }
-  .more:not(.bright) { fill: rgb(255 255 255 / .8); stroke: rgb(255 255 255 / .8); }
-  .edge { left: 6px; top: calc(50% - 4px); width: 4px; height: 8px; }
-  .edge.right { left: auto; right: 6px; }
+  .more:not(.bright) { fill: rgb(255 255 255 / .8); }
+  .edge { left: 5px; top: calc(50% - 4px); width: 4px; height: 8px; }
+  .edge.right { left: auto; right: 5px; }
+  .edge:has(~ .title) { margin-top: -15px; } /* the title does not count */
 </style>

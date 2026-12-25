@@ -74,5 +74,24 @@ to the last one.
 
 A quick press and release switches straight to the previous window; holding the modifier shows the popup after
 150 ms, or at the second press. Tab / Shift+Tab and the mouse wheel move, releasing the modifier picks, Esc or a click
-outside cancels. The pointer is ignored for 500 ms after the
-popup appears, so a popup that opens under the mouse does not jump to the item there.
+outside cancels. The pointer is ignored for 500 ms after the popup appears, so a popup that opens under the mouse does
+not jump to the item there.
+
+**Alt+Tab** shows a small picture of each window with its app's icon in the corner, and one title below for the selected
+window. Minimised windows come last. **W** or **F4** closes the selected window.
+
+**Super+Tab** shows the apps. A small arrow marks an app with more than one window, and after half a second these
+windows show in a second list below. **↓** goes down to them, **↑** back up. **W** or **F4** closes the selected window
+there, and **Q** quits the app. Picking an app brings all its windows to the front, picking one window only that one.
+**Alt+\`** is the same popup with the second list open from the start.
+
+When there are more apps than fit, their icons shrink from 64 px down to 16 px. Windows keep their size, and the row
+scrolls instead.
+
+| File | What it does |
+| --- | --- |
+| `wm/switcher.ts` | Which windows and apps, in which order |
+| `shell/switcher.svelte.ts` | What is selected, and when the popup shows. Part of the start-up code |
+| `shell/Switcher.svelte`, `SwitcherList.svelte`, `AppWindows.svelte` | The popup, a list, and the second list. Loaded on first use |
+| `shell/switcher-list.ts` | Icon sizes, scrolling, and the place of the second list |
+| `shell/WindowPicture.svelte`, `window-copy.ts` | The small pictures: copies of the windows, which do not move. The dock's menu uses them too |
