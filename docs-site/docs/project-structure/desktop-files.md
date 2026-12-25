@@ -65,11 +65,12 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | --- | --- |
 | `windows.ts` | The model: open, focus, stack, maximise, tile, move, resize, workspaces. Pure and unit-tested. |
 | `wm.svelte.ts` | The live window manager: the shared state, animation phases, launch, close, minimise, quit all. |
-| `tiling.ts` | Edge snapping rules (Tiling Assistant) and the tiling popup's candidates. |
+| `tiling.ts` | Edge snapping rules (Tiling Assistant). |
 | `switcher.ts` | Switcher order: most recently used first. |
 | `Window.svelte` | One window: libadwaita-style frame, drag, resize, animations, keyboard focus. The app draws its own header bar. |
-| `WindowLayer.svelte` | All windows, the snap preview, workspace slides, the tiling popup. |
-| `TilingPopup.svelte` | "Pick the window for the other half" after tiling. |
+| `WindowLayer.svelte` | All windows, the snap preview, workspace slides, the shade of the tiling list. |
+| `tiling-list.ts`, `free-space.ts` | After tiling: which space is free, and which apps the list offers for it. |
+| `TilingShade.svelte` | The dark shade behind that list. |
 
 ## `system/` (state and rules not tied to one surface)
 
