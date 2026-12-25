@@ -26,6 +26,7 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `HiddenNetwork.svelte`, `Hotspot.svelte` | The two other windows of the Wi-Fi page |
 | `SecurityFields.svelte`, `security.ts` | The kinds of Wi-Fi security, and the fields each one has |
 | `connection.svelte.ts` | The saved network, as Network Options left it |
+| `OnlineAccounts.svelte`, `AccountDialog.svelte`, `providers.ts` | The list of services, one window that signs in to any of them, and its rules and error texts |
 | `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
 | `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
@@ -88,6 +89,8 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
   is no way back but *Save* or *Cancel*.
 - **A WireGuard VPN is checked as NetworkManager does it**: the key is 32 bytes, the interface name has at most 15, and a
   peer without a public key does not save.
+- **All seven sign-in windows are one component.** `providers.ts` lists the fields of each, and says when *Sign In* wakes up.
+- **What is typed in a sign-in window is never saved or sent.** It is gone when the window closes, and a test holds that.
 - **An attached window gives the focus to its `autofocus` control** when it opens, so Escape works before any click.
 - **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
@@ -152,6 +155,8 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - The proxy is only saved: the browser keeps its own way to the network.
 - A VPN connects to nothing, and is kept until the page is loaded again. OpenVPN and PPTP are listed, but their forms are
   not built yet.
+- No online account can be added. A page can ask no mail server, so *Sign In* ends as it does in Ubuntu when the server is
+  not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.
 - The other pages show only their title.
 - No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords

@@ -30,6 +30,7 @@
   const VIEWS: Record<string, (inner?: string) => Promise<{ default: Component<{ open?: Inner }> }>> = {
     wifi: () => import('./WiFi.svelte'),
     network: () => import('./Network.svelte'),
+    'online-accounts': () => import('./OnlineAccounts.svelte'),
     bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
     sound: () => import('./Sound.svelte'),
