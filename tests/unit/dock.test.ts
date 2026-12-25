@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { PINNED_DEFAULT, type AppId } from '../../src/desktop/apps/registry';
 import { TRASH } from '../../src/desktop/fs/vfs';
 import { PINS_KEY, clickAction, dockItems, hotkeyApp, loadPins, owner, pinApp, savePins, unpinApp } from '../../src/desktop/shell/dock';
-import { dockMenu, inOrder, previewSize } from '../../src/desktop/shell/dock-menu';
+import { dockMenu, inOrder } from '../../src/desktop/shell/dock-menu';
+import { previewSize } from '../../src/desktop/shell/window-copy';
 
 const memory = (initial: Record<string, string> = {}) => {
   const data = { ...initial };

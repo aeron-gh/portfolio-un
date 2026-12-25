@@ -41,5 +41,5 @@ inputSwitch.start = (back, held) => {
   // With a menu open there is no list: the next one in Settings' order comes at once.
   if (panel.open) return use(all[(all.findIndex((s) => s.id === current()) + 1) % all.length].id);
   const items = order().map((id) => all.find((s) => s.id === id)!);
-  startSwitch('input', back, held, items.map((s) => ({ id: s.id, symbol: s.short, label: s.name })), use);
+  startSwitch('input', back, held, false, items.map((s) => ({ id: s.id, symbol: s.short, label: s.name })), use);
 };
