@@ -2,22 +2,25 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // Alt+Tab, Super+Tab, Alt+` and Super+Space, once their list shows (altTab.js).
+  // Alt+Tab, Super+Tab, Alt+`, Super+Space (altTab.js) and the tiling list (tilingPopup.js), once shown.
   import { onMount, untrack } from 'svelte';
   import { quadOut } from 'svelte/easing';
   import { fade } from 'svelte/transition';
   import { icon } from '../icons';
   import { appById, type AppId } from '../apps/registry';
   import { appWindows } from '../wm/windows';
-  import { close, wm } from '../wm/wm.svelte';
+  import { close, tiling, wm } from '../wm/wm.svelte';
   import AppWindows from './AppWindows.svelte';
   import SwitcherList from './SwitcherList.svelte';
-  import { iconSize } from './switcher-list';
+  import { iconSize, TILING_SIZES } from './switcher-list';
   import { commitSwitch, endSwitch, listKeys, select, stepSwitch, switcher } from './switcher.svelte';
   import WindowPicture from './WindowPicture.svelte';
 
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 100; // POPUP_FADE_OUT_TIME
   const item = $derived(switcher.items[switcher.index]);
+  const free = $derived(tiling.popup?.free);
+  /** A new one for each opening, so a list that fades out is never used again. */
+  const shown = $derived(switcher.visible ? [{ popup: tiling.popup }] : []);
   let screen = $state(innerWidth);
   let popup: HTMLElement;
 
@@ -50,6 +53,16 @@
     else stepSwitch(dir, false);
   }
 
+  /** In the tiling list, the middle and the right button pick the selected window from anywhere. */
+  function press(e: PointerEvent) {
+    if (free && e.button === 1) commitSwitch();
+    else if (e.target === e.currentTarget && !(free && e.button)) endSwitch();
+  }
+  function menu(e: MouseEvent) {
+    e.preventDefault();
+    if (free) commitSwitch();
+  }
+
   onMount(() => {
     listKeys.press = (e) => {
       const key = e.key.toLowerCase();
@@ -57,6 +70,12 @@
       const closes = key === 'w' || key === 'f4';
       if (item.symbol) return;
       if (!item.wins) return closes && close(item.id);
+      if (switcher.kind === 'tile') {
+        if ('ah'.includes(key)) stepSwitch(-1);
+        else if ('dl'.includes(key)) stepSwitch(1);
+        else if (['arrowup', 'arrowdown', 'w', 'k', 's', 'j'].includes(key)) select(index, win < 0 ? 0 : -1, false);
+        return;
+      }
       if (key === 'q') for (const w of appWindows(wm, item.id as AppId)) close(w.id);
       else if (win < 0) return key === 'arrowdown' && select(index, 0);
       else if (key === 'arrowup') select(index, -1, false);
@@ -88,19 +107,23 @@
   });
 </script>
 
+{#each shown as run (run)}
 <div
   class="switcher-popup"
+  style={free && `padding: ${free.y}px 0 0 ${free.x}px; grid-template: ${free.h & ~1}px / ${free.w & ~1}px`}
   role="presentation"
   bind:this={popup}
   bind:clientWidth={screen}
+  in:fade|global={{ duration: free ? duration * 2 : 0, easing: quadOut }}
   out:fade={{ duration, easing: quadOut }}
-  onpointerdown={(e) => e.target === e.currentTarget && endSwitch()}
+  onpointerdown={press}
+  oncontextmenu={menu}
   onwheel={(e) => wheel(e.deltaY > 0 ? 1 : -1)}
 >
   {#if item.symbol}
     <SwitcherList items={switcher.items} selected={switcher.index} onpick={pick} onhover={hover} />
   {:else if item.wins}
-    <SwitcherList items={switcher.items} selected={switcher.index} onpick={pick} onhover={hover} size={iconSize(switcher.items.length, screen)} outline={switcher.win >= 0} />
+    <SwitcherList items={switcher.items} selected={switcher.index} onpick={pick} onhover={hover} size={free ? iconSize(switcher.items.length, free.w, TILING_SIZES) : iconSize(switcher.items.length, screen)} outline={switcher.win >= 0} />
     {#if switcher.below}{#key switcher.index}<AppWindows {duration} />{/key}{/if}
   {:else}
     <SwitcherList items={switcher.items} selected={switcher.index} onpick={pick} onhover={hover} width={140} title={item.label}>
@@ -116,6 +139,7 @@
     </SwitcherList>
   {/if}
 </div>
+{/each}
 
 <style>
   .switcher-popup { position: fixed; inset: 0; z-index: 400; display: grid; grid-template-columns: 100%; place-items: center; }

@@ -98,7 +98,7 @@
 
   function onkeyup(e: KeyboardEvent) {
     if (session.state !== 'session' || endSession.kind) return;
-    if (overlay.up(e) && prefs.overlayKey) toggleOverview();
+    if (overlay.up(e) && prefs.overlayKey && !switcher.kind) toggleOverview();
     released(e);
   }
 </script>

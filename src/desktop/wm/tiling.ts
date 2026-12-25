@@ -1,6 +1,6 @@
-// Where a dragged window snaps (Ubuntu's Tiling Assistant defaults) and which windows the tiling popup offers.
+// Where a dragged window snaps (Ubuntu's Tiling Assistant defaults).
 import type { Rect } from '../shell/layout';
-import { tileRect, visibleWins, type Tile, type Win, type Wm } from './windows';
+import { tileRect, type Tile } from './windows';
 
 export type Snap = Tile | 'maximize' | null;
 
@@ -39,16 +39,4 @@ export function edgeSnap(px: number, py: number, _frame: Rect, area: Rect): Snap
 export function snapRect(snap: Snap, area: Rect): Rect | null {
   if (!snap) return null;
   return snap === 'maximize' ? { ...area } : tileRect(area, snap);
-}
-
-const OPPOSITE: Partial<Record<Tile, Tile>> = { left: 'right', right: 'left', top: 'bottom', bottom: 'top' };
-
-/** The space a tiled half leaves free. Quarters leave three quarters, which no single window fills. */
-export function freeTile(tile: Tile): Tile | null {
-  return OPPOSITE[tile] ?? null;
-}
-
-/** The other visible windows of this workspace, most recently used first. */
-export function popupCandidates(wm: Wm, tiledId: string): Win[] {
-  return visibleWins(wm).filter((w) => w.id !== tiledId && !w.parent).reverse(); // a dialog can't be tiled
 }

@@ -384,6 +384,40 @@ describe('tile groups', () => {
     expect(win(wm, b).group?.sort()).toEqual([b, c].sort());
     expect(win(wm, a).group).toBeUndefined();
   });
+
+  test('a tile over one half of a pair leaves the whole pair out, also when that half is minimised', () => {
+    const { wm, a, b, c } = setup();
+    tileWin(wm, c, 'tr');
+    groupTiles(wm);
+    expect(win(wm, c).group).toEqual([c]);
+    expect(win(wm, a).group).toEqual([b, a]);
+    minimizeWin(wm, b);
+    tileWin(wm, c, 'tr', false);
+    groupTiles(wm);
+    expect(win(wm, c).group).toEqual([c]);
+  });
+
+  test('a window that left its tile does not keep its old partner out of a new group', () => {
+    const { wm, a, b, c } = setup();
+    grabFromMaximized(wm, a, 300);
+    win(wm, a).rect = { x: 100, y: 100, w: 200, h: 150 }; // above b, but not over it
+    focusWin(wm, a);
+    tileWin(wm, c, 'left');
+    groupTiles(wm);
+    expect(win(wm, c).group).toEqual([c, b]);
+  });
+
+  test('a window that gets another tile leaves its old group, and tiling it again can keep the tile', () => {
+    const { wm, a, b } = setup();
+    tileWin(wm, b, 'left');
+    groupTiles(wm);
+    expect(win(wm, a).group).toEqual([a]);
+    expect(win(wm, b).group).toEqual([b]);
+    tileWin(wm, b, 'left', false);
+    expect(win(wm, b).state).toBe('tiled-left');
+    tileWin(wm, b, 'left');
+    expect(win(wm, b).state).toBe('normal');
+  });
 });
 
 describe('a fixed number of workspaces', () => {

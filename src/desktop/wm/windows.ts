@@ -59,6 +59,9 @@ export function visibleWins(wm: Wm): Win[] {
   return wm.wins.filter((w) => w.workspace === wm.workspace && !w.minimized).sort((a, b) => a.z - b.z);
 }
 
+/** The last used first. A minimised window goes to the bottom of the stack. */
+export const byUse = (wins: Win[]) => [...wins].sort((a, b) => +a.minimized - +b.minimized || b.z - a.z);
+
 export function topmost(wm: Wm): Win | null {
   return visibleWins(wm).at(-1) ?? null;
 }
@@ -220,10 +223,12 @@ export function toggleMaximize(wm: Wm, id: string): void {
   focusWin(wm, id);
 }
 
-export function tileWin(wm: Wm, id: string, tile: Tile): void {
+/** toggle: a window that already fills this tile leaves it. */
+export function tileWin(wm: Wm, id: string, tile: Tile, toggle = true): void {
   const win = find(wm, id);
   if (!win || win.alert || win.parent) return;
-  if (win.state === `tiled-${tile}`) {
+  for (const w of wm.wins) w.group = w === win ? undefined : w.group?.filter((g) => g !== id);
+  if (toggle && win.state === `tiled-${tile}`) {
     unmaximizeWin(wm, id);
     return;
   }
@@ -234,15 +239,22 @@ export function tileWin(wm: Wm, id: string, tile: Tile): void {
   focusWin(wm, id);
 }
 
+const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /** Tiling Assistant's tile group: the tiled windows in view, down to the first maximised one. */
 export function groupTiles(wm: Wm): void {
   const group: Win[] = [];
   const seen: Win[] = [];
-  for (const w of visibleWins(wm).filter((v) => !v.parent).sort((a, b) => b.z - a.z)) {
+  const all = byUse(wm.wins.filter((w) => w.workspace === wm.workspace && !w.parent));
+  for (const w of all) {
     if (w.state === 'maximized') break;
-    const covered = seen.some(({ rect: r }) => r.x < w.rect.x + w.rect.w && w.rect.x < r.x + r.w && r.y < w.rect.y + w.rect.h && w.rect.y < r.y + r.h);
-    if (!covered && w.state !== 'normal') group.push(w);
-    seen.push(w);
+    if (seen.includes(w)) continue;
+    const tiled = w.state !== 'normal';
+    // An older group joins whole, or not at all when something covers a part of it.
+    const mates = all.filter((m) => m === w || (tiled && w.group?.includes(m.id) && m.state.startsWith('tiled')));
+    const free = !mates.some((m) => seen.some((s) => overlap(s.rect, m.rect)));
+    if (free && tiled) group.push(...mates);
+    seen.push(...mates);
   }
   for (const w of group) w.group = group.map((g) => g.id);
 }

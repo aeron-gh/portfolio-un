@@ -15,7 +15,7 @@ export const loadSwitcher = () => import('./Switcher.svelte');
 export const loadDialog = () => import('./Dialog.svelte');
 export const loadDesktopMenu = () => import('./desktop-menu');
 export const loadDockMenu = () => import('./DockMenu.svelte');
-export const loadTilingPopup = () => import('../wm/TilingPopup.svelte');
+export const loadTilingList = () => import('../wm/tiling-list');
 export const loadPowerOff = () => import('../boot/PowerOff.svelte');
 
 export function prefetchSurfaces(): void {
@@ -33,7 +33,7 @@ export function prefetchSurfaces(): void {
     loadDialog().catch(() => {});
     loadDesktopMenu().catch(() => {});
     loadDockMenu().catch(() => {});
-    loadTilingPopup().catch(() => {});
+    loadTilingList().catch(() => {});
   };
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 });
   else setTimeout(run, 1500);

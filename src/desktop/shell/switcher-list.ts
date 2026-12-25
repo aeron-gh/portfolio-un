@@ -3,10 +3,14 @@ const GAP = 12;
 /** The list's border and padding, on one side. */
 const EDGE = 13;
 
-/** AppSwitcher._setIconSize: smaller icons until every app fits on the screen. */
-export function iconSize(apps: number, screen: number): number {
-  const fits = (size: number) => (size + 30) * apps + GAP * (apps - 1) <= screen - 24;
-  return apps < 2 ? 64 : ([64, 48, 32, 22].find(fits) ?? 16);
+const SIZES = [64, 48, 32, 22, 16];
+/** The tiling list begins with larger icons. */
+export const TILING_SIZES = [96, 64, 48, 32, 22];
+
+/** AppSwitcher._setIconSize: smaller icons until every app fits into this width. */
+export function iconSize(apps: number, space: number, sizes = SIZES): number {
+  const fits = (size: number) => (size + 30) * apps + GAP * (apps - 1) <= space - 24;
+  return apps < 2 ? sizes[0] : (sizes.find(fits) ?? sizes[4]);
 }
 
 /** SwitcherList.highlight: how far the row of entries scrolls to show the one at x, in a view this wide. */

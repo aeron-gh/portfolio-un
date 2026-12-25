@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { EDGE, edgeSnap, freeTile, popupCandidates, snapFor, snapRect } from '../../src/desktop/wm/tiling';
-import { createWm, minimizeWin, openWin, tileRect } from '../../src/desktop/wm/windows';
+import { freeTile, halfOf, windowsToTile } from '../../src/desktop/wm/free-space';
+import { EDGE, edgeSnap, snapFor, snapRect } from '../../src/desktop/wm/tiling';
+import { createWm, minimizeWin, moveToWorkspace, openWin, tileRect, type Tile } from '../../src/desktop/wm/windows';
 
 const AREA = { x: 67, y: 32, w: 1213, h: 768 };
 const MID = { x: 400, y: 300, w: 600, h: 400 };
@@ -51,30 +52,36 @@ describe('without the extension (Mutter)', () => {
   });
 });
 
-describe('tiling popup', () => {
-  test('a half leaves the opposite half free; quarters leave no single free tile', () => {
-    expect(freeTile('left')).toBe('right');
-    expect(freeTile('top')).toBe('bottom');
-    expect(freeTile('tl')).toBeNull();
+describe('the tiling list', () => {
+  const size = { w: 400, h: 300, minW: 200, minH: 150 };
+
+  test('the free space is a half or a quarter, or nothing when it is not one rectangle', () => {
+    expect(freeTile(['left'])).toBe('right');
+    expect(freeTile(['top'])).toBe('bottom');
+    expect(freeTile(['tl', 'tr'])).toBe('bottom');
+    expect(freeTile(['left', 'tr'])).toBe('br');
+    expect(freeTile(['tl'])).toBeNull();
+    expect(freeTile(['tl', 'br'])).toBeNull();
+    expect(freeTile(['left', 'right'])).toBeNull();
   });
 
-  test('offers the other visible windows of this workspace, most recent first', () => {
+  test('Shift and Alt take the first and the second half of it, cut across its long side', () => {
+    const half = (tile: Tile, second: boolean, area = AREA) => halfOf(tile, tileRect(area, tile), second);
+    expect([half('right', false), half('right', true)]).toEqual(['tr', 'br']);
+    expect([half('bottom', false), half('bottom', true)]).toEqual(['bl', 'br']);
+    expect(half('br', true)).toBe('br'); // no smaller tile
+    expect(half('left', false, { x: 0, y: 32, w: 5120, h: 1408 })).toBe('left');
+  });
+
+  test('offers the other windows by app, the last used first and the minimised ones last', () => {
     const wm = createWm({ ...AREA });
-    const size = { w: 400, h: 300, minW: 200, minH: 150 };
-    const a = openWin(wm, 'test-window', size, 'A');
-    const b = openWin(wm, 'test-utility', size, 'B');
-    const c = openWin(wm, 'test-window', size, 'C');
-    const d = openWin(wm, 'test-window', size, 'D');
+    const [a, b, c, d, e] = (['test-window', 'test-utility', 'test-window', 'files', 'test-window'] as const).map((app) => openWin(wm, app, size, app));
+    openWin(wm, 'test-window', size, 'Save a File', undefined, { parent: c });
+    openWin(wm, 'test-window', size, 'An alert', undefined, { alert: true });
     minimizeWin(wm, d);
-    expect(popupCandidates(wm, a).map((w) => w.id)).toEqual([c, b]);
-  });
-
-  test('never offers an attached dialog: it can\'t be tiled', () => {
-    const wm = createWm({ ...AREA });
-    const size = { w: 400, h: 300, minW: 200, minH: 150 };
-    const a = openWin(wm, 'test-window', size, 'A');
-    const b = openWin(wm, 'test-window', size, 'B');
-    openWin(wm, 'test-window', size, 'Save a File', undefined, { parent: b });
-    expect(popupCandidates(wm, a).map((w) => w.id)).toEqual([b]);
+    minimizeWin(wm, e);
+    expect(windowsToTile(wm, [a])).toEqual([['test-window', [c, e]], ['test-utility', [b]], ['files', [d]]]);
+    moveToWorkspace(wm, b, 1);
+    expect(windowsToTile(wm, [a]).map(([app]) => app)).toEqual(['test-window', 'files']);
   });
 });

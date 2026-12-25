@@ -62,9 +62,9 @@ test('Super+Left tiles and offers the other window', async ({ page }) => {
   await launch(page, 'test-utility');
   await page.keyboard.press('Meta+ArrowLeft');
   expect((await wins(page)).find((w) => w.app === 'test-utility')?.state).toBe('tiled-left');
-  await expect(page.locator('.tiling-popup .item-box')).toHaveCount(1);
+  await expect(page.locator('.switcher-popup .item-box')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.tiling-popup')).toHaveCount(0);
+  await expect(page.locator('.switcher-popup')).toHaveCount(0);
 });
 
 test('Alt+Tab: a quick press switches to the previous window', async ({ page }) => {
