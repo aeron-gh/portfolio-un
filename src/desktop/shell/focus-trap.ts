@@ -4,10 +4,13 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [href], [tabin
 export function trapFocus(node: HTMLElement): { destroy(): void } {
   const onkey = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
-    const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const active = document.activeElement!;
+    if (active !== document.body && !node.contains(active)) return; // in a dialog on top of this one
+    const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((i) => !i.closest('[inert]'));
     if (!items.length) return;
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    const next = e.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : at < 0 || at === items.length - 1 ? 0 : at + 1;
+    const at = items.indexOf(active as HTMLElement);
+    const after = () => Math.max(0, items.findIndex((i) => active.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const next = e.shiftKey ? (at <= 0 ? items.length : at) - 1 : at < 0 ? after() : (at + 1) % items.length;
     e.preventDefault();
     items[next].focus();
   };

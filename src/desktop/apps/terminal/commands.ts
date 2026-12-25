@@ -466,5 +466,7 @@ export const PROGRAMS: Record<string, Program> = {
   'gnome-text-editor': opener('text-editor'),
   loupe: opener('image-viewer'),
   papers: opener('document-viewer'),
+  ptyxis: (c) => (c.sh.host.open(null, 'terminal'), 0),
+  'snap-store': (c) => (c.sh.host.open(null, 'app-center'), 0),
   ...Object.fromEntries(NOT_HERE.map((n) => [n, (c: Ctx) => (c.err(`${n}: not available in this terminal\n`), 1)])),
 };

@@ -5,11 +5,14 @@
   import { icon } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
+  import { closesFirst } from '../../wm/window-context';
   import './adw.css';
+  import previous from './assets/go-previous-symbolic.svg?url';
+  import { slide } from './slide';
 
   // AdwDialog (libadwaita 1.9): a floating sheet over its window, under a flat header with its title and a close button.
   // Esc closes it, and the focus goes back where it was.
-  let { title, width, height, start, end, header, bar, raised = false, view = false, onclose, children }: {
+  let { title, width, height, start, end, header, bar, raised = false, view = false, page = null, onclose, children }: {
     title: string;
     width: number;
     /** content-height, when it is set. */
@@ -26,31 +29,50 @@
     raised?: boolean;
     /** The background of a list (.view). */
     view?: boolean;
+    /** A page pushed on top of the dialog's own (AdwNavigationView). */
+    page?: { title: string; content: Snippet; onback: () => void } | null;
     onclose: () => void;
     children: Snippet;
   } = $props();
 
   const layer = openLayer();
+  closesFirst(() => onclose());
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
 
+  /** focus-widget: the entry or the first control of the content, not the close button that comes first here. */
+  const first = () => (sheet?.querySelector<HTMLElement>('input, [data-first]') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
   onMount(() => {
-    // focus-widget: the entry or the first control of the content, not the close button that comes first here.
-    (sheet?.querySelector<HTMLElement>('input, [data-first]') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+    first();
     return () => {
       layer.close();
       if (before?.isConnected) before.focus({ preventScroll: true });
     };
   });
 
+  // The focus goes to the page's Back, and after it to the search (cc-keyboard-shortcut-dialog.c:384).
+  let pushed = false;
+  $effect(() => {
+    if (pushed && !page) first();
+    pushed = !!page;
+  });
+  const focus = (el: HTMLElement) => el.focus({ preventScroll: true });
+
   function onkeydown(e: KeyboardEvent) {
     e.stopPropagation(); // the window's shortcuts stop at a modal dialog
-    if (e.key === 'Escape' && layer.top()) {
-      e.preventDefault();
-      onclose();
-    }
+    if (!layer.top()) return;
+    if (page && (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft'))) page.onback();
+    else if (e.key === 'Escape') onclose();
+    else return;
+    e.preventDefault();
   }
 </script>
+
+{#snippet closer()}
+  <button class="close" aria-label="Close" title="Close" onclick={onclose}>
+    <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
+  </button>
+{/snippet}
 
 <!-- When the control with the focus goes away, as a deleted row does, the page itself gets the keys. -->
 <svelte:window onkeydown={(e) => document.activeElement === document.body && onkeydown(e)} />
@@ -59,17 +81,25 @@
   <div class="dimming"></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div bind:this={sheet} class="sheet" class:view role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} use:trapFocus {onkeydown}>
-    <header class="hb" class:collapse={bar} class:raised>
-      {#if start}<span class="hb-start">{@render start()}</span>{/if}
-      {#if header}<span class="hb-title">{@render header()}</span>{:else}<span class="hb-title">{title}</span>{/if}
-      {#if end}<span class="hb-end">{@render end()}</span>{:else}
-        <button class="close" aria-label="Close" title="Close" onclick={onclose}>
-          <span class="ctl"><span class="sym" style:--icon={`url(${icon('window-close-symbolic')})`}></span></span>
-        </button>
-      {/if}
-    </header>
-    {#if bar}<div class="bar">{@render bar()}</div>{/if}
-    {@render children()}
+    <div class="main" inert={!!page}>
+      <header class="hb" class:collapse={bar} class:raised>
+        {#if start}<span class="hb-start">{@render start()}</span>{/if}
+        {#if header}<span class="hb-title">{@render header()}</span>{:else}<span class="hb-title">{title}</span>{/if}
+        {#if end}<span class="hb-end">{@render end()}</span>{:else}{@render closer()}{/if}
+      </header>
+      {#if bar}<div class="bar">{@render bar()}</div>{/if}
+      {@render children()}
+    </div>
+    {#if page}
+      <div class="page" in:slide out:slide>
+        <header class="hb">
+          <span class="hb-start"><button class="adw-button flat image" aria-label="Back" title={title} onclick={page.onback} {@attach focus}><span class="sym" style:--icon={`url(${previous})`}></span></button></span>
+          <span class="hb-title">{page.title}</span>
+          {@render closer()}
+        </header>
+        {@render page.content()}
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -84,6 +114,8 @@
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
   .view { background: var(--view-bg); }
+  .main { display: contents; }
+  .page { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 2; background: var(--win-bg); box-shadow: 0 0 24px var(--adw-shade); }
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
   @container (max-width: 450px) or (max-height: 360px) {
     .sheet {

@@ -9,7 +9,7 @@ A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-cente
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
 It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Apps, Notifications, Search,
-Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it opens only on the test address,
+Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are built. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -35,6 +35,11 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
 | `Search.svelte`, `system/search-providers.ts` | Which apps answer a search in the Overview, and in what order |
 | `SearchLocations.svelte`, `search-locations.ts` | The folders a search looks in |
 | `Mouse.svelte`, `MouseTest.svelte` | Mouse & Touchpad with its two tabs, and the window to try clicks and scrolling |
+| `Keyboard.svelte`, `AddSource.svelte`, `layouts.ts` | Keyboard: the input sources, and the window that adds one of the 595 layouts |
+| `SpecialKeyPage.svelte`, `special-keys.ts` | The Alternate Characters Key and Compose Key pages |
+| `Shortcuts.svelte`, `ShortcutEditor.svelte`, `KeyCaps.svelte` | The list of shortcuts with its search, and the window that waits for a new key |
+| `keybindings.ts`, `keybinding-list.ts` | Every shortcut with its start keys, and the rules: right keys, clashes, Replace, Reset |
+| `row-drag.ts` | Dragging a row to another place, on the Search and Keyboard pages |
 | `SplitRow.svelte`, `Film.svelte` | A choice between two short films, and a film drawn in the accent colour |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
 | `System.svelte` | The list of pages inside System. Each one loads when it is opened |
@@ -93,6 +98,13 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
   with all below it.
 - **Graphics Tablets and Mobile Network are found by a search only**, as on a computer without that hardware.
 - **The films of Mouse & Touchpad play under the pointer** and stop where they are.
+- **A changed shortcut works at once.** Settings and the Shell use the same names and the same way to write a key, so there
+  is nothing to translate. Only the changed ones are saved. See [Keyboard shortcuts](./keyboard-shortcuts.md).
+- **"4 modified" is right on a new system.** Ubuntu's tiling takes Super and the arrows for itself, and leaves *Maximize
+  window* and three others with no key.
+- **A custom shortcut's command runs in the Terminal's own shell**, without a window. `nautilus` opens Files, and
+  `mkdir ~/New` makes a folder.
+- **While the editor waits for a key, the desktop gets none**, so Super+L can be pressed there without locking.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
@@ -141,6 +153,9 @@ Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are built. So it
 - *Select a File…*, *Manage Installed Languages* and *Software Updates* do nothing yet.
 - Screen blank, the lock after it, suspend, dimming and the power button are saved, but do nothing: a page cannot do them.
 - All of Mouse & Touchpad is only saved: a page cannot change the mouse. *Test Settings* shows the visitor's real clicks.
+- The input sources and the two special keys are only saved: the visitor's own keyboard layout types. *View Keyboard
+  Layout* does nothing yet, as it opens another program.
+- A shortcut for something this desktop cannot do yet, such as a screenshot or *Zoom in*, can be set but does nothing.
 - The Search list has no Clocks, because this desktop has no Clocks app.
 - *Balance* and *Startup Sound* are saved, but change nothing yet. The alert sound plays only when it is chosen.
 - Nothing on this desktop sends notifications yet, so the switches of each app are only saved.

@@ -11,10 +11,9 @@
 
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
-  import { prefersReducedMotion } from 'svelte/motion';
-  import type { TransitionConfig } from 'svelte/transition';
   import back from '../adw/assets/go-previous-symbolic.svg?url';
   import HeaderBar from '../adw/HeaderBar.svelte';
+  import { slide as push } from '../adw/slide';
 
   // AdwNavigationPage: a header bar over its content. With onback it is pushed on top of the page before it.
   let { title: name, subtitle, header, start: leading, end: trailing, controls = true, from = 'Settings', covered = false, tight = false, width = $bindable(0), dialogs, onback, children }: {
@@ -69,12 +68,7 @@
     }
   });
 
-  /** The spring: stiffness 1000, mass 1, critically damped. */
-  const spring = (t: number) => 1 - (1 + 9.49 * t) * Math.exp(-9.49 * t);
-  function slide(_: Element, __: unknown, { direction }: { direction: 'in' | 'out' | 'both' }): TransitionConfig {
-    if (!onback || prefersReducedMotion.current) return { duration: 0 };
-    return { duration: 300, css: (t, u) => `transform: translateX(${100 * (direction === 'out' ? spring(u) : 1 - spring(t))}%)` };
-  }
+  const slide: typeof push = (...args) => (onback ? push(...args) : { duration: 0 });
   function onkeydown(e: KeyboardEvent) {
     if (!onback || !(e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft'))) return;
     e.preventDefault();

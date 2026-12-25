@@ -2,7 +2,6 @@
 
 <script lang="ts">
   // The Search page: cc-search-panel.blp and .c, with its rows (cc-search-panel-row.blp and .c).
-  import { grab } from '../../system/drag-grab';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import { isOff, moved, ordered, switched } from '../../system/search-providers';
   import ListRow from '../adw/ListRow.svelte';
@@ -18,6 +17,7 @@
   import more from './icons/view-more-symbolic.svg?url';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
+  import { dragRow } from './row-drag';
   import SearchLocations from './SearchLocations.svelte';
 
   let locations = $state(false);
@@ -28,43 +28,6 @@
 
   const move = (id: AppId, to: AppId) => updatePrefs({ searchOrder: moved(ids, id, to).join(',') });
   const turn = (id: AppId) => updatePrefs({ searchOff: switched(prefs.searchOff, id, isOff(prefs.searchOff, id)) });
-
-  /** A row dragged onto another takes its place (GtkDragSource, GtkDropTarget). */
-  function press(down: PointerEvent, id: AppId) {
-    if (down.button !== 0 || off) return;
-    const row = down.currentTarget as HTMLElement;
-    const from = { x: down.clientX, y: down.clientY };
-    const stop = () => {
-      removeEventListener('pointermove', watch);
-      removeEventListener('pointerup', stop);
-      removeEventListener('pointercancel', stop);
-    };
-    const watch = (e: PointerEvent) => {
-      if (Math.abs(e.clientX - from.x) <= 8 && Math.abs(e.clientY - from.y) <= 8) return; // gtk-dnd-drag-threshold
-      stop();
-      grab(e, {
-        from,
-        picture: () => {
-          const { left, top, width, height } = row.getBoundingClientRect();
-          const image = document.createElement('div');
-          image.className = 'dnd-picture search-row-picture';
-          image.style.cssText = `width: ${width}px; height: ${height}px`;
-          image.append(row.cloneNode(true));
-          row.closest('.window')!.append(image); // where the window's colours reach it
-          return { image, hotspot: { x: from.x - left, y: from.y - top } };
-        },
-        over: ({ x, y }) => {
-          over = (document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-provider]')?.dataset.provider as AppId) ?? null;
-          return over && 'move';
-        },
-        drop: () => move(id, over!),
-        end: () => queueMicrotask(() => (over = null)), // the drop reads it first
-      });
-    };
-    addEventListener('pointermove', watch);
-    addEventListener('pointerup', stop);
-    addEventListener('pointercancel', stop);
-  }
 </script>
 
 <Panel title="Search" covered={locations}>
@@ -80,7 +43,7 @@
             {@const app = appById(id)}
             {@const on = !isOff(prefs.searchOff, id)}
             <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-            <div class="adw-row" class:activatable={!off} class:over={over === id} data-provider={id} onpointerdown={(e) => press(e, id)} onclick={(e) => !off && !(e.target as Element).closest('button') && turn(id)}>
+            <div class="adw-row" class:activatable={!off} class:over={over === id} data-provider={id} onpointerdown={(e) => !off && dragRow(e, 'provider', (at) => (over = at as AppId), (to) => move(id, to as AppId))} onclick={(e) => !off && !(e.target as Element).closest('button') && turn(id)}>
               <span class="sym handle" style:--icon={`url(${handle})`}></span>
               <img src={id === 'files' ? fileIcon(app.icon, 32) : icon(app.icon)} alt="" width="32" height="32" draggable="false" />
               <span class="titles">{app.name}</span>
@@ -125,6 +88,5 @@
   .toggle { flex: none; display: flex; border-radius: 13px; }
   :global(:root[data-focus-ring]) .toggle:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: 1px; }
   .line { flex: none; align-self: stretch; width: 1px; margin: 12px 0; background: color-mix(in srgb, currentColor 15%, transparent); }
-  .over, :global(.search-row-picture > .adw-row) { box-shadow: inset 0 0 0 1px var(--accent); }
-  :global(.search-row-picture) { background: var(--adw-card-bg); color: var(--adw-card-fg); }
+  .over { box-shadow: inset 0 0 0 1px var(--accent); }
 </style>

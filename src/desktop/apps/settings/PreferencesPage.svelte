@@ -37,6 +37,7 @@
   .fit > :global(*) { flex-shrink: 0; }
   .fit > :global(:last-child) { flex: 0 1 auto; min-height: 46px; }
   p { margin: 0; line-height: round(up, 140%, 1px); opacity: .55; } /* .body.dimmed */
+  p :global(b) { line-height: 0; } /* a bold word makes no line taller */
   .undershoot {
     position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 4px; pointer-events: none; box-shadow: inset 0 1px color-mix(in srgb, var(--adw-shade) 75%, transparent);
     background: linear-gradient(to bottom, color-mix(in srgb, var(--adw-shade) 75%, transparent), transparent 4px);

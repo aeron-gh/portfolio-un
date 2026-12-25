@@ -5,6 +5,7 @@
   import { icon as themed } from '../icons';
   import { trapFocus } from '../../shell/focus-trap';
   import { openLayer } from '../../system/layers.svelte';
+  import { closesFirst } from '../../wm/window-context';
   import { openUrl } from '../web';
   import Toast from './Toast.svelte';
   import external from './assets/adw-external-link-symbolic.svg?url';
@@ -35,6 +36,7 @@
   } = $props();
 
   const layer = openLayer();
+  closesFirst(() => onclose());
   const before = document.activeElement as HTMLElement | null;
   let page = $state<'main' | 'credits' | 'legal'>('main');
   let sheet = $state<HTMLElement>();

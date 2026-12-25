@@ -125,7 +125,7 @@ describe('opening apps', () => {
   test('xdg-open and firefox hand a web address to Firefox, as xdg-open does with the default browser', () => {
     const opened: [string | null, string | undefined][] = [];
     const sh = new Shell(new Vfs(seed()), { columns: () => 80, exit: () => {}, open: (p, a) => void opened.push([p, a]) }, PROGRAMS);
-    for (const l of ['xdg-open https://example.com/', 'firefox https://ubuntu.com', 'firefox', 'firefox ~/Desktop']) sh.run(l, () => {});
-    expect(opened).toEqual([['https://example.com/', 'firefox'], ['https://ubuntu.com', 'firefox'], [null, 'firefox'], ['/home/ubuntu/Desktop', 'firefox']]);
+    for (const l of ['xdg-open https://example.com/', 'firefox https://ubuntu.com', 'firefox', 'firefox ~/Desktop', 'snap-store']) sh.run(l, () => {});
+    expect(opened).toEqual([['https://example.com/', 'firefox'], ['https://ubuntu.com', 'firefox'], [null, 'firefox'], ['/home/ubuntu/Desktop', 'firefox'], [null, 'app-center']]);
   });
 });

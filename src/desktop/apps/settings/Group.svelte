@@ -20,5 +20,5 @@
 <style>
   .labels { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
   .labels h2 { margin: 0; font-size: 1em; font-weight: bold; }
-  p { margin: 0; line-height: round(up, 140%, 1px); opacity: .55; } /* .body.dimmed */
+  p { margin: 0; white-space: pre-line; line-height: round(up, 140%, 1px); opacity: .55; } /* .body.dimmed */
 </style>

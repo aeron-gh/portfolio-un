@@ -89,17 +89,21 @@ export function focus(id: string): void {
 }
 
 /** Apps with unsaved work ask first (GtkWindow::close-request): the check returns false and the app asks itself. */
-const closeChecks = new Map<string, () => boolean>();
+const closeChecks = new Map<string, (() => boolean)[]>();
 
 export function guardClose(id: string, check: () => boolean): () => void {
-  closeChecks.set(id, check);
-  return () => closeChecks.delete(id);
+  const checks = closeChecks.get(id) ?? [];
+  closeChecks.set(id, [check, ...checks]); // an open dialog, the newest, is asked before the app
+  return () => {
+    const left = closeChecks.get(id)?.filter((c) => c !== check);
+    if (left) closeChecks.set(id, left);
+  };
 }
 
 /** `force`: the app has already asked. (Leaving the session skips the checks too: `quitAll` drops every window.) */
 export function close(id: string, force = false): void {
   if (!find(id) || phases[id] === 'closing') return;
-  if (!force && closeChecks.get(id)?.() === false) return;
+  if (!force && closeChecks.get(id)?.some((check) => !check())) return;
   phases[id] = 'closing';
   // Mutter unmanages a window's attached dialogs first, and the Shell cuts their own close short: they go at once.
   for (const d of wm.wins.filter((w) => w.parent === id)) forget(W.closeWin(wm, d.id));
@@ -110,6 +114,7 @@ function forget(ids: string[]): void {
   for (const id of ids) {
     delete phases[id];
     delete ownViews[id];
+    closeChecks.delete(id);
   }
 }
 
