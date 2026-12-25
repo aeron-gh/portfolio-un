@@ -1,11 +1,23 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { icon } from '../icons';
   import Popover from './Popover.svelte';
   import SearchEntry from './SearchEntry.svelte';
   import './adw.css';
 
   // AdwComboRow (adw-combo-row.ui/.c, libadwaita 1.9): the row shows the selected item, its popover lists them all.
-  let { title, subtitle, items, selected = $bindable(), search = false, disabled = false }: { title: string; subtitle?: string; items: string[]; selected: number; search?: boolean; disabled?: boolean } = $props();
+  let { title, subtitle, items, selected = $bindable(), search = false, disabled = false, value, header, item: line }: {
+    title: string;
+    subtitle?: string;
+    items: string[];
+    selected: number;
+    search?: boolean;
+    disabled?: boolean;
+    /** Its own drawing of the value, of a line over the list, and of each item (factory and header-factory). */
+    value?: Snippet;
+    header?: Snippet;
+    item?: Snippet<[number]>;
+  } = $props();
 
   const many = $derived(items.length > 1); // one item: nothing to choose, no arrow
   let row = $state<HTMLButtonElement>();
@@ -54,7 +66,7 @@
 
 <button bind:this={row} class="adw-row" class:activatable={many} class:has-open-popup={at} aria-haspopup="listbox" aria-expanded={!!at} {disabled} onclick={() => many && toggle()}>
   <span class="titles">{title}{#if subtitle}<span class="subtitle">{subtitle}</span>{/if}</span>
-  <span class="value">{items[selected]}</span>
+  <span class="value">{#if value}{@render value()}{:else}{items[selected]}{/if}</span>
   {#if many}<span bind:this={arrow} class="sym" style:--icon={`url(${icon('pan-down-symbolic')})`}></span>{/if}
 </button>
 
@@ -64,9 +76,10 @@
       <div class="searchbar"><SearchEntry chars={6} bind:value={query} oninput={() => (filtering = true)} onkeydown={onsearchkey} /></div>
     {/if}
     <div class="list" class:scrolled role="listbox" aria-label={title} onkeydown={onlistkey} onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 0)}>
+      {@render header?.()}
       {#each shown as item (item.i)}
-        <button class="item" role="option" aria-selected={item.i === selected} onclick={() => pick(item.i)}>
-          <span class="label">{item.name}</span>
+        <button class="item" role="option" aria-label={line && item.name} aria-selected={item.i === selected} onclick={() => pick(item.i)}>
+          {#if line}{@render line(item.i)}{:else}<span class="label">{item.name}</span>{/if}
           <span class="sym" class:on={item.i === selected} style:--icon={`url(${icon('object-select-symbolic')})`}></span>
         </button>
       {/each}

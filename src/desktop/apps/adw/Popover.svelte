@@ -73,7 +73,7 @@
   onMount(() => {
     const before = document.activeElement as HTMLElement | null;
     place();
-    (box!.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), input, button:not(:disabled)') ?? box!).focus({ preventScroll: true });
+    (box!.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled), input, button:not(:disabled, [tabindex="-1"])') ?? box!).focus({ preventScroll: true });
     const away = (e: PointerEvent) => {
       const t = e.target as Node;
       if (box!.contains(t) || anchor.contains(t)) return;

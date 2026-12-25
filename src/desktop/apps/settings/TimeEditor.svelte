@@ -6,7 +6,7 @@
   import { icon } from '../icons';
   import { realHour, shownHour, step, typeDigit, type Time } from './time-entry';
 
-  let { hour, minute, h24, onchange }: Time & { h24: boolean; onchange: (hour: number, minute: number) => void } = $props();
+  let { hour, minute, h24, minutes = 1, onchange }: Time & { h24: boolean; /** How far one step goes. */ minutes?: number; onchange: (hour: number, minute: number) => void } = $props();
 
   const pm = $derived(hour >= 12);
   const shown = $derived({ hour: shownHour(hour, h24), minute });
@@ -33,7 +33,7 @@
       if (e.shiftKey ? at < 2 : at > 1) return;
       place(e.shiftKey ? 0 : 3);
     } else if (/^\d$/.test(e.key)) void set(typeDigit(shown, from, Number(e.key), h24), from + 1);
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') void set(step(shown, at > 2 ? 'minute' : 'hour', e.key === 'ArrowUp' ? 1 : -1, h24), at);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') void set(step(shown, at > 2 ? 'minute' : 'hour', e.key === 'ArrowUp' ? 1 : -1, h24, minutes), at);
     else if (e.key === 'ArrowLeft') place(at === 3 ? 1 : at - 1);
     else if (e.key === 'ArrowRight') place(at + 1);
     else if (e.key === 'Home') place(0);
@@ -46,7 +46,7 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   function press(e: PointerEvent, part: 'hour' | 'minute', by: 1 | -1) {
     if (e.button !== 0) return;
-    const go = () => void set(step(shown, part, by, h24));
+    const go = () => void set(step(shown, part, by, h24, minutes));
     const again = () => (go(), (timer = setTimeout(again, 50)));
     go();
     timer = setTimeout(again, 500);

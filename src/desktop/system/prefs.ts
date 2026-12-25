@@ -119,6 +119,16 @@ export const PREFS = {
   socksHost: '',
   socksPort: 0,
   ignoreHosts: 'localhost, 127.0.0.0/8, ::1',
+  // org.gnome.desktop.screen-time-limits and org.gnome.desktop.break-reminders, times in minutes
+  screenTime: true,
+  dailyLimit: false,
+  dailyLimitLength: 480,
+  limitGrayscale: true,
+  eyesightBreaks: false,
+  movementBreaks: false,
+  movementLength: 5,
+  movementEvery: 30,
+  breakSounds: true,
   // Settings > System > Users: the user's own account type and language (accountsservice)
   admin: true,
   language: 'en_US',
