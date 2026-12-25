@@ -182,8 +182,8 @@ test('typing searches: arrows move through the results, Enter opens one', async 
   await expect(settings(page).getByText('No Results Found')).toBeVisible();
   await settings(page).getByPlaceholder('Search settings').fill('timezone');
   await page.keyboard.press('Enter'); // Date & Time is a page of System
-  await expect(settings(page).locator('[data-page="system"]')).toBeVisible();
-  await expect(settings(page).locator('.row[data-id="system"]')).toBeFocused();
+  await expect(settings(page).locator('[data-page="system"]').getByRole('button', { name: 'Back' })).toBeVisible();
+  await expect(settings(page).locator('.row[data-id="system"]')).toBeFocused(); // the inner page does not take the focus
 });
 
 test('F10 opens the menu with its first line lit; the shortcuts and About windows', async ({ page }) => {

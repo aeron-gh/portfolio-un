@@ -55,7 +55,8 @@
   const goBack = $derived(onback ?? (panes.collapsed ? panes.toList : undefined));
 
   onMount(() => {
-    if (onback) root!.querySelector<HTMLElement>('button')!.focus({ preventScroll: true });
+    // switch_child in adw-navigation-view.c: the focus moves from the page before, never from the list.
+    if (onback && !document.activeElement?.closest('.pane.list')) root!.querySelector<HTMLElement>('button')!.focus({ preventScroll: true });
   });
   // The page under a pushed one gives the focus back to where it was.
   let last: HTMLElement | null = null;
