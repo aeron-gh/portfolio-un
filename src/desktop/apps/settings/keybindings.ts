@@ -98,8 +98,11 @@ export function addCustom(s: Keys, name: string, command: string, combo: string)
 
 const NAMES: Record<string, string> = {
   ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', PageUp: 'Page Up', PageDown: 'Page Down', PrintScreen: 'Print',
-  Enter: 'Return', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', IntlBackslash: '<', Semicolon: ';',
+  Enter: 'Return', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', IntlBackslash: '<', Semicolon: ';',
   Quote: "'", Comma: ',', Period: '.', Slash: '/', ContextMenu: 'Menu', ScrollLock: 'Scroll Lock', NumLock: 'Num Lock',
+  Backspace: 'BackSpace', NumpadAdd: 'KP +', NumpadSubtract: 'KP -', NumpadMultiply: 'KP *', NumpadDivide: 'KP /', NumpadDecimal: 'KP .',
+  AudioVolumeUp: 'AudioRaiseVolume', AudioVolumeDown: 'AudioLowerVolume', AudioVolumeMute: 'AudioMute',
+  MediaPlayPause: 'AudioPlay', MediaStop: 'AudioStop', MediaTrackNext: 'AudioNext', MediaTrackPrevious: 'AudioPrev',
 };
 /** The parts of a key, in GTK's order. A US keyboard's names. */
 export function parts(combo: string): string[] {
@@ -107,6 +110,15 @@ export function parts(combo: string): string[] {
   const held = [['s', 'Shift'], ['C', 'Ctrl'], ['A', 'Alt'], ['S', 'Super']].filter(([m]) => mods.includes(m)).map(([, name]) => name);
   return [...held, NAMES[code] ?? code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'KP ')];
 }
+
+const SIGNS: Record<string, string> = { Up: '↑', Down: '↓', Left: '←', Right: '→', Space: '␣', Return: '⏎', Backslash: '\\' };
+/** The same on key caps (gtkshortcutlabel.c): signs for some keys, and GDK's plain names for the rest. */
+export function caps(combo: string): string[] {
+  const names = parts(combo);
+  const key = names.pop()!;
+  return [...names, SIGNS[key] ?? key.replace(/^KP (?=.$)/, '').replaceAll(' ', '_')];
+}
+
 export const labelOf = (combo?: string) => (combo ? parts(combo).join('+') : 'Disabled');
 
 /** is_valid_binding: with nothing held but Shift, these keys are for typing and moving. */

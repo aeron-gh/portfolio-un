@@ -2,13 +2,13 @@
 
 <script lang="ts">
   // GtkShortcutLabel: a key's parts as caps, with a plus between them.
-  import { parts } from './keybindings';
+  import { caps } from './keybindings';
 
   let { combo }: { combo: string } = $props();
 </script>
 
 <span class="shortcut">
-  {#if combo}{#each parts(combo) as part, i (i)}{#if i}<span class="plus">+</span>{/if}<kbd class:held={i < parts(combo).length - 1}>{part}</kbd>{/each}{:else}<span class="plus">Disabled</span>{/if}
+  {#if combo}{#each caps(combo) as part, i (i)}{#if i}<span class="plus">+</span>{/if}<kbd class:held={i < caps(combo).length - 1}>{part}</kbd>{/each}{:else}<span class="plus">Disabled</span>{/if}
 </span>
 
 <style>

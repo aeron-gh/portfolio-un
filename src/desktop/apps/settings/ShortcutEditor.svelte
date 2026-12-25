@@ -130,5 +130,6 @@
   .grid { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
   .grid > span:not(.set) { text-align: right; }
   .set { display: flex; justify-content: space-between; align-items: stretch; height: 34px; }
+  .conflict { margin-right: -3px; } /* the browser's letters are a little wider than Pango's */
   .grid .conflict { grid-column: 1 / -1; }
 </style>

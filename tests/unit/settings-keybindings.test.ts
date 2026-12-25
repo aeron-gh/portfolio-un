@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { addCustom, answers, assign, clash, customs, isValid, keysOf, labelOf, reset, resetAll, sections } from '../../src/desktop/apps/settings/keybindings';
+import { addCustom, answers, assign, caps, clash, customs, isValid, keysOf, labelOf, reset, resetAll, sections } from '../../src/desktop/apps/settings/keybindings';
 import { LANGUAGES, LAYOUTS } from '../../src/desktop/apps/settings/layouts';
 import { START } from '../../src/desktop/system/shortcuts';
 
@@ -71,6 +71,17 @@ describe('the shortcuts in Settings', () => {
     for (const q of ['lock', 'LOCK scr', 'super', 'win', 'sup l', ' ']) expect([q, answers(lock, q)]).toEqual([q, true]);
     for (const q of ['ctrl', 'lock ctrl', 'uper']) expect([q, answers(lock, q)]).toEqual([q, false]);
   });
+});
+
+test('keys are named as GTK names them, in text and on key caps', () => {
+  const names: [string, string, string][] = [
+    ['A ArrowUp', 'Alt+Up', '↑'], ['C Space', 'Ctrl+Space', '␣'], ['CA Enter', 'Ctrl+Alt+Return', '⏎'], ['Ss PageUp', 'Shift+Super+Page Up', 'Page_Up'],
+    ['C ScrollLock', 'Ctrl+Scroll Lock', 'Scroll_Lock'], ['C Backslash', 'Ctrl+Backslash', '\\'], ['C Backspace', 'Ctrl+BackSpace', 'BackSpace'],
+    ['C NumpadAdd', 'Ctrl+KP +', '+'], ['C Numpad1', 'Ctrl+KP 1', '1'], ['C NumpadEnter', 'Ctrl+KP Enter', 'KP_Enter'], [' MediaPlayPause', 'AudioPlay', 'AudioPlay'],
+    ['C Digit5', 'Ctrl+5', '5'], ['S F5', 'Super+F5', 'F5'], ['C Equal', 'Ctrl+=', '='],
+  ];
+  for (const [combo, label, cap] of names) expect([combo, labelOf(combo), caps(combo).at(-1)]).toEqual([combo, label, cap]);
+  expect(caps('Ss PageUp')).toEqual(['Shift', 'Super', 'Page_Up']);
 });
 
 test('every layout of an installed language is one of the 595', () => {
