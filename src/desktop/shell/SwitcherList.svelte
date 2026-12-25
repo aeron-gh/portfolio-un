@@ -1,5 +1,6 @@
 <script lang="ts" module>
-  export type SwitcherItem = { id: string; icon: string; label: string };
+  /** With an icon, or with a short name in big letters. */
+  export type SwitcherItem = { id: string; icon?: string; symbol?: string; label: string };
 </script>
 
 <script lang="ts">
@@ -38,9 +39,9 @@
 <div class="switcher-list" role="listbox" aria-label="Switcher">
   {#each items as item, i (item.id)}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="item-box" role="option" tabindex="-1" aria-selected={i === selected} data-id={item.id} onclick={() => onpick(item.id)} onpointermove={() => mouseActive && onhover?.(i)}>
-      <img src={icon(item.icon)} alt="" width={size} height={size} draggable="false" />
-      <span class="item-label" style:max-width="{size + 24}px">{item.label}</span>
+    <div class="item-box" role="option" tabindex="-1" aria-selected={i === selected} data-id={item.id} style:width="{size + 30}px" onclick={() => onpick(item.id)} onpointermove={() => mouseActive && onhover?.(i)}>
+      {#if item.symbol}<span class="symbol">{item.symbol}</span>{:else}<img src={icon(item.icon!)} alt="" width={size} height={size} draggable="false" />{/if}
+      <span class="item-label">{item.label}</span>
     </div>
   {/each}
 </div>
@@ -48,12 +49,15 @@
 <style>
   /* .switcher-list in the compiled Yaru shell CSS (dark in both styles). */
   .switcher-list {
-    display: flex; gap: 6px; padding: 12px; max-width: 100%; overflow: hidden;
+    display: flex; gap: 12px; padding: 12px; max-width: 100%; overflow: hidden;
     border-radius: 28px; border: 1px solid rgb(255 255 255 / .02);
     background: var(--switcher-bg); color: #fff; box-shadow: 0 8px 8px 0 rgb(0 0 0 / .05);
   }
   :global(:root[data-style='dark']) .switcher-list { box-shadow: 0 8px 8px 0 rgb(0 0 0 / .2); }
-  .item-box { display: grid; justify-items: center; gap: 6px; padding: 6px; border-radius: 16px; min-width: 0; }
+  /* A square: the icon, the 18px name and the padding (switcherPopup.js squareItems). */
+  .item-box { display: grid; grid-template-columns: fit-content(100%); justify-content: center; justify-items: center; padding: 6px; border-radius: 16px; flex: none; }
   .item-box[aria-selected='true'] { background: rgb(255 255 255 / .2); }
-  .item-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-label, .symbol { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-label { position: relative; left: -.25px; line-height: 18px; } /* half a pixel is rounded down */
+  .symbol { width: 0; min-width: max(96px, 100%); font-size: 34pt; line-height: 96px; text-align: center; text-indent: -.25px; }
 </style>

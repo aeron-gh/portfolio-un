@@ -10,9 +10,10 @@
   import { dockItems, hotkeyApp, loadPins } from './dock';
   import { toggleApps, toggleOverview } from './overview.svelte';
   import { togglePanel } from './panel.svelte';
-  import { commitSwitch, endSwitch, startSwitch, stepSwitch, switcher } from './switcher.svelte';
+  import { commitSwitch, endSwitch, heldIn, inputSwitch, released, startSwitch, stepSwitch, switcher, type Held } from './switcher.svelte';
 
   const overlay = createOverlayKey();
+  const back = (action: string) => action.endsWith('back');
   const focused = () => wm.wins.find((w) => w.id === wm.focused);
 
   function dockApp(n: number, newWindow: boolean) {
@@ -31,7 +32,7 @@
     else focus(wins[0].id);
   }
 
-  function run(action: Action) {
+  function run(action: Action, held: Held) {
     const win = focused();
     if (typeof action === 'object') {
       if ('dock' in action) return dockApp(action.dock, action.newWindow);
@@ -45,9 +46,10 @@
       case 'logout': return openEndSession('log-out');
       case 'show-desktop': return showDesktop();
       case 'terminal': return launch('terminal');
-      case 'switch-windows': case 'switch-windows-back': return startSwitch('windows', action.endsWith('back'));
-      case 'switch-apps': case 'switch-apps-back': return startSwitch('apps', action.endsWith('back'));
-      case 'switch-group': case 'switch-group-back': return startSwitch('group', action.endsWith('back'));
+      case 'switch-windows': case 'switch-windows-back': return startSwitch('windows', back(action), held);
+      case 'switch-apps': case 'switch-apps-back': return startSwitch('apps', back(action), held);
+      case 'switch-group': case 'switch-group-back': return startSwitch('group', back(action), held);
+      case 'switch-input': case 'switch-input-back': return inputSwitch.start?.(back(action), held);
       case 'workspace-prev': return switchWorkspace(wm, wm.workspace - 1);
       case 'workspace-next': return switchWorkspace(wm, wm.workspace + 1);
     }
@@ -79,28 +81,22 @@
     // The lock screen sits on top of a live session; an end-session dialog takes every key, as GNOME's modal grab does.
     if (session.state !== 'session' || endSession.kind) return;
     overlay.down(e);
-    if (switcher.kind) {
-      if (e.key === 'Escape') endSwitch();
-      else if (e.key === 'Tab' || e.code === 'Backquote' || e.key === 'ArrowRight') stepSwitch(e.shiftKey ? -1 : 1);
-      else if (e.key === 'ArrowLeft') stepSwitch(-1);
-      else if (e.key === 'Enter') commitSwitch();
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
     const action = actionFor(e, prefs);
-    if (!action) return;
+    if (!action && !switcher.kind) return; // an open switcher takes every key
     e.preventDefault();
     e.stopPropagation();
-    run(action);
+    if (!switcher.kind) return run(action!, heldIn(e));
+    if (typeof action === 'string' && action.startsWith(`switch-${switcher.kind}`)) stepSwitch(back(action) ? -1 : 1);
+    else if (e.key === 'ArrowRight') stepSwitch(1);
+    else if (e.key === 'ArrowLeft') stepSwitch(-1);
+    else if (e.key === 'Escape' || e.key === 'Tab') endSwitch();
+    else if (e.key === 'Enter' || e.key === ' ') commitSwitch();
   }
 
   function onkeyup(e: KeyboardEvent) {
     if (session.state !== 'session' || endSession.kind) return;
     if (overlay.up(e) && prefs.overlayKey) toggleOverview();
-    // Releasing the modifier that started the switch picks the selected entry.
-    if (switcher.kind && (e.key === 'Alt' || e.key === 'Meta' || e.key === 'OS')) commitSwitch();
+    released(e);
   }
 </script>
 

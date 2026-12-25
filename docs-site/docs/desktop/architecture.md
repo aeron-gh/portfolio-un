@@ -14,7 +14,7 @@ the profile data at build time, then mounts `Desktop.svelte` in the browser.
 Desktop.svelte                 picks the screen for the session state
 ├── boot/Login.svelte          login screen (GDM)
 ├── shell/Session.svelte       the logged-in session
-│   ├── TopBar                 clock, status icons, workspace dots
+│   ├── TopBar                 clock, keyboard layout, status icons, workspace dots
 │   ├── DesktopIcons           ~/Desktop on the wallpaper
 │   ├── wm/WindowLayer         every window (the frame; the app inside draws its own header bar)
 │   ├── Dock                   the Ubuntu Dock

@@ -65,7 +65,8 @@
     sizes.observe(box!);
     box!.focus();
     const away = (e: PointerEvent) => {
-      if (!box?.contains(e.target as Node)) onclose();
+      const t = e.target as Element;
+      if (!box?.contains(t) && !t.closest?.('[data-panel-button][aria-expanded="true"]')) onclose(); // that button closes it itself
     };
     // Added at once: the opening click is already over, and Chromium can run the next click before a timer.
     addEventListener('pointerdown', away, true);
@@ -94,6 +95,7 @@
   }
 
   function onkey(e: KeyboardEvent) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; // a shortcut
     const at = shown[active];
     if (e.key === 'Escape') onclose();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') active = nextIndex(shown, active, e.key === 'ArrowDown' ? 1 : -1);
@@ -134,6 +136,7 @@
         <span class="ornament">{#if ORNAMENT[item.ornament]}<span class="sym" style:--icon={`url(${icon(ORNAMENT[item.ornament])})`}></span>{/if}</span>
       {/if}
       {#if item.inside && picture}{@render picture(item.id, seen)}{:else}<span class="label">{item.label}</span>{/if}
+      {#if item.hint}<span class="hint">{item.hint}</span>{/if}
       {#if item.fold && !item.disabled}<span class="sym arrow" style:--icon={`url(${icon('pan-end-symbolic')})`}></span>{/if}
     </div>
   {/if}
@@ -208,6 +211,7 @@
   .item.inside.active { background: #c2c2c2; }
   :global(:root[data-style='dark']) .item.inside.active { background: #67676c; }
   .separator.inside { margin-right: 2.5em; }
+  .hint { margin-left: auto; }
   .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* An insensitive .popup-menu-item: its padding and its colour. */
   .separator { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: var(--menu-insensitive); }

@@ -67,9 +67,11 @@ Overview, because another key was pressed in the middle. This is mutter's "overl
 | Alt+Tab, Alt+Shift+Tab | Switch windows (Ubuntu switches windows, not apps, with Alt+Tab) |
 | Super+Tab, Super+Shift+Tab | Switch apps |
 | Super+Grave or Alt+Grave (Grave is the key above Tab), and with Shift | Switch between windows of the same app |
+| Super+Space, Super+Shift+Space | Switch the [keyboard layout](./top-bar-and-quick-settings.md#keyboard-layouts), when there are two or more |
 
-While the switcher is open: **Tab** or **→** moves forward, **Shift+Tab** or **←** moves back, **Enter** picks,
-**Esc** cancels. Letting go of Alt or Super picks the selected window.
+While the switcher is open: its own shortcut or **→** moves forward, with Shift or **←** back, **Enter** or **Space**
+picks, **Esc** cancels. Letting go of Alt or Super picks the selected one. A shortcut changed in Settings works the same
+way with its own modifier, and one without a modifier picks 1.5 seconds after the last key.
 
 ### Workspaces
 

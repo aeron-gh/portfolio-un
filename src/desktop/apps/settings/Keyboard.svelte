@@ -12,6 +12,7 @@
   import plus from './icons/list-add-symbolic.svg?url';
   import handle from './icons/list-drag-handle-symbolic.svg?url';
   import more from './icons/view-more-symbolic.svg?url';
+  import { byLastUse } from '../../shell/input-sources';
   import { keysOf, labelOf } from './keybindings';
   import { LAYOUTS } from './layouts';
   import Panel from './Panel.svelte';
@@ -28,7 +29,8 @@
   let over = $state<string | null>(null);
 
   const sources = $derived(prefs.sources.split(',').filter((id) => LAYOUTS.has(id)));
-  const store = (ids: string[]) => updatePrefs({ sources: ids.join(',') });
+  /** The order of the last use stays as it is, so the layout in use does not change. */
+  const store = (ids: string[]) => updatePrefs({ sources: ids.join(','), lastSources: byLastUse(sources, prefs.lastSources.split(',')).filter((id) => ids.includes(id)).join(',') });
   /** A source takes the place another one has. */
   const move = (id: string, to: string) => store(sources.filter((x) => x !== id).toSpliced(sources.indexOf(to), 0, id));
   const switching = $derived(labelOf(keysOf(prefs, 'switch-input-source')[0]));

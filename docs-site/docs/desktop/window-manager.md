@@ -70,7 +70,9 @@ to the last one.
 | **Alt+Tab** | Windows on this workspace, most recent first |
 | **Super+Tab** | Apps on every workspace, or only on this one when Settings says so (the dock does the same) |
 | **Alt+\`** | Windows of the current app |
+| **Super+Space** | [Keyboard layouts](./top-bar-and-quick-settings.md#keyboard-layouts) |
 
 A quick press and release switches straight to the previous window; holding the modifier shows the popup after
-150 ms. Tab / Shift+Tab move, releasing the modifier picks, Esc cancels. The pointer is ignored for 500 ms after the
+150 ms, or at the second press. Tab / Shift+Tab and the mouse wheel move, releasing the modifier picks, Esc or a click
+outside cancels. The pointer is ignored for 500 ms after the
 popup appears, so a popup that opens under the mouse does not jump to the item there.
