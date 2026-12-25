@@ -50,7 +50,7 @@
   </div>
 {/snippet}
 
-<div class="page">
+<div class="page" style:min-width="{family === 4 ? 578 : 622}px">
   <div class="methods" role="radiogroup" aria-label="IPv{family} Method">
     <span class="title">IPv{family} Method</span>
     {#each METHODS[family] as [method, name], i (method)}

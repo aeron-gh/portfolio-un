@@ -93,6 +93,7 @@
   .dots { -webkit-text-security: disc; }
   .pencil { flex: none; display: grid; place-items: center; width: 34px; height: 34px; pointer-events: none; }
   .row[aria-disabled='true'] .title { opacity: 1; } /* the whole row is dimmed */
+  .adw-boxed-list[aria-disabled='true'] > * { filter: opacity(50%); }
   .row[aria-disabled='true'] .pencil .sym { opacity: .5; }
   .warning, .warning .title { color: var(--adw-warning); }
   .error, .error .title { color: var(--adw-destructive); --adw-accent: var(--adw-destructive); }

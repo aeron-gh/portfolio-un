@@ -43,7 +43,8 @@
     <SecurityFields {security} kinds={HIDDEN_KINDS} label="Wi-Fi security" checked={isSsid(name)} />
   </div>
   <div class="actions">
-    <button class="adw-button text" style:min-width="80px" onclick={done}>Cancel</button>
+    <!-- svelte-ignore a11y_autofocus -->
+    <button class="adw-button text" style:min-width="80px" autofocus onclick={done}>Cancel</button>
     <button class="adw-button text" style:min-width="92px" disabled={!ready} onclick={done}>Connect</button>
   </div>
 </div>
