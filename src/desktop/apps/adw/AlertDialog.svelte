@@ -27,7 +27,9 @@
   const id = `alert-${++count}`;
   const layer = openLayer();
   // svelte-ignore state_referenced_locally
-  if (!windowed) closesFirst(() => onresponse(close));
+  const answered = windowed ? null : closesFirst(() => respond(close));
+  /** The answer may close the window, so this dialog must not hold it any more. */
+  const respond = (id: string) => (answered?.(), onresponse(id));
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
   // allocate_heading: a .title-2 heading that does not fit on one line gives way to a wrapping .title-4 one.
@@ -57,7 +59,7 @@
     if (e.key !== 'Escape' || !layer.top()) return;
     e.preventDefault();
     e.stopPropagation();
-    onresponse(close);
+    respond(close);
   }
 </script>
 
@@ -70,7 +72,7 @@
       {#if children}<div class="child">{@render children()}</div>{/if}
     </div>
     <div class="response-area">
-      {#each responses as r (r.id)}<button class={r.appearance} onclick={() => onresponse(r.id)}>{r.label}</button>{/each}
+      {#each responses as r (r.id)}<button class={r.appearance} onclick={() => respond(r.id)}>{r.label}</button>{/each}
     </div>
   </div>
 </div>

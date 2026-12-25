@@ -16,8 +16,10 @@ export function useWindow(): WindowContext {
   return getContext<WindowContext>(KEY);
 }
 
-/** Closing a window with a dialog open closes only the dialog (adw-dialog-host.c:200). */
-export function closesFirst(close: () => void): void {
+/** Closing a window with a dialog open closes only the dialog (adw-dialog-host.c:200). Gives back what ends that. */
+export function closesFirst(close: () => void): () => void {
   const id = useWindow()?.win.id;
-  if (id) onMount(() => guardClose(id, () => (close(), false)));
+  let end = () => {};
+  if (id) onMount(() => (end = guardClose(id, () => (close(), false))));
+  return () => end();
 }
