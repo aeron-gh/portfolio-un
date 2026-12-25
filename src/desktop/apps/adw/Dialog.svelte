@@ -39,6 +39,7 @@
   closesFirst(() => onclose());
   const before = document.activeElement as HTMLElement | null;
   let sheet = $state<HTMLElement>();
+  let [room, tall] = $state([0, 0]);
 
   /** focus-widget: the entry or the first control of the content, not the close button that comes first here. */
   const first = () => (sheet?.querySelector<HTMLElement>('input, [data-first]') ?? sheet?.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
@@ -77,10 +78,10 @@
 <!-- When the control with the focus goes away, as a deleted row does, the page itself gets the keys. -->
 <svelte:window onkeydown={(e) => document.activeElement === document.body && onkeydown(e)} />
 
-<div class="dialog-host">
+<div class="dialog-host" bind:clientHeight={room}>
   <div class="dimming"></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:this={sheet} class="sheet" class:view role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} use:trapFocus {onkeydown}>
+  <div bind:this={sheet} class="sheet" class:view role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} style:--half={(room - tall) % 2 ? '.5px' : undefined} bind:offsetHeight={tall} use:trapFocus {onkeydown}>
     <div class="main" inert={!!page}>
       <header class="hb" class:collapse={bar} class:raised>
         {#if start}<span class="hb-start">{@render start()}</span>{/if}
@@ -108,7 +109,7 @@
   .dialog-host { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; container-type: size; }
   .dimming { position: absolute; inset: 0; background: rgb(from var(--adw-shade) r g b / calc(alpha * 2)); }
   .sheet {
-    position: relative; display: flex; flex-direction: column; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height); overflow: auto;
+    position: relative; top: var(--half, 0); /* round() in adw-floating-sheet.c */ display: flex; flex-direction: column; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height); overflow: auto;
     container-type: inline-size; /* its width is always set, so pages inside can clamp to it */
     border-radius: 15px; background: var(--win-bg); color: var(--win-fg); /* dialog.background sheet: window colours */
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
@@ -119,7 +120,7 @@
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
   @container (max-width: 450px) or (max-height: 360px) {
     .sheet {
-      align-self: end; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
+      align-self: end; top: 0; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
       border-radius: 15px 15px 0 0;
     }
   }

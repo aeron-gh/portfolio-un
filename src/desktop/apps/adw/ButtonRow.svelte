@@ -5,11 +5,23 @@
   import './adw.css';
 
   // AdwButtonRow in a group with separate rows: a card of its own with a bold title in its middle.
-  let { title, arrow = false, destructive = false, disabled = false, onactivate }: { title: string; arrow?: boolean; destructive?: boolean; disabled?: boolean; onactivate?: () => void } = $props();
+  let { title, start, arrow = false, destructive = false, suggested = false, first, disabled = false, onactivate }: {
+    title: string;
+    /** An icon before the title. */
+    start?: string;
+    arrow?: boolean;
+    destructive?: boolean;
+    suggested?: boolean;
+    /** A new dialog gives it the focus. */
+    first?: boolean;
+    disabled?: boolean;
+    onactivate?: () => void;
+  } = $props();
 </script>
 
 <div class="adw-boxed-list">
-  <button class="adw-row activatable" class:destructive {disabled} onclick={onactivate}>
+  <button class="adw-row activatable" class:destructive class:suggested data-first={first || undefined} {disabled} onclick={onactivate}>
+    {#if start}<span class="sym" style:--icon={`url(${start})`}></span>{/if}
     <span>{title}</span>
     {#if arrow}<span class="sym" style:--icon={`url(${icon('go-next-symbolic')})`}></span>{/if}
   </button>
@@ -18,4 +30,8 @@
 <style>
   button { justify-content: center; min-height: 44px !important; font-weight: bold; }
   .destructive { color: var(--adw-destructive); }
+  .suggested { color: #fff; background-color: var(--accent); }
+  /* The whole row is dimmed over a white card, so its title stays white. */
+  .suggested:disabled { background-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  .suggested:disabled > * { filter: none; }
 </style>
