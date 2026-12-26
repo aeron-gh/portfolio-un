@@ -1,5 +1,5 @@
 // Plays a sound at the desktop's volume.
-import { settings } from '../../system/settings.svelte';
+import { settings } from './settings.svelte';
 
 /** Resolves when the sound is over, or cannot play. */
 export async function play(
