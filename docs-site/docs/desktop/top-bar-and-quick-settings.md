@@ -30,9 +30,24 @@ used layout first. While a menu is open there is no list, and the next layout in
   which the browser asks for only when it draws them.
 - With *Switch input sources individually for each window*, every window keeps its own layout, and the Overview too.
 - The button is as wide as the widest name, so it does not move when the layout changes.
-- The code (`InputMenu.svelte`, `input-sources.svelte.ts`) loads only when there are two layouts.
+- The code (`StatusMenus.svelte`, `InputMenu.svelte`, `input-sources.svelte.ts`) loads only when there is a button to show.
 - Only the choice is real: the visitor's own keyboard layout types. *Show Keyboard Layout* does nothing yet, as it opens
   another program.
+
+## Accessibility
+
+The button left of the layouts shows while something in its menu is on, or always with *Always Show Accessibility Menu* in
+Settings. The menu has ten switches. They are the same choices as in Settings, Accessibility.
+
+- A click on a switch closes the menu. **Space** turns the switch and keeps the menu open.
+- *Large Text* sets the text size to 1.25, or back to 1.
+- **On/Off Shapes** draws a bar or a ring on every switch (`data-status-shapes` on the page's root).
+- **Reduced Motion** fades the pages of an app in place of sliding them (`data-reduced-motion`). As in GNOME 50, the
+  Shell itself moves as before.
+- **Visual Alerts** flashes the screen, or the window, when the alert sound plays (`system/bell.ts`). It goes dark for 50 ms at
+  a time, twice when the last alert is over three seconds old, and not at all within half a second. So nothing flashes more
+  than three times a second.
+- The other switches are only saved so far.
 
 ## Quick Settings
 
