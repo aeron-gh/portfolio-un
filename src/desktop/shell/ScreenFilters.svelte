@@ -9,14 +9,14 @@
   $effect(() => {
     if (settings.nightLight) import('./NightLight.svelte').then((m) => (NightLight = m.default));
   });
-  let Breaks = $state.raw<Component>();
+  let Wellbeing = $state.raw<Component>();
   $effect(() => {
-    if (prefs.eyesightBreaks || prefs.movementBreaks) import('./Breaks.svelte').then((m) => (Breaks = m.default));
+    if (prefs.eyesightBreaks || prefs.movementBreaks || prefs.dailyLimit) import('./WellbeingWatch.svelte').then((m) => (Wellbeing = m.default));
   });
 </script>
 
 {#if NightLight}<NightLight />{/if}
-{#if Breaks}<Breaks />{/if}
+{#if Wellbeing}<Wellbeing />{/if}
 {#if dim > 0}<div class="dim" style:opacity={dim} aria-hidden="true"></div>{/if}
 
 <style>

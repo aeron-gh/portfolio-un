@@ -35,7 +35,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `ScreenFilters.svelte`, `NightLight.svelte` | Brightness (dimming overlay), and Night Light (warm overlay, loaded when it is first on). |
 | `DateMenu.svelte`, `Calendar.svelte` | The date menu: notifications on the left; Today, calendar and events on the right. |
 | `Banner.svelte`, `MessageCard.svelte` | Notification banners and the notification card used everywhere. |
-| `Breaks.svelte` | The break reminders: their message, the dark screen and the sound. Loaded when one is on. |
+| `WellbeingWatch.svelte`, `Breaks.svelte`, `DailyLimit.svelte`, `wellbeing-message.ts` | What the Wellbeing page asks for, loaded when some of it is on: the break reminders with their dark screen and sound, the daily limit with its grey screen, and the message each of them keeps. |
 | `Dock.svelte`, `dock.ts`, `dock-menu.ts` | The Ubuntu Dock: pinned and running apps, running dots, tooltips, menus, Show Apps. The menu builder (`dock-menu.ts`) loads on first right-click. |
 | `Overview.svelte`, `overview.ts`, `overview.svelte.ts` | Activities Overview: window picker, workspaces, search, app grid. |
 | `AppGrid.svelte`, `app-grid.ts` | The app grid: pages, folders, drag to reorder. |
@@ -93,7 +93,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `clock.ts`, `battery.ts`, `devices.svelte.ts` | Clock text, battery icon and label, live battery and network state. |
 | `calendar.ts` | The six-week month grid and date headings. |
 | `notifications.ts`, `notifications.svelte.ts` | Notification grouping, time words, the banner queue, welcome and reset notices. |
-| `breaks.ts`, `activity.ts`, `play.ts` | When a break is due and what is said about it; when somebody last touched the mouse or a key; playing a sound. |
+| `breaks.ts`, `day-use.ts`, `activity.ts`, `play.ts` | When a break is due and what is said about it; how long the computer was used today; when somebody last touched the mouse or a key; playing a sound. |
 | `end-session.ts`, `end-session.svelte.ts`, `actions.ts` | End-session texts and countdown, the open dialog, Suspend, the power menu actions. |
 
 ## `fs/` (the file system)

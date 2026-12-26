@@ -115,7 +115,7 @@
                   {:else}<EntryRow joined title={f.title} password={f.password} bind:value={typed[f.id]} oninput={() => changed(f.id)} onactivate={signIn} end={(id === 'email' && f.id === 'email') || id === 'owncloud' ? looking : undefined} />{/if}
                 {/each}
               </div>
-              {#if group.note}<p class="note">{group.note}</p>{/if}
+              {#if group.note}<p class="note" class:titled={group.title}>{group.note}</p>{/if}
             {/snippet}
             {#if group.title}<Group title={group.title}>{@render rows()}</Group>{:else}<div>{@render rows()}</div>{/if}
           {/each}
@@ -135,6 +135,7 @@
   .form { flex: 1; min-height: 0; display: flex; }
   .form.busy { filter: opacity(50%); }
   .note { margin: 12px 0 0; opacity: .55; }
+  .titled { margin-top: 6px; } /* the group adds 6px */
   .actions { flex: none; display: flex; justify-content: center; padding: 12px; }
   /* GoaAuthflowButton: the buttons, or a spinner in their place while the browser is asked. */
   .flow { position: relative; width: 336px; max-width: 100%; }

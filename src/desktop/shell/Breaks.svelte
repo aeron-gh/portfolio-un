@@ -1,15 +1,15 @@
 <svelte:options css="injected" />
 
 <script lang="ts">
-  // The break reminders: BreakDispatcher and BreakNotificationSource in breakManager.js. Loaded when one is turned on.
+  // The break reminders: BreakDispatcher and BreakNotificationSource in breakManager.js.
   import { onMount, untrack } from 'svelte';
   import { onInput } from '../system/activity';
   import { BreakClock, IDLE, say, type Action, type Kind, type Rule, type State } from '../system/breaks';
-  import { announce, dismiss, notifications, notify } from '../system/notifications.svelte';
+  import { dismiss } from '../system/notifications.svelte';
   import { play } from '../system/play';
   import { prefs } from '../system/prefs.svelte';
   import { launch } from '../wm/wm.svelte';
-  import icon from '../apps/settings/icons/org.gnome.Settings-wellbeing-symbolic.svg?url';
+  import { tellAgain } from './wellbeing-message';
   import complete from '../assets/sounds/complete.oga?url';
 
   const clock = new BreakClock();
@@ -55,14 +55,7 @@
       telling = after(again, tell);
     }
     if (notice === null) drop();
-    else if (notice) {
-      const old = notifications.list.find((n) => n.id === message);
-      if (!old) message = notify({ app: 'wellbeing', appName: 'Wellbeing', icon, ...notice, act });
-      else {
-        Object.assign(old, notice, { time: Date.now(), acknowledged: notifications.banner === old });
-        if (!old.acknowledged && !notifications.queue.includes(old.id)) announce(old.id);
-      }
-    }
+    else if (notice) message = tellAgain(message, { app: 'breaks', ...notice, act });
   }
   function drop() {
     if (message) dismiss(message);

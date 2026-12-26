@@ -103,16 +103,17 @@
 
 <style>
   .status { display: flex; box-sizing: border-box; height: 244px; padding: 2px 3px 2px 1px; } /* height-request 240 in a row, and GTK rounds its middle down */
-  .off { height: 304px; padding: 2px; }
+  .off { height: 304px; }
   .now, .line, .head { display: flex; }
   /* The two size groups: every length is as wide as the widest, and so is every interval. */
   .length { width: 65px; }
   .every { width: 74px; }
   .now .length { text-align: right; }
   .now .slash { width: 13px; text-align: center; }
-  .line, .head { gap: 12px; }
+  .line { gap: 18px; margin-right: 12px; }
   .line .slash, .head .slash { display: none; }
-  .head { gap: 20px; padding: 6px 16px; font-weight: bold; } /* listview > header, and its box 14px in */
+  .head { gap: 20px; padding: 6px 16px; font-weight: bold; line-height: 18px; } /* listview > header, and its box 14px in */
   .ask { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 12px; }
-  .ask p { margin: 0; width: min-content; min-width: 280px; text-align: center; line-height: 18px; } /* max-width-chars 35 */
+  .ask p { margin: 0 -1px; width: 264px; text-align: center; line-height: calc(53px / 3); } /* as wide as its longest line */
+  .ask button { min-width: 174px; }
 </style>

@@ -156,9 +156,9 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - The proxy is only saved: the browser keeps its own way to the network.
 - A VPN connects to nothing, and is kept until the page is loaded again. OpenVPN and PPTP are listed, but their forms are
   not built yet.
-- The daily limit on the Wellbeing page is only saved so far: no use is counted. The bar chart Ubuntu shows after some
-  days of use is not built, the page stays as on a fresh system. The break reminders work, see
-  [Notifications](notifications-and-date-menu.md#break-reminders).
+- The bar chart the Wellbeing page shows after some days of use is not built: it stays as on a fresh system. The
+  [break reminders](notifications-and-date-menu.md#break-reminders) and the
+  [daily limit](notifications-and-date-menu.md#the-daily-limit) work.
 - No online account can be added. A page can ask no mail server, so *Sign In* ends as it does in Ubuntu when the server is
   not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.

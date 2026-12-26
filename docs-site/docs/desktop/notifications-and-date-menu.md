@@ -56,6 +56,17 @@ Turned on in **Settings → Wellbeing**, they follow GNOME's `breakManager.js`.
 
 What happens inside a page in Firefox is unknown to the desktop, so nobody counts as away while the pointer is over one.
 
+## The daily limit
+
+Also turned on in **Settings → Wellbeing**. It follows GNOME's `timeLimitsManager.js`.
+
+- A day begins at 3 at night. Its use is saved, so it goes on after a reload and is the same in all tabs opened later.
+- Time counts until 5 minutes after the last touch of the mouse or a key.
+- A message comes 10 minutes before the end and one when the limit is reached. The second one comes again after a new login.
+- With **Grayscale** on, the whole screen then loses its colour within 3 seconds.
+- More time, or no limit, brings the colour back at once.
+- While no limit is on, nothing is counted. The first limit takes the time since the page was opened as used.
+
 ## Built-in notifications
 
 | When | From | Says |
