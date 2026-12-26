@@ -1,7 +1,7 @@
 // Shell popup menus (dock, Quick Settings, top bar): the item model, keyboard movement, separator rules.
 export type MenuItem =
-  /** fold: a click unfolds the `inside` items below it (PopupSubMenuMenuItem). hint: a text at the right end. */
-  | { kind: 'item'; id: string; label: string; hint?: string; disabled?: boolean; ornament?: 'none' | 'check' | 'dot' | 'no-dot'; fold?: boolean; inside?: boolean }
+  /** fold: a click unfolds the `inside` items below it (PopupSubMenuMenuItem). hint: a text at the right end. on: a switch there. */
+  | { kind: 'item'; id: string; label: string; hint?: string; on?: boolean; disabled?: boolean; ornament?: 'none' | 'check' | 'dot' | 'no-dot'; fold?: boolean; inside?: boolean }
   | { kind: 'separator'; label?: string; inside?: boolean };
 
 export function selectable(item: MenuItem | undefined): boolean {
@@ -10,6 +10,7 @@ export function selectable(item: MenuItem | undefined): boolean {
 
 /** The next selectable item after `from` going `dir`, wrapping round; -1 when there is none. */
 export function nextIndex(items: MenuItem[], from: number, dir: 1 | -1): number {
+  if (from < 0 && dir < 0) return from; // Up does nothing before one is chosen
   const n = items.length;
   for (let k = 1; k <= n; k++) {
     const i = (((from + dir * k) % n) + n) % n;
