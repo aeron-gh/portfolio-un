@@ -18,7 +18,8 @@ title: Scripts and tests
 
 One file per module, testing the pure rules: window maths (`windows`, `tiling`, `switcher`), shell rules (`dock`,
 `app-grid`, `overview`, `search`, `menu`, `quick-settings`, `desktop-grid`, `desktop-menu`), system rules (`session`,
-`settings`, `shortcuts`, `fullscreen`, `calendar`, `notifications`, `breaks`, `end-session`), the file system (`vfs`, `seed`),
+`settings`, `shortcuts`, `fullscreen`, `calendar`, `notifications`, `breaks`, `day-use`,
+`end-session`), the file system (`vfs`, `seed`),
 assets (`ubuntu-assets`: every icon the desktop uses exists, is a real image, and every SVG has the SVG namespace), the
 apps (`open`, `registry`, `adw-scrollbar`, Text Editor's `text-editor-document`, `-markdown`, `-find`, `-recents`, and
 Files' `files-sort`, `-format`, `-selection`, `-history`, `-places`, `-menus`, `-names`, `-operations`, `-status`,
@@ -57,7 +58,7 @@ bun run test:build
 | `keyboard.e2e.ts` | 15 | Shortcuts, Alt+Tab, the full-screen session |
 | `quick-settings.e2e.ts` | 10 | Tiles, sliders, menus, power menu |
 | `end-session.e2e.ts` | 8 | Log Out / Restart / Power Off dialogs, countdown, Suspend |
-| `breaks.e2e.ts` | 3 | Break reminders, buttons in messages, banners while nobody is there |
+| `wellbeing.e2e.ts` | 5 | Break reminders, the daily limit, buttons in messages, banners while nobody is there |
 | `notifications.e2e.ts` | 6 | Banners, the date menu, grouping, Do Not Disturb |
 | `layers.e2e.ts` | 4 | Keys and focus with several layers open |
 | `review-fixes.e2e.ts` | 6 | Edge cases: slow downloads, full screen, id reuse, failures |
