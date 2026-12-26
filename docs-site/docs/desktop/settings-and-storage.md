@@ -14,6 +14,7 @@ device and is never sent anywhere.
 | --- | --- | --- |
 | `ubuntu.settings.v1` | Style, accent, wallpaper, Night Light, power mode, Do Not Disturb, 12/24-hour clock, volume, brightness, Wi-Fi, Bluetooth, Airplane mode, the battery percentage, the time zone, the user's name and picture, Automatic Login | `system/settings.ts` |
 | `ubuntu.prefs.v1` | Choices made only in [Settings](./settings.md): Night Light's times and temperature, sound, power, notifications, added users, formats, Remote Desktop | `system/prefs.ts` |
+| `ubuntu.access.v1` | The choices of [Settings](./settings.md) > Accessibility | `system/access.svelte.ts` |
 | `ubuntu.fs.v1` | The visitor's file changes (the overlay, see [File system](./file-system.md)) | `fs/vfs.ts` |
 | `ubuntu.desktop-icons.v1` | Where each desktop icon sits (`path → cell`) | `shell/DesktopIcons.svelte` |
 | `ubuntu.desktop-arrange.v1` | The "Arrange By" choices | `shell/desktop-arrange.ts` |

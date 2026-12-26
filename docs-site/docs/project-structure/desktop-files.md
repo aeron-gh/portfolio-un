@@ -32,7 +32,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `TopBar.svelte` | The top bar: workspace dots, clock (with the unread dot), status icons. |
 | `status.ts` | The top bar's status icons, and how far the brightness slider dims. |
 | `QuickSettings.svelte`, `quick-settings.ts`, `Slider.svelte` | Quick Settings: system row, volume and brightness sliders, the seven tiles and their menus. |
-| `ScreenFilters.svelte`, `NightLight.svelte` | Brightness (dimming overlay), and Night Light (warm overlay, loaded when it is first on). |
+| `ScreenFilters.svelte`, `ScreenExtras.svelte`, `NightLight.svelte` | Brightness (dimming overlay), what loads only when it is first on, and one of those: Night Light (warm overlay). |
 | `DateMenu.svelte`, `Calendar.svelte` | The date menu: notifications on the left; Today, calendar and events on the right. |
 | `Banner.svelte`, `MessageCard.svelte` | Notification banners and the notification card used everywhere. |
 | `WellbeingWatch.svelte`, `Breaks.svelte`, `DailyLimit.svelte`, `wellbeing-message.ts` | What the Wellbeing page asks for, loaded when some of it is on: the break reminders with their dark screen and sound, the daily limit with its grey screen, and the message each of them keeps. |
@@ -89,6 +89,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `shortcuts.ts` | Key event → action table. |
 | `fullscreen.ts` | The full-screen session (Fullscreen API + Keyboard Lock). |
 | `drag-grab.ts` | A drag, for any app: it holds the pointer and the keys, shows the cursor, and slides the picture back. |
+| `access.ts`, `access.svelte.ts` | The choices of Settings > Accessibility and their defaults. |
 | `layers.svelte.ts` | The stack of open overlays: who gets the keys, when Esc may leave the page. |
 | `clock.ts`, `battery.ts`, `devices.svelte.ts` | Clock text, battery icon and label, live battery and network state. |
 | `calendar.ts` | The six-week month grid and date headings. |

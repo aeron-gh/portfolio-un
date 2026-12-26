@@ -6,7 +6,7 @@
 
   // GtkSpinButton, vertical and wrapping: more above the number, less below it. `row`: AdwSpinRow's, which stops at its ends.
   // `flat`: the usual one, a field with less and more at its end.
-  let { value, min, max, text, label, row = false, flat = false, page = 10, title, disabled = false, onchange }: {
+  let { value, min, max, text, label, row = false, flat = false, step = 1, page = 10, digits = 0, title, disabled = false, onchange }: {
     value: number;
     min: number;
     max: number;
@@ -15,20 +15,25 @@
     label: string;
     row?: boolean;
     flat?: boolean;
+    /** What a press adds. */
+    step?: number;
     /** What Page Up and Page Down add. */
     page?: number;
+    /** So many of the value's last digits are shown after a point. */
+    digits?: number;
     title?: string;
     disabled?: boolean;
     onchange: (value: number) => void;
   } = $props();
 
   const ends = $derived(row || flat);
-  const by = (n: number) => onchange(ends ? Math.min(max, Math.max(min, value + n)) : value + n > max ? min : value + n < min ? max : value + n);
+  const by = (n: number) => add(n * step);
+  const add = (n: number) => onchange(ends ? Math.min(max, Math.max(min, value + n)) : value + n > max ? min : value + n < min ? max : value + n);
   /** What was typed counts once the field is left or Enter is pressed; anything else goes back. */
   function commit(e: Event) {
     const field = e.currentTarget as HTMLInputElement;
     const typed = Number(field.value);
-    if (field.value.trim() !== '' && Number.isFinite(typed)) onchange(Math.min(max, Math.max(min, Math.round(typed))));
+    if (field.value.trim() !== '' && Number.isFinite(typed)) onchange(Math.min(max, Math.max(min, Math.round(typed * 10 ** digits))));
     field.value = text;
   }
   function onkeydown(e: KeyboardEvent) {

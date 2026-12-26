@@ -44,6 +44,7 @@
     search: () => import('./Search.svelte'),
     mouse: () => import('./Mouse.svelte'),
     keyboard: () => import('./Keyboard.svelte'),
+    'universal-access': () => import('./Accessibility.svelte'),
     privacy: () => import('./Privacy.svelte'),
     system: async (inner) => {
       const view = await import('./System.svelte');
