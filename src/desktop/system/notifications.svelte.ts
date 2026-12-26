@@ -6,15 +6,18 @@ import { settings } from './settings.svelte';
 export const notifications: { list: Notice[]; banner: Notice | null; queue: string[] } = $state({ list: [], banner: null, queue: [] });
 let seq = 0;
 
-export function notify(n: Pick<Notice, 'app' | 'appName' | 'icon' | 'title' | 'body'>): string {
+export function notify(n: Omit<Notice, 'id' | 'time' | 'acknowledged'>): string {
   const notice: Notice = { ...n, id: `n${++seq}`, time: Date.now(), acknowledged: false };
   notifications.list = [notice, ...notifications.list];
-  // Do Not Disturb: listed, but no banner.
-  if (!settings.dnd) {
-    notifications.queue.push(notice.id);
-    showNext();
-  }
+  announce(notice.id);
   return notice.id;
+}
+
+/** Asks for a banner. Do Not Disturb: listed, but no banner. */
+export function announce(id: string): void {
+  if (settings.dnd) return;
+  notifications.queue.push(id);
+  showNext();
 }
 
 function showNext(): void {

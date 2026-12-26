@@ -10,11 +10,17 @@ title: Notifications and date menu
 New notifications drop in under the top bar, centred (200 ms). A banner stays 4 seconds once it has arrived, waits
 while the pointer is on it, and leaves 200 ms after the pointer does. Clicking it opens it (and removes it); the close
 button removes it. Several notifications queue and show one after another. With **Do Not Disturb** on there are no
-banners, but the notifications are still listed.
+banners, but the notifications are still listed. While the date menu is open there are none either.
+
+- Going over a banner with the pointer opens it: its buttons show. One that comes up under the pointer stays closed until
+  the pointer has left it and come back.
+- With nobody at the computer a banner stays, until 2 seconds after somebody touches the mouse or a key.
+- A program can keep one notification and change its text. It shows itself again then, and a click does not remove it.
 
 ## The date menu
 
-Click the clock or press **Super+V**. The menu opens centred under the clock.
+Click the clock or press **Super+V**. The menu opens centred under the clock. Opened by its key, the newest message has
+the focus.
 
 - **Left:** notifications, one group per app, newest app first. A group of two or more collapses into a stack (the
   newest card on top, the next two peeking out below it); click to expand, Esc or the collapse button to fold it.
@@ -30,6 +36,25 @@ Click the clock or press **Super+V**. The menu opens centred under the clock.
 
 A dot appears next to the clock for notifications nobody has seen yet: ones that arrived while Do Not Disturb was on.
 A notification counts as seen once it showed as a banner or the date menu opened.
+
+## Break reminders
+
+Turned on in **Settings → Wellbeing**, they follow GNOME's `breakManager.js`.
+
+| | Eyesight | Movement |
+| --- | --- | --- |
+| Every | 20 minutes | 30 minutes, or as chosen |
+| For | 20 seconds | 5 minutes, or as chosen |
+| Told 2 minutes before | no | yes |
+
+- A break counts as taken when nobody touches anything for its length. It does not matter if it was due.
+- When one is due, a message asks for it, with **Delay** (3 minutes) and **Take**. After a minute it says how late you are.
+- After 10 seconds without a touch the break begins: the screen darkens to 60 % and the message counts down. At its end
+  the screen is back at once, with a sound.
+- **Skip** and the close button start the time from the beginning.
+- A click on the message opens the Wellbeing page.
+
+What happens inside a page in Firefox is unknown to the desktop, so nobody counts as away while the pointer is over one.
 
 ## Built-in notifications
 

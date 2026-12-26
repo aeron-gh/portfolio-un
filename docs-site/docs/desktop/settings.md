@@ -30,7 +30,7 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `Wellbeing.svelte`, `DurationRow.svelte`, `wellbeing.ts` | Screen time, its daily limit and break reminders, the row for a length of time, and the texts for both |
 | `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
-| `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `play.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
+| `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Applications.svelte`, `AppPage.svelte`, `applications.ts` | Apps: the list with its search, and what each app may do |
 | `AppFiles.svelte`, `AppStorage.svelte` | The two pages under a snap: the files and links it opens, and the space it takes |
@@ -156,8 +156,9 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - The proxy is only saved: the browser keeps its own way to the network.
 - A VPN connects to nothing, and is kept until the page is loaded again. OpenVPN and PPTP are listed, but their forms are
   not built yet.
-- The choices on the Wellbeing page are only saved so far: no break is announced and no limit is counted. The bar chart
-  Ubuntu shows after some days of use is not built, the page stays as on a fresh system.
+- The daily limit on the Wellbeing page is only saved so far: no use is counted. The bar chart Ubuntu shows after some
+  days of use is not built, the page stays as on a fresh system. The break reminders work, see
+  [Notifications](notifications-and-date-menu.md#break-reminders).
 - No online account can be added. A page can ask no mail server, so *Sign In* ends as it does in Ubuntu when the server is
   not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.

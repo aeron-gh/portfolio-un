@@ -8,7 +8,7 @@
   import { middleShift } from '../wm/wm.svelte';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { groupByApp } from '../system/notifications';
-  import { acknowledgeAll, clearAll, dismiss, notifications } from '../system/notifications.svelte';
+  import { acknowledgeAll, clearAll, notifications } from '../system/notifications.svelte';
   import { settings, wallNow } from '../system/settings.svelte';
   import { closePanel } from './panel.svelte';
   let layer: Layer | undefined;
@@ -24,13 +24,18 @@
   const opener = document.activeElement as HTMLElement | null;
 
   $effect(() => {
-    void notifications.list.length;
-    acknowledgeAll(); // shown here, so nothing is unseen
+    if (notifications.list.some((n) => !n.acknowledged)) acknowledgeAll(); // shown here, so nothing is unseen
   });
+  function clear() {
+    for (const n of notifications.list) n.act?.('close');
+    clearAll();
+  }
 
   onMount(() => {
     layer = openLayer();
-    box!.focus();
+    // panel.js _toggleMenu: opened by its key, the first thing in it has the focus.
+    if (opener?.closest('.panel')) box!.focus();
+    else box!.querySelector<HTMLElement>('.message-view > .message > .box, .cover, .column button:enabled')!.focus();
     const t = setInterval(() => (now = Date.now()), 60_000);
     const away = (e: PointerEvent) => {
       const target = e.target as Element;
@@ -52,10 +57,6 @@
     if (expanded) expanded = null;
     else closePanel();
   }
-  function activate(id: string) {
-    dismiss(id);
-    closePanel();
-  }
 </script>
 
 <!-- On the window: Esc must reach the menu even when the expanded group took the focused button away. -->
@@ -68,7 +69,7 @@
       <div class="message-view">
         {#each groups as g (g.app)}
           {#if g.notices.length === 1}
-            <MessageCard notice={g.notices[0]} {now} onactivate={() => activate(g.notices[0].id)} onclose={() => dismiss(g.notices[0].id)} />
+            <MessageCard notice={g.notices[0]} {now} onactivate={closePanel} />
           {:else if expanded === g.app}
             <div class="group expanded" role="group" aria-label={g.appName}>
               <div class="group-header">
@@ -78,12 +79,12 @@
                 </button>
               </div>
               {#each g.notices as n (n.id)}
-                <MessageCard notice={n} {now} onactivate={() => activate(n.id)} onclose={() => dismiss(n.id)} />
+                <MessageCard notice={n} {now} onactivate={closePanel} />
               {/each}
             </div>
           {:else}
             <div class="group stack" class:three={g.notices.length > 2}>
-              <MessageCard notice={g.notices[0]} {now} onactivate={() => activate(g.notices[0].id)} onclose={() => dismiss(g.notices[0].id)} />
+              <MessageCard notice={g.notices[0]} {now} onactivate={closePanel} />
               <span class="behind second"></span>
               {#if g.notices.length > 2}<span class="behind third"></span>{/if}
               <button class="cover" aria-label={`Show ${g.notices.length} notifications from ${g.appName}`} onclick={() => (expanded = g.app)}></button>
@@ -98,7 +99,7 @@
       </div>
     {/if}
     <div class="controls">
-      {#if groups.length}<button class="clear" aria-label="Clear all notifications" onclick={clearAll}>Clear</button>{/if}
+      {#if groups.length}<button class="clear" aria-label="Clear all notifications" onclick={clear}>Clear</button>{/if}
     </div>
   </section>
   <div class="column">

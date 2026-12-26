@@ -6,7 +6,7 @@
   import Dialog from '../adw/Dialog.svelte';
   import left from './art/audio-speaker-left.svg?url';
   import right from './art/audio-speaker-right.svg?url';
-  import { play } from './play';
+  import { play } from '../../system/play';
   import leftSound from './sounds/audio-channel-front-left.oga?url';
   import rightSound from './sounds/audio-channel-front-right.oga?url';
 

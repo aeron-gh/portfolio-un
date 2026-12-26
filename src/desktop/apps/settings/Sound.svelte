@@ -13,7 +13,7 @@
   import systemSounds from './art/audio-x-generic.png?url';
   import systemSounds2x from './art/audio-x-generic@2x.png?url';
   import Panel from './Panel.svelte';
-  import { play } from './play';
+  import { play } from '../../system/play';
   import PreferencesPage from './PreferencesPage.svelte';
   import bell from './sounds/bell.oga?url';
   import click from './sounds/click.ogg?url';

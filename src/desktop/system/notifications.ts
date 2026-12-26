@@ -1,5 +1,10 @@
 // Notifications as GNOME Shell 50 keeps them (messageList.js, misc/dateUtils.js).
-export type Notice = { id: string; app: string; appName: string; icon: string; title: string; body: string; time: number; acknowledged: boolean };
+export type Notice = {
+  id: string; app: string; appName: string; icon: string; title: string; body: string; time: number; acknowledged: boolean;
+  actions?: string[];
+  /** Makes the message stay when clicked. It hears a button's name, 'open' for a click, 'close' for the x. */
+  act?: (what: string) => void;
+};
 export type Group = { app: string; appName: string; icon: string; notices: Notice[] };
 
 /** One group per app, the app with the newest notification first; newest first inside each group. */
