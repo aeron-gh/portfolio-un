@@ -8,8 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Apps, Notifications, Search,
-Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are built. So it opens only on the test address,
+It is **not finished**: Sharing, Color Management and Printers are not built yet. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -30,7 +29,7 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `Wellbeing.svelte`, `DurationRow.svelte`, `wellbeing.ts` | Screen time, its daily limit and break reminders, the row for a length of time, and the texts for both |
 | `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
-| `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
+| `Sound.svelte`, `VolumeSlider.svelte`, `SpeakerTest.svelte`, `overamplify.ts` | Volume, balance, the system sounds' own volume, alert sounds, and the speaker test |
 | `Power.svelte` | Battery level, Power Mode, screen blank and automatic suspend, as on a laptop |
 | `Applications.svelte`, `AppPage.svelte`, `applications.ts` | Apps: the list with its search, and what each app may do |
 | `AppFiles.svelte`, `AppStorage.svelte` | The two pages under a snap: the files and links it opens, and the space it takes |
@@ -46,6 +45,8 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `keybindings.ts`, `keybinding-list.ts` | Every shortcut with its start keys, and the rules: right keys, clashes, Replace, Reset |
 | `row-drag.ts` | Dragging a row to another place, on the Search and Keyboard pages |
 | `SplitRow.svelte`, `Film.svelte` | A choice between two short films, and a film drawn in the accent colour |
+| `Accessibility.svelte`, `AccessSeeing.svelte`, `AccessHearing.svelte`, `AccessTyping.svelte`, `AccessPointing.svelte`, `AccessZoom.svelte` | Accessibility: the list, and the five pages under it |
+| `TextSize.svelte`, `CursorSize.svelte`, `ScaleRow.svelte` | The window for the text size, the page for the cursor size, and a row with a slider |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
 | `System.svelte` | The list of pages inside System. Each one loads when it is opened |
 | `Region.svelte`, `LanguageDialog.svelte`, `FormatsDialog.svelte`, `locales.ts` | Region & Language: the 19 countries with English, and how each one writes dates, times and numbers |
@@ -62,6 +63,7 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 | `PreferencesPage.svelte` | The scrolling column of groups each page is made of |
 | `page-icon.ts` | A page's icon, also used by the Overview's search |
 | `system/prefs.svelte.ts`, `system/prefs.ts` | The choices only this app shows, saved apart from the shell's settings |
+| `system/access.svelte.ts`, `system/access.ts` | The choices of Accessibility, in a file of their own, so the first download does not carry them |
 | `system/clock.ts`, `system/zones.ts` | The clock's text in any time zone, and the list of zones with their countries |
 | `system/account.svelte.ts` | The user's name and picture: the site's own until Users changes them |
 | `system/locale.svelte.ts` | The language and formats of this session |
@@ -117,6 +119,8 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
 - **A custom shortcut's command runs in the Terminal's own shell**, without a window. `nautilus` opens Files, and
   `mkdir ~/New` makes a folder.
 - **While the editor waits for a key, the desktop gets none**, so Super+L can be pressed there without locking.
+- **A row with an arrow and a switch** (`adw/ExpanderRow.svelte`) opens when it is turned on. A click on its title opens and
+  closes it only while it is on.
 - **Night Light follows its times** (20:00 to 6:00). Turned on by day, it changes nothing yet. Moving *Color
   Temperature* shows the colour for five seconds.
 - **Displays shows the visitor's real screen.** A page cannot turn or scale it, so another choice gives Ubuntu's own
@@ -163,6 +167,8 @@ Ubuntu Desktop, Mouse & Touchpad, Keyboard, Privacy & Security and System are bu
   not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.
 - The other pages show only their title.
+- Accessibility only saves its choices so far, but for *Overamplification*. *Configure*, *Test Flash* and the crosshairs'
+  *Color* do nothing yet.
 - No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords
   look and work as in the real app.
 - *Security Center* does nothing yet.

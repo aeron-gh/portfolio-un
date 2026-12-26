@@ -13,6 +13,7 @@
   import systemSounds from './art/audio-x-generic.png?url';
   import systemSounds2x from './art/audio-x-generic@2x.png?url';
   import Panel from './Panel.svelte';
+  import { overamplify } from './overamplify';
   import { play } from '../../system/play';
   import PreferencesPage from './PreferencesPage.svelte';
   import bell from './sounds/bell.oga?url';
@@ -27,10 +28,6 @@
 
   let page = $state<'levels' | 'alert' | null>(null);
   let testing = $state(false);
-  function overamplify(on: boolean) {
-    updatePrefs({ overamplify: on });
-    if (!on && settings.volume > 100) updateSettings({ volume: 100 });
-  }
   function choose(id: string, file?: string) {
     updatePrefs({ alertSound: id });
     if (file) play(file, 0, prefs.systemMuted ? 0 : prefs.systemVolume / 100);

@@ -18,7 +18,7 @@ title: Scripts and tests
 
 One file per module, testing the pure rules: window maths (`windows`, `tiling`, `switcher`), shell rules (`dock`,
 `app-grid`, `overview`, `search`, `menu`, `quick-settings`, `desktop-grid`, `desktop-menu`), system rules (`session`,
-`settings`, `shortcuts`, `fullscreen`, `calendar`, `notifications`, `breaks`, `day-use`,
+`settings`, `access`, `shortcuts`, `fullscreen`, `calendar`, `notifications`, `breaks`, `day-use`,
 `end-session`), the file system (`vfs`, `seed`),
 assets (`ubuntu-assets`: every icon the desktop uses exists, is a real image, and every SVG has the SVG namespace), the
 apps (`open`, `registry`, `adw-scrollbar`, Text Editor's `text-editor-document`, `-markdown`, `-find`, `-recents`, and
