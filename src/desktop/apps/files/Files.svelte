@@ -57,6 +57,7 @@
   const opening = args as { path?: string; history?: History; saved?: SavedSearch; select?: string[]; chooser?: ChooserRequest } | undefined;
   /** Set when an app opened Files as its file chooser (shell/file-chooser.ts). */
   const chooser = opening?.chooser;
+  const under = layers.open; // a dialog of the app below the chooser
   const barUi = chooser ? import('./ChooserBar.svelte') : null;
   let bar = $state<{ edit: () => Promise<void> }>();
   let filterIndex = $state(chooser?.filter ?? 0);
@@ -962,7 +963,7 @@
       else return;
     } else if (!typing && !modal && e.key.length === 1 && e.key !== ' ' && !e.altKey) {
       typeIntoSearch(slot.search.text + e.key); // nautilus_query_editor_handle_event: not a space, an arrow or a shortcut
-    } else if (chooser && e.key === 'Escape' && !layers.open) close(winId); // the chooser's own Esc: window.close
+    } else if (chooser && e.key === 'Escape' && layers.open <= under) close(winId); // the chooser's own Esc: window.close
     else return;
     e.preventDefault();
     e.stopPropagation();

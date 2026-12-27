@@ -45,6 +45,7 @@
     search: () => import('./Search.svelte'),
     mouse: () => import('./Mouse.svelte'),
     keyboard: () => import('./Keyboard.svelte'),
+    color: () => import('./Color.svelte'),
     'universal-access': () => import('./Accessibility.svelte'),
     privacy: () => import('./Privacy.svelte'),
     system: async (inner) => {

@@ -1,5 +1,5 @@
 // What asks for a password: the actions of polkit, and an account that signs in to its realm.
-export type Action = 'users' | 'remote-login' | 'ssh' | 'interfaces' | 'realm';
+export type Action = 'users' | 'remote-login' | 'ssh' | 'interfaces' | 'color' | 'realm';
 /** auth_admin_keep: the right lasts five minutes. */
 const KEEP = 5 * 60_000;
 

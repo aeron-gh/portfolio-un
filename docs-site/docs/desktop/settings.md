@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Color Management and Printers are not built yet. So it opens only on the test address,
+It is **not finished**: Printers is not built yet. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -46,6 +46,7 @@ It is **not finished**: Color Management and Printers are not built yet. So it o
 | `keybindings.ts`, `keybinding-list.ts` | Every shortcut with its start keys, and the rules: right keys, clashes, Replace, Reset |
 | `row-drag.ts` | Dragging a row to another place, on the Search and Keyboard pages |
 | `SplitRow.svelte`, `Film.svelte` | A choice between two short films, and a film drawn in the accent colour |
+| `Color.svelte`, `AddProfile.svelte`, `color.ts` | Color Management: the screen with its profiles, the window that adds one, and their names and order |
 | `Accessibility.svelte`, `AccessSeeing.svelte`, `AccessHearing.svelte`, `AccessTyping.svelte`, `AccessPointing.svelte`, `AccessZoom.svelte` | Accessibility: the list, and the five pages under it |
 | `TextSize.svelte`, `CursorSize.svelte`, `ScaleRow.svelte` | The window for the text size, the page for the cursor size, and a row with a slider |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
@@ -168,6 +169,7 @@ It is **not finished**: Color Management and Printers are not built yet. So it o
 - The bar chart the Wellbeing page shows after some days of use is not built: it stays as on a fresh system. The
   [break reminders](notifications-and-date-menu.md#break-reminders) and the
   [daily limit](notifications-and-date-menu.md#the-daily-limit) work.
+- The color profiles are only saved: a page cannot load one into the screen. *Import File…* knows no file to import.
 - Media Sharing is only saved: a page cannot serve files to a TV. File Sharing is not in the list, as on Ubuntu, which
   does not install it.
 - No online account can be added. A page can ask no mail server, so *Sign In* ends as it does in Ubuntu when the server is

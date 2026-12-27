@@ -13,7 +13,7 @@
 
   // AdwDialog (libadwaita 1.9): a floating sheet over its window, under a flat header with its title and a close button.
   // Esc closes it, and the focus goes back where it was.
-  let { title, width, height, hold = false, start, end, header, bar, raised = false, view = false, page = null, onclose, children }: {
+  let { title, width, height, hold = false, start, end, closes = !end, header, bar, raised = false, view = false, page = null, onclose, children }: {
     title: string;
     width: number;
     /** content-height, when it is set. */
@@ -24,6 +24,8 @@
     start?: Snippet;
     /** Buttons at its end in place of Close, such as the one that accepts. */
     end?: Snippet;
+    /** Close is there too. */
+    closes?: boolean;
     /** A title-widget in place of the title, such as a view switcher. */
     header?: Snippet;
     /** A second top bar under the header, such as a search bar. */
@@ -90,7 +92,7 @@
       <header class="hb" class:collapse={bar} class:raised>
         {#if start}<span class="hb-start">{@render start()}</span>{/if}
         {#if header}<span class="hb-title">{@render header()}</span>{:else}<span class="hb-title">{title}</span>{/if}
-        {#if end}<span class="hb-end">{@render end()}</span>{:else}{@render closer()}{/if}
+        {#if end}<span class="hb-end">{@render end()}{#if closes}{@render closer()}{/if}</span>{:else}{@render closer()}{/if}
       </header>
       {#if bar}<div class="bar">{@render bar()}</div>{/if}
       {@render children()}
@@ -137,7 +139,8 @@
   @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100cqw - 60px); --edge: inset 0 1px var(--line), inset 1px 0 var(--line), inset -1px 0 var(--line); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the window button in its small round style. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
-  .hb.raised { position: relative; z-index: 1; box-shadow: 0 1px color-mix(in srgb, var(--adw-shade) 75%, transparent), 0 2px 4px color-mix(in srgb, var(--adw-shade) 75%, transparent); }
+  .hb.raised { position: relative; z-index: 1; background: var(--hb-bg); box-shadow: 0 1px color-mix(in srgb, var(--adw-shade) 75%, transparent), 0 2px 4px color-mix(in srgb, var(--adw-shade) 75%, transparent); }
+  :global(.window.backdrop) .hb.raised { background: none; }
   .hb-start { grid-row: 1; display: flex; gap: 6px; }
   .hb-end { grid-row: 1; grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 6px; }
   .hb-title { grid-row: 1; grid-column: 2; font-weight: bold; }
