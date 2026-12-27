@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Sharing, Color Management and Printers are not built yet. So it opens only on the test address,
+It is **not finished**: Color Management and Printers are not built yet. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -24,8 +24,9 @@ It is **not finished**: Sharing, Color Management and Printers are not built yet
 | `VpnEditor.svelte`, `WireGuardPage.svelte`, `vpn.ts`, `vpn.svelte.ts` | The window that adds or changes a VPN, which keys and names are right, and the VPNs added |
 | `HiddenNetwork.svelte`, `Hotspot.svelte` | The two other windows of the Wi-Fi page |
 | `SecurityFields.svelte`, `security.ts` | The kinds of Wi-Fi security, and the fields each one has |
-| `connection.svelte.ts` | The saved network, as Network Options left it |
+| `connection.svelte.ts` | The saved network, as Network Options left it, and whether media is shared on it |
 | `OnlineAccounts.svelte`, `AccountDialog.svelte`, `providers.ts` | The list of services, one window that signs in to any of them, and its rules and error texts |
+| `Sharing.svelte`, `MediaSharing.svelte` | The device name, and the window with the shared folders and networks |
 | `Wellbeing.svelte`, `DurationRow.svelte`, `wellbeing.ts` | Screen time, its daily limit and break reminders, the row for a length of time, and the texts for both |
 | `Bluetooth.svelte` | The switch, and a search that finds nothing: a page has no Bluetooth |
 | `Displays.svelte`, `NightLight.svelte` | The visitor's own screen, and the Night Light page under it |
@@ -167,6 +168,8 @@ It is **not finished**: Sharing, Color Management and Printers are not built yet
 - The bar chart the Wellbeing page shows after some days of use is not built: it stays as on a fresh system. The
   [break reminders](notifications-and-date-menu.md#break-reminders) and the
   [daily limit](notifications-and-date-menu.md#the-daily-limit) work.
+- Media Sharing is only saved: a page cannot serve files to a TV. File Sharing is not in the list, as on Ubuntu, which
+  does not install it.
 - No online account can be added. A page can ask no mail server, so *Sign In* ends as it does in Ubuntu when the server is
   not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.
