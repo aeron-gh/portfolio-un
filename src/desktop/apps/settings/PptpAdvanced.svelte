@@ -28,14 +28,14 @@
   /** Every method and compression is on at first, the rest is off. */
   const isOn = (id: string) => (METHODS.includes(id) || COMPRESSION.some(([c]) => c === id) ? v[id] !== 'off' : v[id] === 'on');
   const flip = (id: string) => (on: boolean) => (v[id] = on ? 'on' : 'off');
-  /** Only the MSCHAP methods can be encrypted. */
-  const encrypts = $derived(isOn('mppe'));
-  const isOff = (method: string) => encrypts && !method.startsWith('MSCHAP');
+  /** Only the MSCHAP methods can be encrypted. Without them the box is grey, but it keeps its tick. */
   const canEncrypt = $derived(isOn('MSCHAP') || isOn('MSCHAPv2'));
+  const encrypts = $derived(canEncrypt && isOn('mppe'));
+  const isOff = (method: string) => encrypts && !method.startsWith('MSCHAP');
 
   let row = $state(0);
   let list = $state<HTMLElement>();
-  const toggle = (method: string) => !isOff(method) && (flip(method)(!isOn(method)), canEncrypt || (v.mppe = 'off'));
+  const toggle = (method: string) => !isOff(method) && flip(method)(!isOn(method));
   function onkeydown(e: KeyboardEvent) {
     const to = { ArrowDown: row + 1, ArrowUp: row - 1, Home: 0, End: METHODS.length - 1 }[e.key];
     if (to !== undefined) row = Math.max(0, Math.min(METHODS.length - 1, to));
@@ -64,7 +64,7 @@
     </div>
     <h2>Security and Compression</h2>
     <span title="Note: MPPE encryption is only available with MSCHAP authentication methods. To enable this checkbox, select one or more of the MSCHAP authentication methods: MSCHAP or MSCHAPv2.">
-      <CheckButton checked={encrypts} disabled={!canEncrypt} onchange={flip('mppe')}>Use Point-to-Point encryption (MPPE)</CheckButton>
+      <CheckButton checked={isOn('mppe')} disabled={!canEncrypt} onchange={flip('mppe')}>Use Point-to-Point encryption (MPPE)</CheckButton>
     </span>
     <div class="line">
       <span class:off={!encrypts}>Security:</span>

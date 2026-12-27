@@ -192,6 +192,11 @@ test('Network: a PPTP VPN needs only a gateway, and Advanced keeps its changes o
   await expect(field(page, 'Gateway')).toHaveValue('vpn.example.com');
   await editor(page).getByRole('button', { name: 'Advanced…' }).click();
   await expect(mppe).toBeChecked();
+  // without a method that can be encrypted the box is grey, and the others come back
+  for (const name of ['MSCHAP', 'MSCHAPv2']) await method(name).locator('.tick').click();
+  await expect(mppe).toBeDisabled();
+  await expect(mppe).toBeChecked();
+  await expect(method('PAP')).toHaveAttribute('aria-disabled', 'false');
 });
 
 test('Network: OpenVPN has four ways to sign in, and a static key has no TLS page in Advanced', async ({ page }) => {

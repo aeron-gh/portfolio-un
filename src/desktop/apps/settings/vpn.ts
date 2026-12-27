@@ -75,12 +75,9 @@ export const wrongInPeer = (p: Peer): (keyof Peer)[] => [
 ];
 export const savesPeer = (p: Peer) => p.publicKey !== '' && !wrongInPeer(p).length;
 
-/** nm-pptp-editor.c check_validity: the gateway is one word. */
-export const isPptpGateway = (text = '') => /^[^ \t]+$/.test(text);
-
 /** What the plugin finds wrong first. */
 function pluginError({ kind, values }: Vpn): string | undefined {
-  if (kind === 'pptp') return isPptpGateway(values.gateway) ? undefined : 'gateway';
+  if (kind === 'pptp') return values.gateway ? undefined : 'gateway';
   // ponytail: every kind of OpenVPN needs a file, and there are none to choose
   return !areGateways(values.gateway ?? '') ? 'remote' : values.type === 'Static Key' ? 'static-key' : 'ca: No certificate set';
 }
