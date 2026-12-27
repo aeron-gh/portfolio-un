@@ -168,7 +168,7 @@
   /* GtkFlowBox: as many 150px cells as fit, 12px apart, centred. */
   .walls { display: grid; grid-template-columns: repeat(auto-fill, 150px); justify-content: center; gap: 12px; padding: 12px; }
   .own { padding-bottom: 24px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); margin-bottom: 12px; } /* recent_box: a GtkSeparator with 12px over and under it */
-  .cell { position: relative; }
+  .cell { position: relative; display: grid; }
   .wall { position: relative; padding: 3px; border-radius: 9px; outline: none; }
   .wall img { border-radius: 6px; object-fit: cover; }
   .remove { position: absolute; top: 9px; right: 9px; display: grid; padding: 2px; border-radius: 50%; background: rgb(0 0 0 / 65%); color: rgb(255 255 255 / 90%); } /* button.osd.circular */

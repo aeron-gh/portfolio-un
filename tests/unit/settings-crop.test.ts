@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { drag, firstCrop, fit, zoneAt } from '../../src/desktop/apps/settings/crop';
+import { drag, firstCrop, fit, onScreen, zoneAt } from '../../src/desktop/apps/settings/crop';
 
 const pic = { w: 1000, h: 500 };
 const crop = { x: 300, y: 100, size: 201 }; // from 300 to 500, and from 100 to 300
@@ -12,8 +12,12 @@ describe('cutting a square out of a picture', () => {
     expect(firstCrop({ w: 50, h: 50 }, { w: 50, h: 50 })).toEqual({ x: 1, y: 1, size: 48 }); // never under 48px
   });
 
+  test('on the screen it stands on whole pixels, each side cut off by itself', () => {
+    expect(onScreen({ x: 10, y: 11, size: 21 }, { scale: 0.5, x: 3, y: 0 })).toEqual({ x: 5, y: 5, w: 10, h: 11 });
+  });
+
   test('a corner or a side is within 12px of its line', () => {
-    const square = { x: 100, y: 100, size: 100 };
+    const square = { x: 100, y: 100, w: 100, h: 100 };
     const zones = [[88, 88], [150, 112], [212, 100], [100, 150], [150, 150], [212, 150], [100, 212], [150, 200], [200, 200], [87, 150], [150, 213]];
     expect(zones.map(([x, y]) => zoneAt(square, x, y))).toEqual(['nw', 'n', 'ne', 'w', 'move', 'e', 'sw', 's', 'se', '', '']);
   });

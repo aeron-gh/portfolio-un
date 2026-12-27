@@ -1,6 +1,7 @@
 // cc-crop-area.c: a square cut out of a picture, in whole pixels of that picture. Pure (unit-tested).
 export type Size = { w: number; h: number };
 export type Crop = { x: number; y: number; size: number };
+export type Rect = Size & { x: number; y: number };
 /** Where a drag begins: 'move' inside, a side or a corner by its compass letters, or '' outside. */
 export type Zone = '' | 'move' | 'n' | 's' | 'w' | 'e' | 'nw' | 'ne' | 'sw' | 'se';
 
@@ -23,11 +24,21 @@ export function firstCrop(pic: Size, room: Size): Crop {
   return { size, x: trunc((pic.w - size) / 2), y: trunc((pic.h - size) / 2) };
 }
 
-/** find_location, for a square on the screen. */
-export function zoneAt(square: Crop, x: number, y: number): Zone {
-  const range = (v: number, from: number) => (v < from - REACH ? 0 : v <= from + REACH ? 1 : v < from + square.size - REACH ? 2 : v <= from + square.size + REACH ? 3 : 4);
-  const row = (['', 'n', 'move', 's', ''] as const)[range(y, square.y)];
-  const column = (['', 'w', 'move', 'e', ''] as const)[range(x, square.x)];
+/** get_scaled_crop: the square on the screen, in whole pixels, from the picture's corner. */
+export function onScreen(crop: Crop, at: { scale: number; x: number; y: number }): Rect {
+  const line = (from: number, start: number) => {
+    const first = trunc(from + start * at.scale);
+    return [first - from, trunc(from + (start + crop.size) * at.scale - first)];
+  };
+  const [[x, w], [y, h]] = [line(at.x, crop.x), line(at.y, crop.y)];
+  return { x, y, w, h };
+}
+
+/** find_location, for that square. */
+export function zoneAt(square: Rect, x: number, y: number): Zone {
+  const range = (v: number, from: number, size: number) => (v < from - REACH ? 0 : v <= from + REACH ? 1 : v < from + size - REACH ? 2 : v <= from + size + REACH ? 3 : 4);
+  const row = (['', 'n', 'move', 's', ''] as const)[range(y, square.y, square.h)];
+  const column = (['', 'w', 'move', 'e', ''] as const)[range(x, square.x, square.w)];
   if (!row || !column) return '';
   return (row === 'move' ? column : column === 'move' ? row : row + column) as Zone;
 }

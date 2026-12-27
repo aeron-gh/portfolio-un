@@ -19,6 +19,7 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `Appearance.svelte` | Style, Accent Color, Background |
 | `WiFi.svelte` | The switches, the one network (Home), its QR code, and the saved networks |
 | `NetworkOptions.svelte`, `IpPage.svelte`, `network.ts` | The window behind the cog of Home: five tabs, and which addresses are right |
+| `GtkDialog.svelte` | The frame of GTK's older windows, with *Cancel* on the left and the button that does it on the right |
 | `ConnectionEditor.svelte` | The frame of that window: Cancel, Apply and the tabs. The VPN window uses it too |
 | `Network.svelte`, `Proxy.svelte`, `proxy.ts` | The VPN list, and the proxy page under it |
 | `VpnEditor.svelte`, `WireGuardPage.svelte`, `vpn.ts`, `vpn.svelte.ts` | The window that adds or changes a VPN, which keys and names are right, and the VPNs added |

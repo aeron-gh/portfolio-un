@@ -93,7 +93,7 @@ test('Select a File… cuts a square out of a picture for the avatar', async ({ 
   await chooser.locator('[data-path="/home/ubuntu/Pictures/Wallpapers"]').dblclick();
   await chooser.locator('[data-path$="/ubuntu-light.avif"]').click();
   await chooser.getByRole('button', { name: 'Open', exact: true }).click();
-  const area = page.locator('.crop-picture .area');
+  const area = page.locator('.crop-area');
   const corners = area.locator('.corners');
   await expect(corners).toBeVisible();
   const [before, room] = [(await corners.boundingBox())!, (await area.boundingBox())!];
