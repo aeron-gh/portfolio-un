@@ -33,7 +33,7 @@
 
 <style>
   .gtk-dialog { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--win-bg); color: var(--win-fg); }
-  /* The page begins on the bar's last row, and its shadow shows where the page paints nothing. */
-  .gtk-dialog > :global(.headerbar) { margin-bottom: -1px; box-shadow: inset 0 -1px var(--hb-shade), 0 1px color-mix(in srgb, var(--hb-shade) 50%, transparent), 0 2px 4px color-mix(in srgb, var(--hb-shade) 50%, transparent); }
+  /* No line of its own: what looks like one is the first row of its shadow, which lies over the page. */
+  .gtk-dialog > :global(.headerbar) { --shade: color-mix(in srgb, var(--hb-shade) 50%, transparent); position: relative; z-index: 1; min-height: 46px; padding-bottom: 6px; box-shadow: 0 1px var(--shade), 0 2px 4px var(--shade); }
   .name { font-weight: bold; white-space: nowrap; }
 </style>

@@ -1,9 +1,13 @@
-// What NetworkManager's libnm takes for a WireGuard connection, and the VPN window's own rules. Pure (unit-tested).
+// What NetworkManager and its plugins take for a VPN, and the window's own rules. Pure (unit-tested).
 import { isAddress, isValidIp, newIp, type IpSettings } from './network';
+import { areGateways } from './openvpn';
+import type { Values } from './security';
 
 export type Peer = { endpoint: string; publicKey: string; sharedKey: string; allowed: string; keepalive: number };
+export type VpnKind = 'openvpn' | 'pptp' | 'wireguard';
 export type Vpn = {
   id: string;
+  kind: VpnKind;
   name: string;
   on: boolean;
   /** It was on once. */
@@ -16,6 +20,8 @@ export type Vpn = {
   mark: number;
   mtu: number;
   peers: Peer[];
+  /** The fields of OpenVPN or PPTP that were changed. */
+  values: Values;
   ip4: IpSettings;
   ip6: IpSettings;
 };
@@ -30,8 +36,8 @@ export function nextName(taken: string[]): string {
 }
 
 /** complete_vpn_connection: it is this user's own, and off. */
-export const newVpn = (id: string, name: string): Vpn => ({
-  id, name, on: false, used: false, allUsers: false, device: '', privateKey: '', port: 51820, mark: 0, mtu: 0, peers: [], ip4: newIp(), ip6: newIp(),
+export const newVpn = (id: string, name: string, kind: VpnKind = 'wireguard'): Vpn => ({
+  id, kind, name, on: false, used: false, allUsers: false, device: '', privateKey: '', port: 51820, mark: 0, mtu: 0, peers: [], values: {}, ip4: newIp(), ip6: newIp(),
 });
 
 /** nm_utils_base64secret_normalize: 32 bytes in base64. */
@@ -69,9 +75,22 @@ export const wrongInPeer = (p: Peer): (keyof Peer)[] => [
 ];
 export const savesPeer = (p: Peer) => p.publicKey !== '' && !wrongInPeer(p).length;
 
-/** The page that cannot be saved, by its tab. The last one wins, as in validate(). */
-export const wrongPage = (v: Vpn): string | undefined =>
-  !isValidIp(v.ip6, 6) ? 'IPv6' : !isValidIp(v.ip4, 4) ? 'IPv4' : v.name && isDeviceName(v.device) && isKey(v.privateKey) ? undefined : 'WireGuard';
+/** What the plugin finds wrong first. */
+function pluginError({ kind, values }: Vpn): string | undefined {
+  if (kind === 'pptp') return values.gateway ? undefined : 'gateway';
+  // ponytail: every kind of OpenVPN needs a file, and there are none to choose
+  return !areGateways(values.gateway ?? '') ? 'remote' : values.type === 'Static Key' ? 'static-key' : 'ca: No certificate set';
+}
+
+/** What cannot be saved, for the button's tooltip: the page's name, and its reason if it gives one. */
+export function wrongPage(v: Vpn): string | undefined {
+  // the last page wins, as in validate()
+  if (!isValidIp(v.ip6, 6)) return 'IPv6';
+  if (!isValidIp(v.ip4, 4)) return 'IPv4';
+  if (v.kind === 'wireguard') return v.name && isDeviceName(v.device) && isKey(v.privateKey) ? undefined : 'WireGuard';
+  const error = pluginError(v);
+  return !v.name ? 'Identity' : error && `Identity: ${error}`;
+}
 
 /** import_vpn_from_file_cb: the error of the plugin asked last, PPTP's. */
 export const importError = (file: string) => (/\.(conf|cnf)$/.test(file) ? 'not a valid PPTP configuration file' : 'unknown PPTP file extension');

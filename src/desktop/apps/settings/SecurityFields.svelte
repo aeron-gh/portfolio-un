@@ -5,11 +5,8 @@
   import CheckButton from '../adw/CheckButton.svelte';
   import ComboBox from '../adw/ComboBox.svelte';
   import Entry from '../adw/Entry.svelte';
-  import Popover from '../adw/Popover.svelte';
-  import open from '../icons/document-open-symbolic.svg?url';
-  import ask from './art/dialog-question-symbolic.svg?url';
-  import everyone from './art/system-users-symbolic.svg?url';
-  import user from './art/user-info-symbolic.svg?url';
+  import FileButton from './FileButton.svelte';
+  import SecretEntry from './SecretEntry.svelte';
   import { fieldsOf, KINDS, wrongIn, type Kind, type Security } from './security';
 
   let { security, kinds, label, checked = true }: {
@@ -20,27 +17,9 @@
     checked?: boolean;
   } = $props();
 
-  // nma-ui-utils.c: who may read the password, or nobody.
-  const STORES = {
-    user: { icon: user, text: 'Store the password only for this user' },
-    system: { icon: everyone, text: 'Store the password for all users' },
-    ask: { icon: ask, text: 'Ask for this password every time' },
-  };
-  type Store = keyof typeof STORES;
-
   const v = $derived(security.values);
   const fields = $derived(fieldsOf(security));
   const wrong = $derived(checked ? wrongIn(fields) : []);
-  const storeOf = (id: string) => (v[`${id}:store`] ?? 'system') as Store;
-  let menu = $state<{ id: string; anchor: HTMLElement } | null>(null);
-
-  /** change_password_storage_icon: a password to ask for is kept aside, not shown. */
-  function store(id: string, to: Store) {
-    if (to === 'ask') [v[`${id}:old`], v[id]] = [v[id] ?? '', ''];
-    else if (storeOf(id) === 'ask') v[id] = v[`${id}:old`] ?? '';
-    v[`${id}:store`] = to;
-    menu = null;
-  }
   const isShown = (id: string) => fields.some((f) => f.shows?.includes(id) && v[f.id] === 'on');
   const flip = (id: string) => (on: boolean) => (v[id] = on ? 'on' : 'off');
   const isOn = (id: string) => (id.endsWith('provision') ? v[id] !== 'off' : v[id] === 'on');
@@ -63,29 +42,14 @@
       <!-- ponytail: no certificates to select, so its file window is not opened -->
       <ComboBox label={f.label} options={['Select from file…']} disabled={f.off} wrong={!!look} bind:value={() => '(None)', () => {}} />
     {:else if f.type === 'button'}
-      <!-- ponytail: no PAC files either -->
-      <button class={['adw-button pick', { wrong: look }]} aria-label={f.label}><span>(None)</span><span class="sym" style:--icon={`url(${open})`}></span></button>
+      <FileButton label={f.label} wrong={!!look} />
     {:else if f.type === 'password'}
-      <Entry
-        label={f.label} hidden={!isShown(f.id)} state={look} marked={false} disabled={f.off} locked={storeOf(f.id) === 'ask'} bind:value={() => v[f.id] ?? '', (text) => (v[f.id] = text)}
-        icon={f.bare ? undefined : STORES[storeOf(f.id)].icon} iconLabel={STORES[storeOf(f.id)].text} onicon={(anchor) => (menu = { id: f.id, anchor })}
-      />
+      <SecretEntry values={v} id={f.id} label={f.label} hidden={!isShown(f.id)} state={look} disabled={f.off} bare={f.bare} />
     {:else}
       <Entry label={f.label} state={look} marked={false} title={f.tip} bind:value={() => v[f.id] ?? '', (text) => (v[f.id] = text)} />
     {/if}
   {/each}
 </div>
-
-{#if menu}
-  {@const { id, anchor } = menu}
-  <Popover {anchor} label="Password storage" onclose={() => (menu = null)}>
-    <div class="stores">
-      {#each Object.entries(STORES) as [to, { text }] (to)}
-        <CheckButton radio name="store" checked={storeOf(id) === to} onchange={() => store(id, to as Store)}>{text}</CheckButton>
-      {/each}
-    </div>
-  </Popover>
-{/if}
 
 <style>
   .fields { display: grid; grid-template-columns: var(--names, max-content) minmax(0, 1fr); gap: 6px; }
@@ -95,7 +59,4 @@
   .kinds { display: flex; margin-bottom: var(--after-kinds, 0); }
   .name:first-child { margin-bottom: var(--after-kinds, 0); }
   .off { opacity: .5; }
-  .pick { display: flex; justify-content: space-between; padding: 5px 10px; }
-  .wrong { color: var(--adw-destructive); }
-  .stores { display: flex; flex-direction: column; gap: 12px; white-space: nowrap; }
 </style>

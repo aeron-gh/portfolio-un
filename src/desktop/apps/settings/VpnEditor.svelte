@@ -11,7 +11,8 @@
   import type { AppProps } from '../registry';
   import ConnectionEditor from './ConnectionEditor.svelte';
   import IpPage from './IpPage.svelte';
-  import { importError, newVpn, nextName, wrongPage, type Vpn } from './vpn';
+  import PluginPage from './PluginPage.svelte';
+  import { importError, newVpn, nextName, wrongPage, type Vpn, type VpnKind } from './vpn';
   import { newId, vpns } from './vpn.svelte';
   import WireGuardPage from './WireGuardPage.svelte';
 
@@ -19,7 +20,7 @@
   const id = untrack(() => (args as { vpn?: string } | undefined)?.vpn);
   const old = vpns.find((v) => v.id === id);
 
-  const KINDS = [
+  const KINDS: [VpnKind, string, string][] = [
     ['openvpn', 'OpenVPN', 'Compatible with the OpenVPN server.'],
     ['pptp', 'Point-to-Point Tunneling Protocol (PPTP)', 'Compatible with Microsoft and other PPTP VPN servers.'],
     ['wireguard', 'WireGuard', 'Free and open-source VPN solution designed for ease of use, high speed performance and low attack surface.'],
@@ -32,10 +33,9 @@
   let removing = $state(false);
   let frame = $state<HTMLElement>();
 
-  async function pick(kind: string) {
-    // ponytail: the forms of OpenVPN and PPTP come next
-    if (kind !== 'wireguard') return;
-    c = newVpn(newId(), nextName(vpns.map((v) => v.name)));
+  const form = $derived(c?.kind === 'wireguard' ? 'WireGuard' : 'Identity');
+  async function pick(kind: VpnKind) {
+    c = newVpn(newId(), nextName(vpns.map((v) => v.name)), kind);
     await tick();
     frame?.querySelector<HTMLElement>('.tab')?.focus(); // the notebook takes the focus of the row that is gone
   }
@@ -59,7 +59,7 @@
 </script>
 
 <div class="frame" bind:this={frame}>
-  <ConnectionEditor {winId} pages={c ? ['Details', 'WireGuard', 'IPv4', 'IPv6'] : []} bind:page action={old ? 'Apply' : 'Add'} wrong={c ? wrongPage(c) : undefined} onapply={save}>
+  <ConnectionEditor {winId} pages={c ? ['Details', form, 'IPv4', 'IPv6'] : []} bind:page action={old ? 'Apply' : 'Add'} wrong={c ? wrongPage(c) : undefined} onapply={save}>
     {#if !c}
       <div class="list">
         <div class="adw-boxed-list">
@@ -77,6 +77,8 @@
       </div>
     {:else if page === 'WireGuard'}
       <WireGuardPage vpn={c} />
+    {:else if page === 'Identity'}
+      <PluginPage {winId} vpn={c} />
     {:else}
       {#key page}<IpPage family={page === 'IPv4' ? 4 : 6} ip={page === 'IPv4' ? c.ip4 : c.ip6} />{/key}
     {/if}

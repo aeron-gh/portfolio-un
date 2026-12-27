@@ -149,6 +149,95 @@ test('Network: a peer is kept on Apply only, and its wrong fields turn red', asy
   await expect(editor(page)).toContainText('No peers set up');
 });
 
+const advanced = (page: Page) => page.locator('.gtk-dialog');
+async function addPlugin(page: Page, kind: string) {
+  await top(page).getByRole('button', { name: 'Add VPN' }).click();
+  await editor(page).getByRole('button', { name: kind }).click();
+  await tab(page, 'Identity').click();
+}
+
+test('Network: a PPTP VPN needs only a gateway, and Advanced keeps its changes on Apply only', async ({ page }) => {
+  await open(page);
+  await addPlugin(page, 'PPTP');
+  const add = editor(page).getByRole('button', { name: 'Add', exact: true });
+  await expect(add).toHaveAttribute('title', 'Invalid setting Identity: gateway');
+  await field(page, 'Gateway').fill('vpn.example.com');
+  await expect(add).toBeEnabled();
+  // a password that is asked for takes no text
+  await expect(field(page, 'Password')).toHaveAttribute('readonly', '');
+  await editor(page).getByRole('button', { name: 'Ask for this password every time' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(4);
+  await page.getByRole('radio', { name: 'Store the password only for this user' }).click();
+  await field(page, 'Password').fill('secret');
+  await expect(field(page, 'Password')).toHaveClass(/dots/);
+  await editor(page).getByRole('checkbox', { name: 'Show password' }).click();
+  await expect(field(page, 'Password')).not.toHaveClass(/dots/);
+
+  const mppe = advanced(page).getByRole('checkbox', { name: 'Use Point-to-Point encryption (MPPE)' });
+  const method = (name: string) => advanced(page).getByRole('option', { name, exact: true });
+  for (const button of ['Cancel', 'Apply']) {
+    await editor(page).getByRole('button', { name: 'Advanced…' }).click();
+    await expect(mppe).not.toBeChecked();
+    await mppe.click();
+    // encryption greys the others out, but leaves them ticked
+    await expect(method('PAP')).toHaveAttribute('aria-disabled', 'true');
+    await expect(method('PAP')).toHaveAttribute('aria-selected', 'true');
+    await expect(method('MSCHAP')).toHaveAttribute('aria-disabled', 'false');
+    await advanced(page).getByRole('button', { name: button, exact: true }).click();
+    await expect(advanced(page)).toHaveCount(0);
+  }
+  await add.click();
+  await top(page).getByRole('button', { name: 'VPN Options' }).click();
+  await tab(page, 'Identity').click();
+  await expect(field(page, 'Gateway')).toHaveValue('vpn.example.com');
+  await editor(page).getByRole('button', { name: 'Advanced…' }).click();
+  await expect(mppe).toBeChecked();
+  // without a method that can be encrypted the box is grey, and the others come back
+  for (const name of ['MSCHAP', 'MSCHAPv2']) await method(name).locator('.tick').click();
+  await expect(mppe).toBeDisabled();
+  await expect(mppe).toBeChecked();
+  await expect(method('PAP')).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('Network: OpenVPN has four ways to sign in, and a static key has no TLS page in Advanced', async ({ page }) => {
+  await open(page);
+  await addPlugin(page, 'OpenVPN');
+  await expect(field(page, 'Gateway')).toHaveAttribute('aria-invalid', 'true');
+  await field(page, 'Gateway').fill('vpn.example.com');
+  await expect(field(page, 'Gateway')).not.toHaveAttribute('aria-invalid');
+  await expect(editor(page).getByRole('button', { name: 'Add', exact: true })).toHaveAttribute('title', 'Invalid setting Identity: ca: No certificate set');
+  const pick = async (label: string, to: string, inside = editor(page)) => {
+    await inside.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('menuitem', { name: to, exact: true }).click();
+  };
+  const press = (name: string) => advanced(page).getByRole('button', { name, exact: true }).click();
+  await expect(editor(page).getByRole('button', { name: 'User private key' })).toBeDisabled();
+  await pick('Type', 'Password');
+  await expect(field(page, 'User name')).toBeVisible();
+  await expect(editor(page).getByRole('button', { name: 'User private key' })).toHaveCount(0);
+
+  await editor(page).getByRole('button', { name: 'Advanced…' }).click();
+  const port = advanced(page).getByRole('spinbutton', { name: 'Use custom gateway port' });
+  await expect(port).toBeDisabled();
+  await advanced(page).getByRole('checkbox', { name: 'Use custom gateway port' }).click();
+  await port.fill('443');
+  await advanced(page).getByRole('tab', { name: 'TLS Authentication' }).click();
+  await pick('Server Certificate Check', 'Verify name exactly', advanced(page));
+  await expect(advanced(page).getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+  await field(page, 'Subject Match').fill('server');
+  await advanced(page).getByRole('tab', { name: 'Security' }).click();
+  const crl = (from: string) => advanced(page).getByRole('checkbox', { name: `Verify CRL from ${from}` });
+  await crl('file').click();
+  await crl('directory').click();
+  await expect(crl('file')).not.toBeChecked();
+  await press('Apply');
+
+  await pick('Type', 'Static Key');
+  await editor(page).getByRole('button', { name: 'Advanced…' }).click();
+  await expect(port).toHaveValue('443');
+  await expect(advanced(page).getByRole('tab')).toHaveText(['General', 'Security', 'Proxies', 'Misc']);
+});
+
 test('Network: a file that is no VPN is refused', async ({ page }) => {
   await open(page);
   await top(page).getByRole('button', { name: 'Add VPN' }).click();

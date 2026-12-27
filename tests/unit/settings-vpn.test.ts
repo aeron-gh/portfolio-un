@@ -50,6 +50,16 @@ describe('a WireGuard connection', () => {
     expect(wrongPage({ ...newVpn('1', 'VPN 1'), ip4: { ...vpn.ip4, dns: 'x' } })).toBe('IPv4');
     expect(wrongPage({ ...vpn, ip4: { ...vpn.ip4, dns: 'x' }, ip6: { ...vpn.ip6, dns: 'x' } })).toBe('IPv6');
   });
+  test('a PPTP one saves with a name and any gateway, an OpenVPN one never does without its files', () => {
+    const wrong = (kind: 'pptp' | 'openvpn', values = {}, name = 'VPN 1') => wrongPage({ ...newVpn('1', name, kind), values });
+    expect(wrong('pptp')).toBe('Identity: gateway');
+    expect(wrong('pptp', { gateway: 'a b' })).toBeUndefined();
+    expect(wrong('pptp', { gateway: 'vpn.example.com' })).toBeUndefined();
+    expect(wrong('pptp', { gateway: 'vpn.example.com' }, '')).toBe('Identity');
+    expect(wrong('openvpn')).toBe('Identity: remote');
+    expect(wrong('openvpn', { gateway: 'vpn.example.com' })).toBe('Identity: ca: No certificate set');
+    expect(wrong('openvpn', { gateway: 'vpn.example.com', type: 'Static Key' })).toBe('Identity: static-key');
+  });
   test('a file that is no VPN is refused in the words of the last plugin asked', () => {
     expect(importError('README.md')).toBe('unknown PPTP file extension');
     expect(importError('wg0.conf')).toBe('not a valid PPTP configuration file');
