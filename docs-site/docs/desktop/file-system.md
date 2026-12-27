@@ -42,7 +42,7 @@ throws everything away on purpose: a bad entry would otherwise crash every visit
 │   ├── Downloads/  Music/  Public/  Templates/  Videos/
 │   ├── Pictures/       abhishek.avif, Wallpapers/
 │   ├── Projects/       one folder per project: README.md and a link file
-│   ├── Open-Source/    one file per project, listing merged pull requests
+│   ├── Open-Source/    one file per repo, listing every merged pull request
 │   ├── snap/firefox/
 │   ├── .bashrc  .profile  .bash_logout
 │   └── .config/  .cache/  .local/share/Trash/

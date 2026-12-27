@@ -233,10 +233,10 @@
     <p class="headline">{a.summary}</p>
     <div class="description">
       {#if a.description !== a.summary}<p>{a.description.replace(a.summary, '').trim()}</p>{/if}
-      {#if a.prs?.featured.length}
-        <p>Some of the merged pull requests:</p>
-        <ul>{#each a.prs.featured as pr (pr.number)}<li><button class="link" onclick={() => openUrl(pr.url)}>#{pr.number} {pr.title}</button></li>{/each}</ul>
-      {/if}
+      {#each a.prs?.repos ?? [] as { repo, prs } (repo)}
+        <p>Merged pull requests in {repo} ({prs.length}):</p>
+        <ul>{#each prs as pr (pr.number)}<li><button class="link" onclick={() => openUrl(`https://github.com/${repo}/pull/${pr.number}`)}>#{pr.number} {pr.title}</button></li>{/each}</ul>
+      {/each}
     </div>
   </div>
 {/snippet}
@@ -483,7 +483,7 @@
   .links { display: flex; flex-direction: column; gap: 4px; }
   .description { margin-top: 24px; line-height: 1.5; }
   .description p { margin: 0 0 12px; }
-  .description ul { margin: 0; padding-left: 20px; }
+  .description ul { margin: 0 0 24px; padding-left: 20px; }
 
   /* Manage (manage_page.dart): the updates row, then the installed apps in one bordered group. */
   .manage-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

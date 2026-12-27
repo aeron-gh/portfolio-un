@@ -54,7 +54,7 @@ describe('seed', () => {
     expect(fs.read('~/Documents/skills.md')).toContain('Kubernetes');
   });
 
-  test('every project has a README and a link to its repo; open-source notes list real PRs', () => {
+  test('every project has a README and a link to its repo', () => {
     for (const b of profile.building) expect(fs.read(`~/Projects/${b.id}/README.md`)).toContain(b.title);
     const first = profile.building[0];
     const repo = first.links.find((l) => l.label === 'Repo')!.href;
@@ -62,10 +62,13 @@ describe('seed', () => {
     expect(shortcut.mime).toBe('application/x-desktop');
     expect(shortcut.content).toContain('Type=Link');
     expect(shortcut.content).toContain(`URL=${repo}`);
-    const p4c = fs.read('~/Open-Source/p4c.md');
-    const pr = (snapshot as unknown as GithubData).prs.find((p) => p.repo === 'p4lang/p4c' && p.number === 5707)!;
-    expect(p4c).toContain(pr.title);
-    expect(p4c).toContain(pr.url);
+  });
+
+  test('Open-Source has one file per repo, and every merged PR is in its file', () => {
+    expect(fs.list('~/Open-Source').map((n) => n.name)).toEqual(['behavioral-model.md', 'kthena.md', 'open-p4studio.md', 'p4c.md', 'thanos.md', 'volcano.md']);
+    for (const pr of snapshot.prs) {
+      expect(fs.read(`~/Open-Source/${pr.repo.split('/')[1]}.md`)).toContain(`#${pr.number} ${pr.title}\n  ${pr.url}`);
+    }
   });
 
   test('pictures point at the built image URLs', () => {

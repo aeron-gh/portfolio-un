@@ -101,3 +101,16 @@ export function findPr(data: GithubData, repo: string, number: number): RawPr | 
   const r = repo.toLowerCase();
   return data.prs.find((p) => p.repo.toLowerCase() === r && p.number === number);
 }
+
+export type RepoPrs = { repo: string; prs: RawPr[] };
+
+/** Every merged PR by repo: the busiest repo first, the newest PR first. With an owner, only that account's repos. */
+export function mergedByRepo(data: GithubData, owner?: string): RepoPrs[] {
+  return Object.entries(Object.groupBy(data.prs, (p) => p.repo))
+    .map(([repo, prs]) => ({ repo, prs: prs!.toSorted((a, b) => b.mergedAt.localeCompare(a.mergedAt)) }))
+    .filter((g) => !owner || g.repo.startsWith(`${owner}/`))
+    .sort((a, b) => b.prs.length - a.prs.length || a.repo.localeCompare(b.repo));
+}
+
+/** The GitHub account in a block's meta line: "p4lang/p4c · C++" → "p4lang". */
+export const accountOf = (meta: string) => meta.split(' · ')[0].split('/')[0];

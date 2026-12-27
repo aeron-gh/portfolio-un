@@ -24,7 +24,7 @@ app:
 
 | From the profile | In App Center |
 | --- | --- |
-| `oss` blocks | Publisher = the GitHub account, merged pull requests, the newest one's date as **Last updated**, three featured PRs |
+| `oss` blocks | Publisher = the GitHub account, merged pull requests, the newest one's date as **Last updated**, every PR grouped by repo |
 | `building` blocks | Publisher from the Repo link, the status in place of a rating |
 | `earlier` rows | A short app with its one link |
 

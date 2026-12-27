@@ -1,13 +1,13 @@
 {
-  "fetchedAt": "2026-12-23T06:19:08.364Z",
-  "total": 112,
+  "fetchedAt": "2026-12-27T08:27:24.994Z",
+  "total": 118,
   "firstMergedAt": "2026-06-21T21:03:22Z",
   "latest": {
-    "repo": "p4lang/p4c",
-    "number": 6227,
-    "title": "[P4TC] Handle nine-byte and zero-width header fields",
-    "mergedAt": "2026-12-22T22:12:00Z",
-    "url": "https://github.com/p4lang/p4c/pull/6227"
+    "repo": "p4lang/behavioral-model",
+    "number": 1536,
+    "title": "Fix set_toeplitz_hash_key crashing runtime_CLI on wrong input",
+    "mergedAt": "2026-12-25T18:32:44Z",
+    "url": "https://github.com/p4lang/behavioral-model/pull/1536"
   },
   "perDay": {
     "2026-06-21": 1,
@@ -80,15 +80,17 @@
     "2026-12-16": 2,
     "2026-12-17": 4,
     "2026-12-21": 1,
-    "2026-12-22": 1
+    "2026-12-22": 1,
+    "2026-12-24": 4,
+    "2026-12-25": 2
   },
   "perRepo": {
-    "p4lang/p4c": 52,
+    "p4lang/p4c": 56,
     "volcano-sh/volcano": 10,
     "thanos-io/thanos": 4,
     "volcano-sh/kthena": 38,
     "p4lang/open-p4studio": 1,
-    "p4lang/behavioral-model": 7
+    "p4lang/behavioral-model": 9
   },
   "prs": [
     {
@@ -874,6 +876,48 @@
       "title": "[P4TC] Handle nine-byte and zero-width header fields",
       "mergedAt": "2026-12-22T22:12:00Z",
       "url": "https://github.com/p4lang/p4c/pull/6227"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6203,
+      "title": "[P4Testgen] Handle variable-offset slices",
+      "mergedAt": "2026-12-24T09:42:35Z",
+      "url": "https://github.com/p4lang/p4c/pull/6203"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6202,
+      "title": "Put named arguments in parameter order for eBPF and uBPF",
+      "mergedAt": "2026-12-24T09:51:46Z",
+      "url": "https://github.com/p4lang/p4c/pull/6202"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6229,
+      "title": "[P4TC] Put named arguments in parameter order",
+      "mergedAt": "2026-12-24T12:23:52Z",
+      "url": "https://github.com/p4lang/p4c/pull/6229"
+    },
+    {
+      "repo": "p4lang/p4c",
+      "number": 6103,
+      "title": "Format the original source in p4fmt",
+      "mergedAt": "2026-12-24T15:55:14Z",
+      "url": "https://github.com/p4lang/p4c/pull/6103"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1534,
+      "title": "Fix mc_dump printing the wrong ports for LAGs",
+      "mergedAt": "2026-12-25T18:31:52Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1534"
+    },
+    {
+      "repo": "p4lang/behavioral-model",
+      "number": 1536,
+      "title": "Fix set_toeplitz_hash_key crashing runtime_CLI on wrong input",
+      "mergedAt": "2026-12-25T18:32:44Z",
+      "url": "https://github.com/p4lang/behavioral-model/pull/1536"
     }
   ]
 }

@@ -2,7 +2,7 @@ import type { Excludes } from '../lib/github';
 
 // Text fields may use **bold** and [text](https://link). The lede may also use {since} and {total}.
 
-export type PreviewKind = 'opentrail' | 'partlore' | 'collab' | 'ttt';
+export type PreviewKind = 'opentrail' | 'partlore' | 'ghwatch' | 'ubuntu' | 'bolo' | 'icpc' | 'collab' | 'ttt';
 export type Link = { label: string; href: string };
 export type FeaturedPr = { repo: string; number: number };
 export type OssBlock = {
@@ -81,8 +81,9 @@ export const profile: Profile = {
   lede:
     "Since {since} I've had **{total} pull requests merged** across CNCF projects " +
     '([Volcano](https://github.com/volcano-sh/volcano), [Kthena](https://github.com/volcano-sh/kthena), ' +
-    '[Thanos](https://github.com/thanos-io/thanos)) and [p4c](https://github.com/p4lang/p4c), the P4 compiler, ' +
-    "where I'm a member of the p4lang org. I also build my own tools at " +
+    '[Thanos](https://github.com/thanos-io/thanos)) and [p4c](https://github.com/p4lang/p4c), the P4 compiler. ' +
+    "I'm a member of the [p4lang](https://github.com/p4lang) and [volcano-sh](https://github.com/volcano-sh) orgs. " +
+    'I also build my own tools at ' +
     '[aeron-playground](https://github.com/aeron-playground).',
   contributingTo: ['P4 Compiler', 'Volcano', 'Kthena', 'Thanos'],
 
@@ -96,19 +97,23 @@ export const profile: Profile = {
       meta: 'p4lang/p4c · C++',
       description:
         'The reference compiler for P4, a language for programming how network devices process packets. ' +
-        'I work on type checks in the frontend, parser semantics, and the BMv2, DPDK and Tofino backends.',
+        'I work on type checks in the frontend, parser semantics, and the BMv2, DPDK and Tofino backends. ' +
+        'I also fix BMv2 itself, the software switch that runs P4 programs.',
       featured: [
         { repo: 'p4lang/p4c', number: 5707 },
         { repo: 'p4lang/p4c', number: 5705 },
         { repo: 'p4lang/p4c', number: 5695 },
       ],
-      all: { label: 'All my p4c pull requests', href: 'https://github.com/p4lang/p4c/pulls?q=is%3Apr+is%3Amerged+author%3Aaeron-gh' },
+      all: {
+        label: 'All my P4 pull requests',
+        href: 'https://github.com/search?q=is%3Apr+is%3Amerged+author%3Aaeron-gh+org%3Ap4lang&type=pullrequests',
+      },
       open: true,
     },
     {
       id: 'volcano',
       title: 'Volcano & Kthena',
-      tag: 'cncf',
+      tag: 'cncf · member',
       meta: 'volcano-sh · Go',
       description:
         'Volcano is a CNCF batch scheduler for Kubernetes. Kthena is its platform for serving AI models. ' +
@@ -172,9 +177,66 @@ export const profile: Profile = {
       ],
       preview: 'opentrail',
     },
+    {
+      id: 'gh-watch',
+      title: 'gh-watch',
+      meta: 'TypeScript · CLI · Omarchy',
+      status: 'Released',
+      description:
+        'See what is happening on GitHub for the repos and people you care about. It is a command line tool, ' +
+        'an extension for the gh CLI, and a widget for the Omarchy bar, all on one shared core.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-playground/gh-watch' },
+        { label: 'Site', href: 'https://aeron-playground.github.io/gh-watch/' },
+      ],
+      preview: 'ghwatch',
+    },
+    {
+      id: 'portfolio',
+      title: 'Ubuntu in the browser',
+      meta: 'Svelte · Astro · TypeScript',
+      status: 'Live',
+      description:
+        'This site comes with an Ubuntu 26.04 desktop that runs in the browser: Files, Firefox, Terminal, App Center, ' +
+        'a login screen, and windows you can move, tile and switch between.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/portfolio-un' },
+        { label: 'Open', href: 'https://mraeron.tech/desktop/' },
+      ],
+      preview: 'ubuntu',
+    },
+    {
+      id: 'bolo',
+      title: 'MandiPlus Bolo',
+      meta: 'TypeScript · Next.js · SQLite',
+      status: 'Live',
+      description:
+        'Voice billing for traders in a mandi, an Indian wholesale market. You speak in Hindi or Hinglish, and it makes ' +
+        'the bill, splits the payment into cash, UPI and credit, and updates the ledger.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/bolo_mandi' },
+        { label: 'Site', href: 'https://bolomandi.vercel.app' },
+      ],
+      preview: 'bolo',
+    },
+    {
+      id: 'icpc-team-finder',
+      title: 'ICPC India Team Finder',
+      meta: 'JavaScript · Static site',
+      status: 'Live',
+      description:
+        'An unofficial page with the ICPC India 2026 lists in one place. Search for a team to see its rank, where it was ' +
+        'selected, and links to its submissions.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/icpc-india-2026-team-finder' },
+        { label: 'Site', href: 'https://icpc-india-2026-team-finder.vercel.app' },
+      ],
+      preview: 'icpc',
+    },
   ],
 
   earlier: [
+    { title: 'AI Component Builder', description: 'React components from a written description', href: 'https://github.com/aeron-gh/ai-component-builder21st' },
     { title: 'CollabCode', description: 'Real-time collaborative editor', href: 'https://aeron-gh.github.io/collabcode/', preview: 'collab' },
     { title: 'TicTacToe', description: 'Terminal game in C++', href: 'https://github.com/aeron-gh/tictactoe', preview: 'ttt' },
   ],

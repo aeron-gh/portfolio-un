@@ -27,10 +27,15 @@ describe('open source section', () => {
     for (const block of profile.oss) {
       for (const f of block.featured) {
         const pr = snapshot.prs.find((p) => p.repo === f.repo && p.number === f.number)!;
-        const link = document.querySelector(`#oss .prs a[href="${pr.url}"]`);
+        const link = document.querySelector(`#oss .acc-inner > .prs a[href="${pr.url}"]`);
         expect(link?.textContent).toContain(pr.title);
       }
     }
+  });
+
+  test('the folded lists hold every merged PR once', () => {
+    const urls = [...document.querySelectorAll('#oss .every a')].map((a) => a.getAttribute('href')!);
+    expect(urls.toSorted()).toEqual(snapshot.prs.map((p) => p.url).toSorted());
   });
 
   test('only blocks marked open start open, and buttons say so', () => {
