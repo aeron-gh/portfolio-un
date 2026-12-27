@@ -20,8 +20,8 @@ There are two jobs, and they run side by side.
 | Step | Command | Why |
 | --- | --- | --- |
 | Install | `bun install --frozen-lockfile` | Installs exactly what `bun.lock` lists. If `package.json` and the lockfile disagree, it fails instead of quietly changing versions |
-| Type check | `bun run check` | `astro check` type-checks `.astro`, `.svelte` and `.ts` files together |
-| Unit tests | `bun test tests/unit` | The fast rule tests |
+| Type check | `bun run check` | `astro check` type-checks `.astro` and `.ts` files. It does not look inside `.svelte` files |
+| Unit tests | `bun test tests/unit` | The fast rule tests, and that every name a `.svelte` file uses is declared |
 | Build | `bun run build:site` | Builds the site into `dist/` as production does. Job 2 builds the docs |
 | Build checks | `bun test tests/build` | HTML checks and the [size budgets](./testing.md#size-budgets) |
 | Install Chromium | `bunx playwright install --with-deps chromium` | Playwright's own browser and the system libraries it needs |
