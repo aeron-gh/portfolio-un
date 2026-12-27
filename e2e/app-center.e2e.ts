@@ -77,12 +77,12 @@ test('an open source page lists every merged pull request, by repo', async ({ pa
 test('Cancel stops an install, and Open opens the project in a new tab', async ({ page }) => {
   const win = await openAppCenter(page);
   await win.locator('.banner').first().getByRole('button', { name: 'P4 compiler' }).click();
-  await win.getByRole('button', { name: 'Install' }).click();
-  await win.getByRole('button', { name: 'Cancel' }).click();
-  await expect(win.getByRole('button', { name: 'Install' })).toBeVisible();
-  await win.getByRole('button', { name: 'Install' }).click();
+  await win.getByRole('button', { name: 'Install', exact: true }).click();
+  await win.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(win.getByRole('button', { name: 'Install', exact: true })).toBeVisible();
+  await win.getByRole('button', { name: 'Install', exact: true }).click();
   const popup = page.waitForEvent('popup');
-  await win.getByRole('button', { name: 'Open' }).click({ timeout: 10_000 });
+  await win.getByRole('button', { name: 'Open', exact: true }).click({ timeout: 10_000 });
   expect((await popup).url()).toBe('https://github.com/p4lang/p4c');
 });
 

@@ -33,3 +33,5 @@ describe('the English stemmer (Snowball 3.0.1)', () => {
     expect(stem('2026')).toBe('2026');
   });
 });
+
+test('a word that is also a built-in object name is stemmed like any other', () => expect(stem('constructor')).toBe('constructor'));

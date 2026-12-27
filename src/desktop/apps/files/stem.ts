@@ -127,7 +127,7 @@ function step5(w: string[], p1: number, p2: number): string[] {
 }
 
 export function stem(word: string): string {
-  if (word in EXCEPTIONS) return EXCEPTIONS[word];
+  if (Object.hasOwn(EXCEPTIONS, word)) return EXCEPTIONS[word];
   let w = [...word];
   if (w.length < 3) return word;
   // prelude: a y that starts the word or follows a vowel is a consonant (Y).

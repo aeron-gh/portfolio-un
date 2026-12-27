@@ -43,7 +43,7 @@ export function buildSeed(input: SeedInput): FsNode {
     '',
     '- Documents/about.md: who I am',
     '- Projects: what I am building',
-    '- Open-Source: every pull request I got merged',
+    '- Open-Source: my merged pull requests',
     '- Terminal: try `cat ~/Documents/contact.md`',
     '',
   ].join('\n');
