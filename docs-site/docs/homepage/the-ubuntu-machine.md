@@ -19,6 +19,14 @@ The homepage can turn into a full Ubuntu desktop and back, without leaving the p
 On phones (no hover, or narrower than 720px) the machine shows a hint instead: the desktop is made for a keyboard and
 a mouse.
 
+## Reset the desktop
+
+The desktop saves a visitor's files and settings in their browser. Once it has saved something, the line under the
+miniature shows **Reset the desktop**. It asks first, then deletes every saved key that starts with `ubuntu.`, so the
+next boot starts fresh. The homepage's own theme stays.
+
+The link is here and not in the desktop's Settings, because real Ubuntu has no such button.
+
 ## How it works
 
 The homepage side is `src/scripts/machine.ts`; the desktop side is `src/desktop/embed.ts`. The desktop runs in an

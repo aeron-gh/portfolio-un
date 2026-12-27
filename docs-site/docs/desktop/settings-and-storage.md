@@ -76,8 +76,9 @@ and nothing breaks.
 
 ## Starting fresh
 
-To reset the desktop on your own browser, open the browser's developer tools, then go to **Application → Local
-Storage**, and delete the keys that start with `ubuntu.`. Or run this in the console on the site:
+**Reset the desktop** on the homepage, under the small picture of the desktop, deletes every key that starts with
+`ubuntu.` (see [The Ubuntu machine](../homepage/the-ubuntu-machine.md#reset-the-desktop)). To do the same by hand, run
+this in the browser's console on the site:
 
 ```js
 Object.keys(localStorage).filter((k) => k.startsWith('ubuntu.')).forEach((k) => localStorage.removeItem(k));

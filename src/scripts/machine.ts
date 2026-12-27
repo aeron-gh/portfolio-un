@@ -1,5 +1,5 @@
 // Homepage side of the Ubuntu machine: grow from the miniature, boot the desktop in an iframe,
-// shrink back on exit, error + retry, prefetch, and the phone fallback.
+// shrink back on exit, error + retry, prefetch, the phone fallback, and resetting what the desktop saved.
 import { DESKTOP_PREFETCH, DESKTOP_URL } from '../lib/desktop-assets';
 import { toast } from './toast';
 
@@ -142,6 +142,7 @@ async function shutdown() {
   if (errorPanel) errorPanel.hidden = true;
   document.documentElement.classList.remove('desk-open');
   setPageInert(false);
+  showReset();
   state = 'off';
   returnFocus?.focus();
 }
@@ -172,6 +173,28 @@ errorPanel?.querySelector('[data-desk-retry]')?.addEventListener('click', () => 
   loadFrame();
 });
 errorPanel?.querySelector('[data-desk-close]')?.addEventListener('click', () => void shutdown());
+
+// "Reset the desktop" shows once the desktop has saved something in this browser.
+const reset = document.querySelector<HTMLElement>('[data-reset]');
+function savedKeys(): string[] {
+  try {
+    return Object.keys(localStorage).filter((k) => k.startsWith('ubuntu.'));
+  } catch {
+    return []; // storage blocked: nothing was saved either
+  }
+}
+function showReset() {
+  if (reset) reset.hidden = !savedKeys().length;
+}
+window.addEventListener('pageshow', showReset); // the Back button brings a page back without loading it again
+// ponytail: a desktop open in another tab keeps its own copy and saves it again on its next change
+reset?.querySelector('button')?.addEventListener('click', () => {
+  if (!window.confirm('Reset the desktop? This deletes the files and settings you changed in it.')) return;
+  savedKeys().forEach((k) => localStorage.removeItem(k));
+  showReset();
+  document.querySelector<HTMLElement>('[data-mini]')?.focus(); // the button is gone, so the focus needs a new place
+  toast('The desktop is reset');
+});
 
 // Prefetch on intent (pointer over a boot trigger) or after 3 s idle. Never on phones or Save-Data.
 let prefetched = false;

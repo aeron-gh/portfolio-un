@@ -26,8 +26,8 @@ is a small change in one file.
 | 4 | **Settings**, **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store that already exists. Wi-Fi, Bluetooth, Displays, Sound, Power, Multitasking, Appearance, Apps, Notifications, Search, Ubuntu Desktop, Mouse & Touchpad, Privacy & Security and System are done, the others come next. It adds Privacy → "Reset this computer". App Center lists the projects as apps to install. Music plays the Spotify playlist |
 
 When an app is built, the greyed-out desktop menu items that need it (Show in Files, Open in Terminal, Properties,
-Change Background…) turn on too. Real Files has no "Reset" menu item, so putting the files back to the seed waits for
-Settings → Privacy. Until then, clearing the site's data in the browser does it.
+Change Background…) turn on too. Real Ubuntu has no button that puts everything back to the start, so that one is on the
+homepage: [Reset the desktop](./homepage/the-ubuntu-machine.md#reset-the-desktop).
 
 ### Adding an app
 
