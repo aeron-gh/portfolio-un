@@ -10,7 +10,8 @@
   import { groupByApp } from '../system/notifications';
   import { acknowledgeAll, clearAll, notifications } from '../system/notifications.svelte';
   import { settings, wallNow } from '../system/settings.svelte';
-  import { closePanel } from './panel.svelte';
+  import { closePanel, panel } from './panel.svelte';
+  import { session } from '../system/session.svelte';
   let layer: Layer | undefined;
 
   let box = $state<HTMLElement>();
@@ -21,7 +22,7 @@
   let expanded = $state<string | null>(null);
   const groups = $derived(groupByApp(notifications.list));
   const labels = $derived(todayLabels(today, inUse.tag));
-  const opener = document.activeElement as HTMLElement | null;
+  const greeter = session.state === 'login'; // it shows the month only
 
   $effect(() => {
     if (notifications.list.some((n) => !n.acknowledged)) acknowledgeAll(); // shown here, so nothing is unseen
@@ -34,7 +35,7 @@
   onMount(() => {
     layer = openLayer();
     // panel.js _toggleMenu: opened by its key, the first thing in it has the focus.
-    if (opener?.closest('.panel')) box!.focus();
+    if (!panel.byKey) box!.focus();
     else box!.querySelector<HTMLElement>('.message-view > .message > .box, .cover, .column button:enabled')!.focus();
     const t = setInterval(() => (now = Date.now()), 60_000);
     const away = (e: PointerEvent) => {
@@ -46,7 +47,6 @@
       layer?.close();
       clearInterval(t);
       removeEventListener('pointerdown', away, true);
-      if (opener?.isConnected) opener.focus();
     };
   });
 
@@ -63,8 +63,8 @@
 <svelte:window {onkeydown} />
 
 <!-- boxpointer.js centres it under the clock, in the middle of the work area, and floors the x. -->
-<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {middleShift()}px)">
-  <section class="message-list" aria-label="Notifications">
+<div class="date-menu" bind:this={box} role="dialog" aria-label="Date and time" tabindex="-1" style:left="calc(50% + {greeter ? 0 : middleShift()}px)">
+  {#if !greeter}<section class="message-list" aria-label="Notifications">
     {#if groups.length}
       <div class="message-view">
         {#each groups as g (g.app)}
@@ -101,20 +101,20 @@
     <div class="controls">
       {#if groups.length}<button class="clear" aria-label="Clear all notifications" onclick={clear}>Clear</button>{/if}
     </div>
-  </section>
+  </section>{/if}
   <div class="column">
     <!-- dateMenu.js: the Today button takes no clicks while today is selected, and St dims it. -->
     <button class="today-button" disabled={sameDay(selected, today)} onclick={() => (selected = new Date(now))}>
       <span class="day-label">{labels.day}</span>
       <span class="date-label">{labels.date}</span>
     </button>
-    <Calendar {today} bind:selected />
-    <div class="events">
+    <Calendar {today} bind:selected fixed={greeter} />
+    {#if !greeter}<div class="events">
       <span class="events-title">{eventsTitle(selected, today, inUse.tag)}</span>
       <span class="event-placeholder">No Events</span>
     </div>
     <!-- Shown when GNOME Clocks is installed. Until we have Clocks, a click just closes the menu. -->
-    <button class="world-clocks" onclick={closePanel}>Add World Clocks…</button>
+    <button class="world-clocks" onclick={closePanel}>Add World Clocks…</button>{/if}
   </div>
 </div>
 

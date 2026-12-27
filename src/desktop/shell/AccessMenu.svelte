@@ -3,6 +3,7 @@
 <script lang="ts">
   // The accessibility button and its menu (status/accessibility.js, ATIndicator).
   import { access, updateAccess } from '../system/access.svelte';
+  import { session } from '../system/session.svelte';
   import { launch } from '../wm/wm.svelte';
   import type { MenuItem } from './menu';
   import { hideOverview } from './overview.svelte';
@@ -25,10 +26,10 @@
   const isOn = (id: string) => (id === 'textScale' ? access.textScale > 1 : access[id as 'zoom']);
   const visible = $derived(access.menu || SWITCHES.some(([id]) => isOn(id)));
 
+  const more: MenuItem[] = [{ kind: 'separator' }, { kind: 'item', id: '/settings', label: 'Accessibility Settings' }];
   const items: MenuItem[] = $derived([
     ...SWITCHES.map(([id, label]): MenuItem => ({ kind: 'item', id, label, on: isOn(id) })),
-    { kind: 'separator' },
-    { kind: 'item', id: '/settings', label: 'Accessibility Settings' },
+    ...(session.state === 'session' ? more : []),
   ]);
 
   function activate(id: string) {

@@ -92,7 +92,7 @@ describe('real Ubuntu assets', () => {
   test('an icon only a later-loaded part draws is kept with it, so the login does not load its address', () => {
     const names = (dir: string) => readdirSync(dir).map((f) => f.replace('-symbolic.svg', '')).sort();
     expect(names('src/desktop/shell/icons')).toEqual([
-      'accessibility-menu', 'application-vnd.snap', 'bluetooth-active', 'bluetooth-disabled', 'check', 'dark-mode', 'display-brightness', 'group-collapse', 'media-playback-pause', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand', 'object-select',
+      'accessibility-bounce-keys', 'accessibility-high-contrast', 'accessibility-large-text', 'accessibility-menu', 'accessibility-mouse-keys', 'accessibility-screen-reader', 'accessibility-slow-keys', 'accessibility-sticky-keys', 'accessibility-visual-alerts', 'accessibility-zoom', 'application-vnd.snap', 'bluetooth-active', 'bluetooth-disabled', 'check', 'dark-mode', 'display-brightness', 'group-collapse', 'input-keyboard', 'media-playback-pause', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand', 'object-select',
       'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'record-screen', 'screenshooter', 'system-lock-screen', 'system-log-out', 'system-reboot', 'system-shutdown', 'window-close',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([

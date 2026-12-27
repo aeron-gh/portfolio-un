@@ -14,9 +14,9 @@
     onactivate: (id: string) => void;
     children: Snippet;
   } = $props();
-  const open = $derived(panel.open === name);
   let button = $state<HTMLElement>();
-  const close = () => panel.open === name && closePanel();
+  const open = $derived(panel.open === name && !button?.closest('[inert]')); // the lock screen has a second one
+  const close = () => open && closePanel();
   onDestroy(close);
 
   /** With the button's 3px see-through border, as the Shell counts it. */
@@ -29,8 +29,9 @@
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const all = [...document.querySelectorAll<HTMLElement>('[data-panel-button]')];
-    panel.open = all[all.indexOf(button!) + (e.key === 'ArrowLeft' ? -1 : 1)].dataset.panelButton as PanelMenu;
+    const all = [...button!.closest('.panel')!.querySelectorAll<HTMLElement>('[data-panel-button]')];
+    const to = all[all.indexOf(button!) + (e.key === 'ArrowLeft' ? -1 : 1)];
+    if (to) panel.open = to.dataset.panelButton as PanelMenu;
   }
 </script>
 

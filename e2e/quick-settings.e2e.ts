@@ -36,7 +36,6 @@ test('the system button opens Quick Settings: system row, sliders, the seven til
   expect([box.x, box.y, box.width]).toEqual([1280 - 6 - 402, 38, 402]);
   await page.keyboard.press('Escape');
   await expect(qs).toHaveCount(0);
-  await expect(page.locator('.panel .status')).toBeFocused();
 });
 
 test('Night Light warms the screen, Dark Style switches the theme, Do Not Disturb shows its icon', async ({ page }) => {

@@ -4,7 +4,8 @@
   import { dayHeadings, monthGrid, monthLabel, weekNumber, weekStart } from '../system/calendar';
   import { prefs } from '../system/prefs.svelte';
 
-  let { today, selected = $bindable() }: { today: Date; selected: Date } = $props();
+  /** fixed: its days take no clicks (calendar.js, without a source of events). */
+  let { today, selected = $bindable(), fixed = false }: { today: Date; selected: Date; fixed?: boolean } = $props();
 
   const start = $derived(prefs.weekStartDay || weekStart(inUse.tag)); // Sunday as 7 does the work of 0
   const headings = $derived(dayHeadings(start, inUse.tag));
@@ -34,6 +35,7 @@
       {/if}
       <button
         class="day"
+        disabled={fixed}
         class:weekend={d.weekend}
         class:other-month={!d.inMonth}
         class:today={d.today}
@@ -51,7 +53,7 @@
   .month-header { display: flex; align-items: center; justify-content: space-between; }
   .pager { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 999px; }
   .month-label { width: 10em; padding: 8px 0; border-radius: 999px; text-align: center; font-weight: 500; }
-  .pager:hover, .day:hover { background: var(--cal-hover); }
+  .pager:hover, .day:enabled:hover { background: var(--cal-hover); }
   .grid { display: grid; grid-template-columns: repeat(7, auto); justify-content: center; }
   .numbers { grid-template-columns: repeat(8, auto); }
   /* Yaru's last typography rule makes all three regular. */
@@ -61,6 +63,8 @@
   .day.weekend { color: var(--cal-weekend); }
   .day.other-month { color: color-mix(in srgb, var(--pop-fg) 50%, transparent); }
   .day.selected { background: var(--cal-selected); }
+  .day:disabled { color: var(--fg-insensitive); }
   .day.today { background: var(--accent); color: #fff; }
+  .day.today:disabled { background: color-mix(in srgb, var(--accent) 90%, #000); }
   button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
 </style>

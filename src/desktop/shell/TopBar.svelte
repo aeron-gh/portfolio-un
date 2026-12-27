@@ -8,10 +8,11 @@
   import { overview, toggleOverview } from './overview.svelte';
   import type { Component } from 'svelte';
   import { prefs } from '../system/prefs.svelte';
-  import { loadStatusMenus } from './surfaces';
-  import { hoverPanel, panel, togglePanel } from './panel.svelte';
+  import { loadDateMenu, loadQuickSettings, loadStatusMenus } from './surfaces';
+  import { closePanel, greeter, hoverPanel, panel, togglePanel } from './panel.svelte';
   import { statusIcons } from './status';
   import { unseen } from '../system/notifications.svelte';
+  import { session } from '../system/session.svelte';
   import { workspaceCount } from '../wm/windows';
   import { middleShift, wm } from '../wm/wm.svelte';
 
@@ -23,9 +24,10 @@
   const parts = $derived(mode === 'session' ? { weekday: settings.clockWeekday, date: settings.clockDate, seconds: settings.clockSeconds } : {});
   const clock = $derived(formatClock(now, settings.clock24, inUse.tag, parts));
   // Night Light and Do Not Disturb belong to the logged-in user; the login screen has its own (off).
-  const icons = $derived(statusIcons({ ...settings, nightLight: mode !== 'login' && devices.nightLight, dnd: mode !== 'login' && settings.dnd, online: devices.online, battery: devices.battery }));
-  const qsOpen = $derived(mode === 'session' && panel.open === 'quick-settings');
-  const dmOpen = $derived(mode === 'session' && panel.open === 'date-menu');
+  const icons = $derived(statusIcons({ ...settings, nightLight: mode !== 'login' && devices.nightLight, dnd: mode === 'login' ? greeter.dnd : settings.dnd, online: devices.online, battery: devices.battery }));
+  const open = $derived(mode === session.state ? panel.open : null); // under the lock screen there is a second bar
+  const qsOpen = $derived(open === 'quick-settings');
+  const dmOpen = $derived(open === 'date-menu');
   // The dot by the clock: notifications nobody has seen, hidden while Do Not Disturb is on.
   const dot = $derived(mode === 'session' && !settings.dnd && unseen() > 0);
   const count = $derived(workspaceCount(wm));
@@ -38,14 +40,20 @@
   });
   $effect(() => watchDevices());
   // The keyboard layouts have a button when there are two or more, Accessibility once it was used.
-  const more = $derived(mode === 'session' && (prefs.access || prefs.sources.includes(',')));
+  const more = $derived(prefs.access || prefs.sources.includes(','));
   let StatusMenus = $state.raw<Component | null>(null);
+  let QuickSettings = $state.raw<Component | null>(null);
+  let DateMenu = $state.raw<Component | null>(null);
   $effect(() => {
     if (more && !StatusMenus) loadStatusMenus().then((m) => (StatusMenus = m.default)).catch(() => {});
   });
+  $effect(() => {
+    if (dmOpen && !DateMenu) loadDateMenu().then((m) => (DateMenu = m.default)).catch(closePanel);
+    else if (open && !dmOpen && !QuickSettings) loadQuickSettings().then((m) => (QuickSettings = m.default)).catch(closePanel);
+  });
 </script>
 
-<div class="panel" class:clear={mode !== 'session'} role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'}>
+<div class="panel" class:clear={mode !== 'session'} role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'} onmousedown={(e) => e.preventDefault()}>
   <div class="panel-left">
     {#if mode === 'session'}
       <button class="ws" class:checked={overview.mode !== 'hidden'} aria-label="Activities" aria-pressed={overview.mode !== 'hidden'} onclick={toggleOverview}>
@@ -57,9 +65,9 @@
     class="clock-display"
     class:checked={dmOpen}
     aria-label="Date and time"
-    aria-expanded={mode === 'session' ? dmOpen : undefined}
+    aria-expanded={dmOpen}
     data-panel-button="date-menu"
-    onclick={() => mode === 'session' && togglePanel('date-menu')}
+    onclick={() => togglePanel('date-menu')}
     onpointerenter={(e) => hoverPanel('date-menu', e)}
   >
     <span class="indicator-pad" class:show={dot}></span><span class="clock">{clock.bar}</span><span class="sym messages-indicator" class:show={dot} style:--icon={`url(${icon('message-indicator-symbolic')})`}></span>
@@ -70,9 +78,9 @@
       class="status"
       class:checked={qsOpen}
       aria-label="System menu"
-      aria-expanded={mode === 'session' ? qsOpen : undefined}
+      aria-expanded={qsOpen}
       data-panel-button="quick-settings"
-      onclick={() => mode === 'session' && togglePanel('quick-settings')}
+      onclick={() => togglePanel('quick-settings')}
       onpointerenter={(e) => hoverPanel('quick-settings', e)}
     >
       {#each icons as name (name)}<span class="sym" data-icon={name} style:--icon={`url(${icon(name)})`}></span>{/each}
@@ -80,6 +88,8 @@
     </button>
   </div>
 </div>
+{#if QuickSettings && (qsOpen || open === 'login-access')}<QuickSettings />{/if}
+{#if DateMenu && dmOpen}<DateMenu />{/if}
 
 <style>
   .panel {

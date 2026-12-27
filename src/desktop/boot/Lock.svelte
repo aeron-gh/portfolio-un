@@ -7,6 +7,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import type { Env } from '../env';
   import { icon } from '../shell/panel-icons';
+  import { panel } from '../shell/panel.svelte';
   import TopBar from '../shell/TopBar.svelte';
   import { input, onInput } from '../system/activity';
   import { formatClock } from '../system/clock';
@@ -28,7 +29,7 @@
   let hint = $state(false);
   let black = $state(false);
   let pointer = $state(false); // hidden until it moves
-  let woken = false; // the click that turns the screen on does nothing else
+  let spent = false; // the click that turns the screen on, or closes a menu, does nothing else
   let now = $state(wallNow());
   const time = $derived(formatClock(now, settings.clock24, inUse.tag, { seconds: settings.clockSeconds }).time);
   const day = $derived(now.toLocaleDateString(inUse.tag, { weekday: 'long', month: 'long', day: 'numeric' }));
@@ -53,9 +54,9 @@
     rest();
     const dark = byHand && !endSession.suspended ? setTimeout(() => (black = true), ms(550)) : undefined; // CURTAIN_SLIDE_TIME and MANUAL_FADE_TIME
     const { x, y } = input;
-    const off = onInput(() => {
+    const off = onInput((e) => {
       if (input.x !== x || input.y !== y) pointer = true;
-      woken = black;
+      if (e.type !== 'pointermove') spent = black || !!panel.open;
       rest();
     });
     return () => {
@@ -70,7 +71,7 @@
   });
 
   function onkeydown(e: KeyboardEvent) {
-    if (session.state !== 'lock') return; // sliding away
+    if (session.state !== 'lock' || panel.open) return; // sliding away, or a menu has the keys
     if (!prompt) {
       if (e.key === 'Shift' || e.key === 'CapsLock') return; // these leave the clock there
       typed = '';
@@ -86,7 +87,7 @@
     }
   }
   function open(e: Event) {
-    if (woken || prompt || (e.target as Element).closest('.panel')) return;
+    if (spent || prompt || (e.target as Element).closest('.panel')) return;
     typed = '';
     prompt = ++count;
   }
@@ -106,7 +107,7 @@
   in:slide|global={byHand}
   out:slide|global={true}
   onclick={open}
-  onwheel={(e) => (e.deltaY < 0 ? (prompt = 0) : e.deltaY > 0 && open(e))}
+  onwheel={(e) => !panel.open && (e.deltaY < 0 ? (prompt = 0) : e.deltaY > 0 && open(e))}
   ontouchstart={(e) => (down = e.touches[0].clientY)}
   ontouchend={(e) => down - e.changedTouches[0].clientY > 50 && open(e)}
 >
@@ -162,6 +163,6 @@
   .note .sym { width: 32px; height: 32px; margin-right: 12px; }
   .from { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .count { padding: 0 12px; border-radius: 999px; background: rgb(242 242 242 / .1); }
-  .off { position: absolute; inset: 0; z-index: 100; background: #000; opacity: 0; visibility: hidden; }
+  .off { position: absolute; inset: 0; z-index: 400; background: #000; opacity: 0; visibility: hidden; }
   .off.on { opacity: 1; visibility: visible; cursor: none; transition: opacity 300ms var(--ease); }
 </style>

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Component } from 'svelte';
   import Login from './boot/Login.svelte';
   import type LockView from './boot/Lock.svelte';
   import type PowerOffView from './boot/PowerOff.svelte';
-  import { loadLock, loadPowerOff } from './shell/surfaces';
+  import { loadEndSession, loadLock, loadPowerOff } from './shell/surfaces';
   import Session from './shell/Session.svelte';
   import ScreenFilters from './shell/ScreenFilters.svelte';
   import SuspendScreen from './shell/SuspendScreen.svelte';
-  import { endSession } from './system/end-session.svelte';
+  import { cancelEndSession, endSession } from './system/end-session.svelte';
   import { fs, initFs } from './fs/fs.svelte';
   import { ACCENTS } from './system/settings';
   import { currentStyle, settings } from './system/settings.svelte';
@@ -116,6 +116,10 @@
   $effect(() => {
     if (session.state === 'lock' && !Lock) fetchLock(() => dispatch('unlock'));
   });
+  let EndSession = $state.raw<Component | null>(null);
+  $effect(() => {
+    if (endSession.kind && !EndSession) loadEndSession().then((m) => (EndSession = m.default)).catch(cancelEndSession);
+  });
   // Chromium on Linux pastes on any middle click. Ubuntu pastes only into the field clicked.
   function onmouseup(e: MouseEvent): void {
     if (e.button === 1 && !(e.target as Element).closest('input, textarea')) e.preventDefault();
@@ -126,11 +130,13 @@
 
 {#if session.state === 'login'}
   <Login />
+  <ScreenFilters />
 {:else if session.state === 'session' || session.state === 'lock'}
   <Session {env} locked={session.state === 'lock'} />
   {#if session.state === 'lock' && Lock}<Lock {env} byHand={!idle} />{/if}
   <ScreenFilters />
-  {#if endSession.suspended}<SuspendScreen />{/if}
 {:else if session.state === 'off' && !EMBED}
   {#if PowerOff}<PowerOff />{/if}
 {/if}
+{#if endSession.suspended}<SuspendScreen />{/if}
+{#if EndSession && endSession.kind && session.state !== 'lock'}<EndSession />{/if}

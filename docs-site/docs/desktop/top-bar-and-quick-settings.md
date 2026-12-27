@@ -20,6 +20,23 @@ title: Top bar and Quick Settings
 Hover draws a 17% highlight; an open menu 28%. The clock's highlight covers only the time, not the dot. Once a menu is
 open, moving the mouse over another button opens that one's menu instead.
 
+A click on the top bar does not take the keys away: when the menu closes, the window or the entry that had them has them
+again (`panel.svelte.ts`).
+
+## At the login and while locked
+
+`TopBar.svelte` is on all three screens and opens the menus itself. They leave out what GNOME's session modes
+(`sessionMode.js`) leave out:
+
+| | Login | Locked |
+| --- | --- | --- |
+| Buttons | clock, keyboard layout, system | accessibility, keyboard layout, system |
+| Quick Settings | no Take Screenshot, Settings or Lock Screen | no Settings or Lock Screen |
+| Power menu | Suspend, Restart…, Power Off… | Suspend |
+| Date menu | the date and the month | not there |
+
+On both, no menu has a row that opens Settings, and the battery is not a button.
+
 ## Keyboard layouts
 
 Add a second layout in Settings, Keyboard, and its short name shows in the top bar. The button's menu lists the layouts

@@ -14,6 +14,7 @@
   import { current, followWindow, sources, use, windowInUse } from './input-sources.svelte';
   import type { MenuItem } from './menu';
   import { hideOverview } from './overview.svelte';
+  import { session } from '../system/session.svelte';
   import StatusMenu from './StatusMenu.svelte';
 
   const all = sources(); // it is made anew when the list changes
@@ -25,12 +26,15 @@
     untrack(followWindow);
   });
 
-  const items: MenuItem[] = $derived([
-    ...all.map((s): MenuItem => ({ kind: 'item', id: s.id, label: s.name, hint: s.short, ornament: s.id === now ? 'dot' : 'no-dot' })),
+  const more: MenuItem[] = [
     { kind: 'separator' },
     // ponytail: this opens another program, Tecla, which is not built
     { kind: 'item', id: '/layout', label: 'Show Keyboard Layout' },
     { kind: 'item', id: '/settings', label: 'Keyboard Settings' },
+  ];
+  const items: MenuItem[] = $derived([
+    ...all.map((s): MenuItem => ({ kind: 'item', id: s.id, label: s.name, hint: s.short, ornament: s.id === now ? 'dot' : 'no-dot' })),
+    ...(session.state === 'session' ? more : []),
   ]);
 
   function activate(id: string) {

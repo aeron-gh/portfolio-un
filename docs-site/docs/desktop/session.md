@@ -35,6 +35,10 @@ accent the visitor chose.
 - The gear button (bottom right, on the password step) is the **session chooser**: *Ubuntu* or
   *Ubuntu (full screen)*. The choice is remembered (`ubuntu.session.v1`). A fresh Ubuntu has one session and no such
   button; with two it looks like this.
+- The accessibility button (bottom right) opens ten switches, High Contrast to Mouse Keys. They show on and off, but
+  change nothing yet.
+- What is switched on here (these ten, Dark Style, Night Light, Do Not Disturb) belongs to GDM's user, not to the visitor.
+  It is not saved.
 - Embedded in the homepage, Esc on the user list goes back to the page; on the password step Esc first returns to the
   user list, as GDM does.
 
@@ -45,6 +49,8 @@ while the user list shows. If it cannot load, choosing the user logs in.
 
 - The dots are as large as the Shell's (`shell/PasswordEntry.svelte`, also in the shell's password windows).
 - The eye button shows the text. *Caps lock is on* appears under the entry when it is.
+- A right-click opens a menu: *Copy* (only text that shows), *Paste* and *Show Text*. A page cannot see the clipboard, so
+  *Paste* waits for a copy made in the desktop.
 - Nothing typed is kept or sent. The entry is a text field drawn with dots, so the browser does not offer to save it.
 
 ## Lock screen
@@ -57,14 +63,13 @@ while the user list shows. If it cannot load, choosing the user logs in.
   seconds. A click, the wheel, a swipe up or any key except Shift and Caps Lock changes it for the password entry, and
   that key's character goes into the entry (GNOME's `unlockDialog.js` rule). Enter and Space only open it. Esc or 2 quiet
   minutes bring the clock back.
-- The top bar is transparent and has the status icons only.
+- The top bar is transparent and has no clock. Its [menus](./top-bar-and-quick-settings.md#at-the-login-and-while-locked)
+  open here too. A click that only closes a menu does not open the password entry.
 - **Notifications** that come while it is locked are listed at the bottom, one line per app, with a number when there are
   more than one. They turn the screen on. Their banners show after unlocking. *Lock Screen Notifications* in Settings
   turns the list off.
 - The session stays alive underneath but is `inert`: nothing in it can take focus, and shortcuts are off. After unlocking,
   the window in use has the keys again.
-- Not built yet: the menus of the top bar on both screens, the login screen's accessibility menu and the entry's
-  right-click menu.
 
 ## Log Out, Restart, Power Off
 
