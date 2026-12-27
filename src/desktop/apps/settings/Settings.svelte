@@ -107,8 +107,9 @@
   const rowOf = (id: string) => scroller?.querySelector<HTMLElement>(`.main [data-id="${id}"]`);
   /** cc_panel_list_scroll_to_center_row, and the keyboard goes to the row. */
   async function toRow(centre = true) {
+    const id = picked; // a window that comes to the front gives the focus to its last row first
     await tick();
-    const row = rowOf(picked);
+    const row = rowOf(id);
     if (!row || !scroller) return;
     if (centre) scroller.scrollTop = row.offsetTop + row.offsetHeight / 2 - scroller.clientHeight / 2;
     row.focus({ preventScroll: true });

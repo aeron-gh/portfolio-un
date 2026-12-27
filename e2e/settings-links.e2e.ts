@@ -33,6 +33,18 @@ test('the desktop menu opens Appearance, Ubuntu Desktop, Displays, and the Deskt
   await expect(files(page).getByRole('option', { name: 'README.md' })).toBeVisible();
 });
 
+test('a link into a Settings window behind another one marks the new page in the list', async ({ page }) => {
+  await session(page);
+  await launch(page, 'settings', { page: 'wifi' });
+  const row = (name: string) => settings(page).locator('.main .row').filter({ hasText: name });
+  await expect(row('Wi-Fi')).toBeFocused();
+  await launch(page, 'text-editor');
+  await expect(row('Wi-Fi')).not.toBeFocused();
+  await launch(page, 'settings', { page: 'background' });
+  await expect(row('Appearance')).toBeFocused();
+  await expect(row('Appearance')).toHaveClass(/selected/);
+});
+
 test('Quick Settings: the gear, the battery and the last row of a menu open Settings', async ({ page }) => {
   await session(page);
   const qs = page.getByRole('dialog', { name: 'System' });
