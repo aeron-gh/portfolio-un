@@ -100,6 +100,34 @@ test('a wallpaper fades in over the old one, and has a picture for each style', 
   await expect(page.locator('.wall.real')).toHaveAttribute('style', /raccoon1-dark/);
 });
 
+test('Add Picture… puts a picture on top without choosing it, and the cross takes it away until Undo', async ({ page }) => {
+  await open(page, 'background');
+  const own = settings(page).getByRole('group', { name: 'Background' }).locator('.own');
+  const picture = own.getByRole('button', { name: 'Recent background 1' });
+  const files = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('ubuntu.fs.v1') ?? '{}')).filter(([path, node]) => node && path.includes('/backgrounds/')).map(([path]) => path.split('/').pop()));
+  await settings(page).getByRole('button', { name: 'Add Picture…' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Select Picture' });
+  await chooser.locator('[data-path="/home/ubuntu/Pictures/abhishek.avif"]').click();
+  await chooser.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(picture).toHaveAttribute('aria-pressed', 'false');
+  expect(await files()).toEqual([expect.stringMatching(/^\d{4}(-\d\d){5}-abhishek\.avif$/)]);
+  await picture.click();
+  await expect(page.locator('.wall.real')).toHaveAttribute('style', /avatar/);
+  await login(page);
+  await expect(page.locator('.wall.real.show')).toHaveAttribute('style', /avatar/);
+  await launch(page, 'background');
+  await expect(picture).toHaveAttribute('aria-pressed', 'true');
+  await own.getByRole('button', { name: 'Remove Background' }).click();
+  await expect(own).toHaveCount(0);
+  await settings(page).getByRole('status').getByRole('button', { name: 'Undo' }).click();
+  await expect(picture).toBeVisible();
+  expect(await files()).toHaveLength(1);
+  await own.getByRole('button', { name: 'Remove Background' }).click();
+  await settings(page).getByRole('button', { name: 'Dismiss' }).click();
+  await expect(own).toHaveCount(0);
+  expect(await files()).toEqual([]);
+});
+
 test('a chosen wallpaper is there after a reload, on every screen, and Ubuntu\'s own is not loaded', async ({ page }) => {
   await open(page, 'background');
   await settings(page).getByRole('button', { name: 'Big Dipper' }).click();
@@ -115,6 +143,14 @@ test('a chosen wallpaper is there after a reload, on every screen, and Ubuntu\'s
   await page.evaluate(() => (window as unknown as Hooks).ubuntu.lock());
   await expect(page.locator('.lock-bg')).toHaveAttribute('style', /big-dipper/);
   expect(pictures.filter((p) => p.startsWith('ubuntu-'))).toEqual([]);
+});
+
+test("a picture of one's own waits for the file system to start", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ubuntu.settings.v1', JSON.stringify({ wallpaper: '/home/ubuntu/Pictures/abhishek.avif' })));
+  const loaded = page.waitForResponse(/\/_astro\/wallpapers\.[\w-]+\.js$/);
+  await page.route(/\/_astro\/client\.svelte\.[\w-]+\.js$/, async (r) => { await loaded; await page.waitForTimeout(300); await r.continue(); });
+  await login(page);
+  await expect(page.locator('.wall.real.show')).toHaveAttribute('style', /avatar/);
 });
 
 test('while the saved wallpaper still loads, no screen asks for a picture', async ({ page }) => {

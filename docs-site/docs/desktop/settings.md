@@ -19,6 +19,7 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `Appearance.svelte` | Style, Accent Color, Background |
 | `WiFi.svelte` | The switches, the one network (Home), its QR code, and the saved networks |
 | `NetworkOptions.svelte`, `IpPage.svelte`, `network.ts` | The window behind the cog of Home: five tabs, and which addresses are right |
+| `GtkDialog.svelte` | The frame of GTK's older windows, with *Cancel* on the left and the button that does it on the right |
 | `ConnectionEditor.svelte` | The frame of that window: Cancel, Apply and the tabs. The VPN window uses it too |
 | `Network.svelte`, `Proxy.svelte`, `proxy.ts` | The VPN list, and the proxy page under it |
 | `VpnEditor.svelte`, `WireGuardPage.svelte`, `vpn.ts`, `vpn.svelte.ts` | The window that adds or changes a VPN, which keys and names are right, and the VPNs added |
@@ -54,7 +55,7 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `System.svelte` | The list of pages inside System. Each one loads when it is opened |
 | `Region.svelte`, `LanguageDialog.svelte`, `FormatsDialog.svelte`, `locales.ts` | Region & Language: the 19 countries with English, and how each one writes dates, times and numbers |
 | `DateTime.svelte`, `TimeDialog.svelte`, `TimeEditor.svelte`, `ZoneDialog.svelte`, `time-entry.ts` | Date & Time: the time zone, the clock's format, and setting the time by hand |
-| `Users.svelte`, `UserPage.svelte`, `AddUser.svelte`, `EnterpriseLogin.svelte`, `PasswordDialog.svelte`, `Avatar.svelte`, `AvatarChooser.svelte`, `accounts.ts` | Users: names, pictures and passwords, and the rules for them |
+| `Users.svelte`, `UserPage.svelte`, `AddUser.svelte`, `EnterpriseLogin.svelte`, `PasswordDialog.svelte`, `Avatar.svelte`, `AvatarChooser.svelte`, `CropPicture.svelte`, `crop.ts`, `accounts.ts` | Users: names, pictures and passwords, and the rules for them |
 | `RemoteDesktop.svelte`, `RemoteView.svelte`, `remote.svelte.ts`, `remote.ts` | Remote Desktop: its two tabs, the made-up passwords and the fingerprint |
 | `SecureShell.svelte`, `About.svelte`, `SystemDetails.svelte`, `machine.ts` | Secure Shell, and the computer this desktop says it is |
 | `Privacy.svelte` | The list of pages inside Privacy & Security. Each one loads when it is opened. Files asks for File History & Trash by its tag, `usage` |
@@ -72,7 +73,7 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `system/locale.svelte.ts` | The language and formats of this session |
 | `system/polkit.svelte.ts`, `shell/PolkitDialog.svelte` | The Shell's password windows: an administrator's with what it has allowed, and the one of *Enterprise Authentication* |
 | `system/look.ts` | A change of style or accent, under GNOME's screen fade |
-| `system/wallpaper.svelte.ts`, `system/wallpapers.ts` | The picture every screen draws, and the list of the 19 wallpapers |
+| `system/wallpaper.svelte.ts`, `system/wallpapers.ts` | The picture every screen draws, the list of the 19 wallpapers, and the visitor's own pictures |
 
 ## Behaviour worth knowing
 
@@ -134,6 +135,10 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
   message, "Changes Cannot be Applied", with *Cancel*.
 - **A wallpaper fades in over one second**, over the old one. Under the screen fade it changes at once.
 - **No wallpaper is ticked at first**, as on a fresh install. Seven wallpapers have a second picture for the dark style.
+- **Add Picture… copies the picture** to `~/.local/share/backgrounds`, with the time in its name. It does not choose it.
+  The cross hides a picture, and the file is deleted when the message with *Undo* goes away.
+- **Select a File… cuts a square** out of a picture for the avatar. The square moves and grows by the rules of the real
+  window (`crop.ts`), and never leaves the picture.
 - **Each wallpaper is its own file** and loads only when it is chosen. The list shows small copies.
 - **Any password opens the locks.** Users, Remote Login and Secure Shell ask for one, as on Ubuntu. The right lasts five
   minutes and ends with the window. No typed password is saved or sent anywhere: a new one is checked by Ubuntu's rules
@@ -159,7 +164,6 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 
 ## Known differences
 
-- **Add Picture…** does nothing yet.
 - *Connect* and *Turn On* only close their windows: a page can join no network and open no hotspot.
 - A forgotten network is joined again with one click. Ubuntu asks for the password first.
 - What Network Options changes is kept until the page is loaded again, and the network is always listed as "Home".

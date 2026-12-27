@@ -8,6 +8,7 @@
   import { searchPages } from '../apps/settings/pages';
   import { fsState } from '../fs/fs.svelte';
   import { HOME } from '../fs/vfs';
+  import find from '../apps/icons/edit-find-symbolic.svg?url';
   import { icon } from '../icons';
   import { prefs } from '../system/prefs.svelte';
   import { asked } from '../system/search-providers';
@@ -68,7 +69,7 @@
     },
     firefox() {
       const run = () => void Promise.all([import('../apps/web'), import('../apps/firefox/url')]).then(([{ openUrl }, { searchUrl }]) => openUrl(searchUrl(text)));
-      return { rows: [{ id: 'web', name: 'Search online', description: `Search "${text}" on the web`, symbol: icon('edit-find-symbolic'), run }], total: 1, more: run };
+      return { rows: [{ id: 'web', name: 'Search online', description: `Search "${text}" on the web`, symbol: find, run }], total: 1, more: run };
     },
   };
 

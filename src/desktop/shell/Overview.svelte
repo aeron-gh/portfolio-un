@@ -3,6 +3,7 @@
   import AppGrid from './AppGrid.svelte';
   import SearchResults from './SearchResults.svelte';
   import clear from '../apps/icons/edit-clear-symbolic.svg?url';
+  import find from '../apps/icons/edit-find-symbolic.svg?url';
   import { icon } from './panel-icons';
   import { openLayer, type Layer } from '../system/layers.svelte';
   import { session } from '../system/session.svelte';
@@ -119,7 +120,7 @@
 
 <div class="ov-front" style={box}>
   <label class="search">
-    <span class="sym" style:--icon={`url(${icon('edit-find-symbolic')})`}></span>
+    <span class="sym" style:--icon={`url(${find})`}></span>
     <input
       class="search-entry"
       bind:this={entry}

@@ -74,7 +74,7 @@ describe('real Ubuntu assets', () => {
 
   test('every icon the interaction layer uses is present', () => {
     const needed = [
-      'actions/view-app-grid-ubuntu-symbolic.svg', 'actions/edit-find-symbolic.svg', 
+      'actions/view-app-grid-ubuntu-symbolic.svg', 
       'ui/window-close-symbolic.svg',
       'status/network-wireless-disabled-symbolic.svg', 'status/network-wireless-no-route-symbolic.svg',
       'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
@@ -97,7 +97,7 @@ describe('real Ubuntu assets', () => {
       'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'record-screen', 'screenshooter', 'system-lock-screen', 'system-log-out', 'system-reboot', 'system-shutdown',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([
-      'check-outlined', 'document-open', 'document-open-recent', 'edit-clear', 'edit-copy', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
+      'check-outlined', 'document-edit', 'document-open', 'document-open-recent', 'edit-clear', 'edit-copy', 'edit-find', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
       'value-decrease', 'value-increase', 'view-conceal', 'view-reveal', 'window-maximize', 'window-minimize', 'window-restore', 'zoom-in', 'zoom-out',
     ]);
     // Drawn by the shell or by a boot screen, one of these would be a blank square.

@@ -1,5 +1,7 @@
 // The wallpapers of ubuntu-wallpapers 26.04.2, in the order Settings lists them. Loaded only when one is chosen.
-import { updateSettings } from './settings.svelte';
+import { fs } from '../fs/fs.svelte';
+import { basename, HOME } from '../fs/vfs';
+import { settings, updateSettings } from './settings.svelte';
 import { chosen } from './wallpaper.svelte';
 
 const urls = import.meta.glob('../assets/wallpapers/*.avif', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -29,8 +31,42 @@ export const WALLPAPERS: readonly (readonly [name: string, light: string, dark?:
 
 const url = (file: string) => urls[`../assets/wallpapers/${file}.avif`];
 
+/** Pictures of the visitor's own, copied here (bg-recent-source.c). Such a wallpaper is saved by its path. */
+const OWN = `${HOME}/.local/share/backgrounds`;
+
+/** The newest first. */
+export function ownPictures(): { path: string; url: string }[] {
+  if (!fs().exists(OWN)) return [];
+  return fs().list(OWN, { hidden: true }).filter((n) => n.url && n.mime?.startsWith('image/')).sort((a, b) => Date.parse(b.mtime) - Date.parse(a.mtime)).map((n) => ({ path: `${OWN}/${n.name}`, url: n.url! }));
+}
+
+/** bg_recent_source_add_file: the copy has the time in its name, and is not chosen by itself. */
+export function addPicture(path: string): void {
+  const folder = OWN.split('/');
+  for (let i = 2; i <= folder.length; i++) if (!fs().exists(folder.slice(0, i).join('/'))) fs().mkdir(folder.slice(0, i).join('/'));
+  const now = new Date();
+  const stamp = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[T:]/g, '-');
+  fs().copy(path, `${OWN}/${stamp}-${basename(path)}`);
+}
+
+const started = () => {
+  try {
+    return !!fs();
+  } catch {
+    return false;
+  }
+};
+/** The saved choice at start. This file can be here before the file system that has one's own pictures. */
+export async function restore(): Promise<void> {
+  const name = settings.wallpaper!;
+  while (name.startsWith('/') && !started()) await new Promise((done) => setTimeout(done, 20));
+  chosen.pictures ??= pictures(name);
+}
+
 /** A wallpaper's pictures for the light and the dark style. A name nobody knows gives Ubuntu's own. */
 export function pictures(name: string): { wallpaperLight: string; wallpaperDark: string } {
+  const own = name.startsWith('/') && fs().stat(name)?.url;
+  if (own) return { wallpaperLight: own, wallpaperDark: own };
   const [, light, dark = light] = WALLPAPERS.find((w) => w[0] === name) ?? WALLPAPERS.find((w) => w[0] === 'Ubuntu')!;
   return { wallpaperLight: url(light), wallpaperDark: url(dark) };
 }

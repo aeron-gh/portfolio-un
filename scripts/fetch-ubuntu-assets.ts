@@ -33,7 +33,6 @@ const ICONS = [
   'scalable/status/network-wireless-signal-excellent-symbolic.svg',
   'scalable/status/audio-volume-high-symbolic.svg',
   'scalable/actions/view-app-grid-ubuntu-symbolic.svg',
-  'scalable/actions/edit-find-symbolic.svg',
   'scalable/ui/window-close-symbolic.svg',
   'scalable/ui/pan-start-symbolic.svg',
   'scalable/ui/pan-end-symbolic.svg',
@@ -72,6 +71,8 @@ const PANEL_ICONS = [
 /** Drawn by apps only, so they are kept apart from the icons the login loads. */
 const APP_ICONS = [
   'scalable/actions/document-open-recent-symbolic.svg',
+  'scalable/actions/document-edit-symbolic.svg',
+  'scalable/actions/edit-find-symbolic.svg',
   'scalable/actions/document-open-symbolic.svg',
   'scalable/actions/edit-clear-symbolic.svg',
   'scalable/actions/edit-copy-symbolic.svg',

@@ -2,10 +2,16 @@
 
 <script lang="ts">
   // The Appearance page: cc-background-panel.blp, cc-background-preview.c, cc-background-chooser.blp and preview.css.
+  import { onDestroy } from 'svelte';
+  import { fs, fsState } from '../../fs/fs.svelte';
+  import { HOME } from '../../fs/vfs';
+  import { choose } from '../../shell/file-chooser';
   import type { Accent } from '../../system/settings';
   import { updateLook } from '../../system/look';
   import { currentStyle, settings } from '../../system/settings.svelte';
-  import { pictures, setWallpaper, WALLPAPERS } from '../../system/wallpapers';
+  import { addPicture, ownPictures, pictures, setWallpaper, WALLPAPERS } from '../../system/wallpapers';
+  import { useWindow } from '../../wm/window-context';
+  import Toast from '../adw/Toast.svelte';
   import Panel from './Panel.svelte';
   import PreferencesPage from './PreferencesPage.svelte';
 
@@ -22,13 +28,29 @@
   const setStyle = (style: 'light' | 'dark') => style !== currentStyle() && updateLook({ style });
   const setAccent = (accent: Accent) => accent !== settings.accent && updateLook({ accent });
 
-  let grid = $state<HTMLElement>();
+  // cc-background-chooser.c: the pictures of one's own come first. One is deleted once the toast that offers Undo is gone.
+  const w = useWindow();
+  const own = $derived((fsState.version, ownPictures()));
+  let removed = $state.raw<string[]>([]);
+  const recent = $derived(own.filter((p) => !removed.includes(p.path)));
+  function forget() {
+    const paths = removed;
+    removed = [];
+    for (const p of paths) if (fs().exists(p)) fs().remove(p);
+  }
+  onDestroy(forget);
+  async function add() {
+    const picked = await choose(w.win.id, { mode: 'open-files', title: 'Select Picture', filters: [{ name: 'Image', mime: 'image/*' }], folder: `${HOME}/Pictures` });
+    picked?.paths.forEach(addPicture);
+  }
+
   /** GtkFlowBox: the arrow keys move inside it and stop at its edges. */
   function onkeydown(e: KeyboardEvent) {
-    const cells = [...grid!.children] as HTMLElement[];
-    const columns = cells.filter((c) => c.offsetTop === cells[0].offsetTop).length;
+    const cells = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[aria-pressed]')];
+    const top = (c: HTMLElement) => c.getBoundingClientRect().top;
+    const columns = cells.filter((c) => top(c) === top(cells[0])).length;
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[e.key];
-    if (!by) return;
+    if (!by || !cells.includes(e.target as HTMLElement)) return;
     e.preventDefault();
     cells[cells.indexOf(e.target as HTMLElement) + by]?.focus();
   }
@@ -40,6 +62,13 @@
       <span class="win back"></span>
       <span class="win front {style}"></span>
     </span>
+  </button>
+{/snippet}
+
+{#snippet wall(id: string, name: string, src: string)}
+  <button class="wall" aria-label={name} aria-pressed={settings.wallpaper === id} data-takes-focus onclick={() => setWallpaper(id)}>
+    <img {src} alt="" width="144" height="108" draggable="false" />
+    <span class="check"><span class="sym" style:--icon={`url(${urls['./icons/background-selected-symbolic.svg']})`}></span></span>
   </button>
 {/snippet}
 
@@ -69,25 +98,30 @@
   <div class="adw-group">
     <div class="header">
       <h2 class="heading">Background</h2>
-      <!-- ponytail: a picture of the visitor's own needs the file chooser, not wired yet -->
-      <button class="adw-button flat add"><span class="sym" style:--icon={`url(${urls['./icons/list-add-symbolic.svg']})`}></span>Add Picture…</button>
+      <button class="adw-button flat add" onclick={add}><span class="sym" style:--icon={`url(${urls['./icons/list-add-symbolic.svg']})`}></span>Add Picture…</button>
     </div>
-    <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <div class="adw-boxed-list walls" role="group" aria-label="Background" bind:this={grid} {onkeydown}>
-      {#each WALLPAPERS as [name, light, dark] (name)}
-        <button
-          aria-label={name}
-          aria-pressed={settings.wallpaper === name}
-          data-takes-focus
-          onclick={() => setWallpaper(name)}
-        >
-          <img src={thumb(light, dark)} alt="" width="144" height="108" draggable="false" />
-          <span class="check"><span class="sym" style:--icon={`url(${urls['./icons/background-selected-symbolic.svg']})`}></span></span>
-        </button>
-      {/each}
+    <div class="adw-boxed-list" role="group" aria-label="Background">
+      {#if recent.length}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="walls own" {onkeydown}>
+          {#each recent as { path, url }, i (path)}
+            <div class="cell">
+              {@render wall(path, `Recent background ${i + 1}`, url)}
+              <button class="remove" aria-label="Remove Background" title="Remove Background" onclick={() => (removed = [...removed, path])}><span class="sym" style:--icon={`url(${urls['./icons/cross-small-symbolic.svg']})`}></span></button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div class="walls" {onkeydown}>
+        {#each WALLPAPERS as [name, light, dark] (name)}{@render wall(name, name, thumb(light, dark))}{/each}
+      </div>
     </div>
   </div>
 </PreferencesPage>
+{#if removed.length}
+  {#key removed}<Toast title={removed.length === 1 ? 'Background removed' : `${removed.length} backgrounds removed`} button="Undo" onbutton={() => (removed = [])} ondismiss={forget} />{/key}
+{/if}
 </Panel>
 
 <style>
@@ -133,9 +167,15 @@
 
   /* GtkFlowBox: as many 150px cells as fit, 12px apart, centred. */
   .walls { display: grid; grid-template-columns: repeat(auto-fill, 150px); justify-content: center; gap: 12px; padding: 12px; }
-  .walls button { position: relative; padding: 3px; border-radius: 9px; outline: none; }
-  .walls img { border-radius: 6px; }
-  :global(:root[data-focus-ring]) .walls button:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
+  .own { padding-bottom: 24px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); margin-bottom: 12px; } /* recent_box: a GtkSeparator with 12px over and under it */
+  .cell { position: relative; display: grid; }
+  .wall { position: relative; padding: 3px; border-radius: 9px; outline: none; }
+  .wall img { border-radius: 6px; object-fit: cover; }
+  .remove { position: absolute; top: 9px; right: 9px; display: grid; padding: 2px; border-radius: 50%; background: rgb(0 0 0 / 65%); color: rgb(255 255 255 / 90%); } /* button.osd.circular */
+  .remove:hover { background: color-mix(in srgb, black calc(.85 * 65%), currentColor calc(.15 * 65%)); color: #fff; }
+  .remove:active { background: color-mix(in srgb, black calc(.75 * 65%), currentColor calc(.25 * 65%)); color: #fff; }
+  :global(:root[data-focus-ring]) .remove:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: 1px; }
+  :global(:root[data-focus-ring]) .wall:focus { outline: 2px solid color-mix(in srgb, var(--adw-accent) 50%, transparent); outline-offset: -2px; }
   .check { position: absolute; right: 9px; bottom: 9px; display: grid; padding: 2px; border-radius: 50%; background: var(--accent); color: #fff; opacity: 0; transition: opacity 200ms var(--ease); }
   [aria-pressed='true'] > .check { opacity: 1; }
 </style>
