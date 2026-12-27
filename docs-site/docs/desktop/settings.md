@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-It is **not finished**: Printers is not built yet. So it opens only on the test address,
+Every page is there, but it is **not finished**: the VPN forms for OpenVPN and PPTP are missing. So it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -47,6 +47,7 @@ It is **not finished**: Printers is not built yet. So it opens only on the test 
 | `row-drag.ts` | Dragging a row to another place, on the Search and Keyboard pages |
 | `SplitRow.svelte`, `Film.svelte` | A choice between two short films, and a film drawn in the accent colour |
 | `Color.svelte`, `AddProfile.svelte`, `color.ts` | Color Management: the screen with its profiles, the window that adds one, and their names and order |
+| `Printers.svelte`, `AddPrinter.svelte` | Printers: the page without a printer, and the window that looks for one |
 | `Accessibility.svelte`, `AccessSeeing.svelte`, `AccessHearing.svelte`, `AccessTyping.svelte`, `AccessPointing.svelte`, `AccessZoom.svelte` | Accessibility: the list, and the five pages under it |
 | `TextSize.svelte`, `CursorSize.svelte`, `ScaleRow.svelte` | The window for the text size, the page for the cursor size, and a row with a slider |
 | `UbuntuDesktop.svelte`, `DockDialog.svelte` | Desktop icons, the dock and tiling, and the window for more of the dock |
@@ -100,7 +101,7 @@ It is **not finished**: Printers is not built yet. So it opens only on the test 
   the sign-in with "Operation was cancelled". *Remember this password* remembers nothing.
 - **The Shell's password windows draw larger dots than the apps**, as in Ubuntu. They come from a font with one glyph,
   `shell/fonts/password-balls.woff`.
-- **An attached window gives the focus to its `autofocus` control** when it opens, so Escape works before any click.
+- **Escape closes every attached window** (`wm/Window.svelte`). One with an `autofocus` control gives it the focus.
 - **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the
   [desktop icons](./desktop-icons.md) and the [windows](./window-manager.md) read the choices themselves.
@@ -169,6 +170,7 @@ It is **not finished**: Printers is not built yet. So it opens only on the test 
 - The bar chart the Wellbeing page shows after some days of use is not built: it stays as on a fresh system. The
   [break reminders](notifications-and-date-menu.md#break-reminders) and the
   [daily limit](notifications-and-date-menu.md#the-daily-limit) work.
+- *Add Printer…* looks for three seconds and finds nothing: a page cannot look for printers.
 - The color profiles are only saved: a page cannot load one into the screen. *Import File…* knows no file to import.
 - Media Sharing is only saved: a page cannot serve files to a TV. File Sharing is not in the list, as on Ubuntu, which
   does not install it.

@@ -2,7 +2,6 @@
 
 <script lang="ts">
   // Turn On Wi-Fi Hotspot?: cc-wifi-hotspot-dialog.blp and .c.
-  import { layers } from '../../system/layers.svelte';
   import { close } from '../../wm/wm.svelte';
   import Entry from '../adw/Entry.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
@@ -32,7 +31,7 @@
 {#snippet end()}<!-- svelte-ignore a11y_autofocus --><button class="adw-button text suggested" autofocus disabled={!!(nameError || passwordError)} onclick={done}>Turn On</button>{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="hotspot" onkeydown={(e) => e.key === 'Escape' && !layers.open && done()} onmousedown={keepFocus}>
+<div class="hotspot" onmousedown={keepFocus}>
   <HeaderBar controls={false} {start} {end} />
   <div class="content">
     <p>Wi-Fi hotspot allows others to share your internet connection, by creating a Wi-Fi network that they can connect to. To do this, you must have an internet connection through a source other than Wi-Fi.</p>

@@ -4,18 +4,15 @@
   // The System Report window: cc-telemetry-insights-example.blp and .c.
   import { fs } from '../../fs/fs.svelte';
   import { HOME } from '../../fs/vfs';
-  import { layers } from '../../system/layers.svelte';
   import { inUse } from '../../system/locale.svelte';
   import { zoneLetters } from '../../system/zones';
-  import { close, launch } from '../../wm/wm.svelte';
+  import { launch } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import { keepFocus } from '../adw/keep-focus';
   import Scrollbar from '../adw/Scrollbar.svelte';
   import { timeZone } from '../host';
-  import type { AppProps } from '../registry';
   import { systemReport } from './reports';
 
-  let { winId }: AppProps = $props();
 
   const CACHE = `${HOME}/.cache/ubuntu-insights`;
   if (!fs().exists(CACHE)) fs().mkdir(CACHE); // ubuntu-insights makes it with the first report
@@ -26,7 +23,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="report" onkeydown={(e) => e.key === 'Escape' && !layers.open && close(winId)} onmousedown={keepFocus}>
+<div class="report" onmousedown={keepFocus}>
   <HeaderBar flat />
   <div class="body">
     <div class="scroller" bind:this={scroller}>
