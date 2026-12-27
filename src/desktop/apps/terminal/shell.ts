@@ -20,7 +20,7 @@ export const why = (e: unknown) => STRERROR[(e as FsError).code] ?? String(e);
 export type Ctx = { args: string[]; stdin: string | null; out: (s: string) => void; err: (s: string) => void; sh: Shell; tty: boolean };
 export type Program = (c: Ctx) => number;
 /** What the shell needs from its terminal window. */
-export type Host = { columns: () => number; exit: () => void; open: (path: string | null, app?: string) => void };
+export type Host = { columns: () => number; exit: () => void; open: (path: string | null, app?: string, args?: unknown) => void };
 
 // skel.bashrc:78-93, in alias's own byte order
 const ALIASES: Record<string, string> = {

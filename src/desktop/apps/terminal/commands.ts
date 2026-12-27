@@ -438,6 +438,19 @@ function opener(app?: string): Program {
   };
 }
 
+// default_panels in cc-panel-loader.c.
+const PANELS = 'applications background bluetooth color display keyboard mouse multitasking network wifi notifications online-accounts power printers privacy search sharing sound system ubuntu universal-access wacom wellbeing wwan';
+/** ponytail: its warnings about an unknown page and about the old names are left out. */
+const controlCenter: Program = (c) => {
+  const { flags, long, files } = options(c.args);
+  if (long.has('version')) return c.out('Local options gnome-control-center 50.3\n'), 0;
+  if (flags.has('l') || long.has('list')) return c.out(`Available panels:\n${PANELS.replace(/\S+ ?/g, (p) => `\t${p.trim()}\n`)}`), 0;
+  const [panel, inner] = files;
+  const page = (['privacy', 'search', 'system'].includes(panel) && inner) || panel;
+  c.sh.host.open(null, 'settings', flags.has('s') ? { search: files.join(' ') } : page && { page });
+  return 0;
+};
+
 /** Installed on Ubuntu, but they need a real system or a full-screen terminal. */
 const NOT_HERE = ['nano', 'vi', 'less', 'more', 'man', 'top', 'sudo', 'apt', 'snap', 'python3', 'ssh', 'ping'];
 
@@ -467,6 +480,7 @@ export const PROGRAMS: Record<string, Program> = {
   loupe: opener('image-viewer'),
   papers: opener('document-viewer'),
   ptyxis: (c) => (c.sh.host.open(null, 'terminal'), 0),
+  'gnome-control-center': controlCenter,
   'snap-store': (c) => (c.sh.host.open(null, 'app-center'), 0),
   ...Object.fromEntries(NOT_HERE.map((n) => [n, (c: Ctx) => (c.err(`${n}: not available in this terminal\n`), 1)])),
 };

@@ -146,7 +146,7 @@ test('a tile menu opens under its row and moves the later rows down; its Setting
   await expect(qs).toHaveCount(0);
 });
 
-test('Screenshot and Settings close the panel until those apps exist', async ({ page }) => {
+test('Screenshot and Settings close the panel', async ({ page }) => {
   await session(page);
   for (const name of ['Take Screenshot', 'Settings']) {
     const qs = await openQs(page);

@@ -76,9 +76,9 @@
   const host = {
     columns: () => cols,
     exit: () => (exiting = true),
-    open: (path: string | null, app?: string) => {
+    open: (path: string | null, app?: string, args?: unknown) => {
       const entry = app ? appById(app as AppId) : null;
-      if (!path) void launch(app as AppId);
+      if (!path) void launch(app as AppId, args);
       else if (entry?.open) void entry.open(path);
       else if (entry) void launch(entry.id, { path });
       else void openPath(path);

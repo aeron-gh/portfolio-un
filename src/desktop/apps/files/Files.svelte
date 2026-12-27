@@ -28,6 +28,7 @@
   import { addBookmark, canBookmark, followMove, insertBookmark, moveBookmark, nameClash, removeBookmark, renameBookmark, bookmarkPlace } from './bookmarks';
   import { acceptsFor, dropRegion, type Region } from './drag';
   import type { Action } from './drop';
+  import LocationBanner from './LocationBanner.svelte';
   import LocationEntry from './LocationEntry.svelte';
   import { typedLocation } from './location';
   import { backgroundMenu, currentFolderMenu, pathButtonMenu, selectionMenu, sidebarRowMenu, tabMenu, type Item, type Picked as MenuPicked, type Place } from './menus';
@@ -815,6 +816,7 @@
     else if (id === 'open-window') openWindow(place.path);
     else if (id === 'open-tab') openTabBehind(place.path);
     else if (id === 'empty-trash') act('empty-trash');
+    else if (id === 'settings') void launch('settings', { page: 'usage' });
     else if (id === 'remove-bookmark') setBookmarks(removeBookmark(prefs.bookmarks, place.path));
     else if (id === 'properties') showProperties([place.path]);
     else if (id === 'rename-bookmark') renamingBookmark = { path: place.path, anchor };
@@ -1195,6 +1197,9 @@
         />
       </div>
     {/if}
+    {#if !slot.searchGlobal}
+      {#key slot.id}<LocationBanner {location} inTrash={underTrash} {trashHasItems} onempty={() => act('empty-trash')} />{/key}
+    {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_static_element_interactions -->
     <div bind:this={page} class="page" tabindex="-1" data-takes-focus {oncontextmenu} use:dropRegion={pageRegion}>
       {#if empty}
@@ -1202,7 +1207,7 @@
           {#if empty.button === 'everywhere'}
             <button class="adw-button pill suggested" onclick={toggleSearchGlobal}>Search Everywhere</button>
           {:else if empty.button === 'settings'}
-            <button class="adw-button pill" disabled>Search Settings</button>
+            <button class="adw-button pill" onclick={() => void launch('settings', { page: 'locations' })}>Search Settings</button>
           {/if}
         </StatusPage>
       {:else}

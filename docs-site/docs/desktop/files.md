@@ -23,6 +23,7 @@ Ubuntu is not the same as upstream GNOME here. These come from Ubuntu, not from 
 | `FileView.svelte` | The grid and list: selecting, the rubber band, column headers, stars, dragging items |
 | `Sidebar.svelte`, `PathBar.svelte`, `ViewControls.svelte`, `FloatingBar.svelte` | The parts around the view |
 | `LocationEntry.svelte` | Typing a path, with completion |
+| `LocationBanner.svelte` | The bar over the Trash (**Empty Trash…**, or **Trash Settings** once that happens by itself) and over Templates |
 | `SearchEntry.svelte`, `SearchFilters.svelte` | The search entry and its filters (the filters load when first opened) |
 | `NewFolderDialog.svelte`, `RenameFilePopover.svelte`, `RenameBookmarkPopover.svelte` | Naming things |
 | `Properties.svelte`, `PropertiesDialog.svelte`, `PropertiesWindow.svelte` | Properties: its pages, in a dialog over the window or in a window of its own (loaded when first opened) |
@@ -58,16 +59,17 @@ The rules are plain TypeScript with unit tests:
 | `properties.ts` | What Properties says about the items, and which lines it shows |
 | `chooser.ts` | What a file chooser can pick, its labels and filters, and where Move to… and Copy to… start |
 
-## What works, and what is greyed out
+## What works, and what does nothing yet
 
-| Works | Greyed out until its part exists |
+| Works | Does nothing until its part exists |
 | --- | --- |
-| Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Open With…**, **Open in Terminal**, **Compress…** |
+| Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Open With…**, **Compress…** |
 | Grid and list, sorting, zoom, hidden files, image previews | **Set as Background…**, **Captions…**, **Visible Columns…** |
 | Selecting: click, Ctrl, Shift, keys, rubber band | **Preferences**, **Keyboard Shortcuts**, **Help** |
-| New Folder, rename, cut, copy, paste, Paste Into Folder, Move to…, Copy to… | **Search Settings**, and the filters' **Specific Type** and **Custom Date Range** |
-| Trash, restore, delete, Empty Trash, Undo and Redo | **File History Settings…**, **Trash Settings…** |
-| Tabs, typing a path, bookmarks, Starred, Recent | In Properties: changing permissions, **Open in Disks** |
+| New Folder, rename, cut, copy, paste, Paste Into Folder, Move to…, Copy to… | The filters' **Specific Type** and **Custom Date Range** |
+| Trash, restore, delete, Empty Trash, Undo and Redo | In Properties: changing permissions, **Open in Disks** |
+| Tabs, typing a path, bookmarks, Starred, Recent | |
+| The links into [Settings](./settings.md): Trash, file history, search locations | |
 | Search, Search Everywhere and the filters; drag and drop | |
 | Properties, its own window, and a folder's custom icon; About Files | |
 | The file chooser that other apps open | |

@@ -6,35 +6,35 @@ const labels = (items: GtkItem[]) => items.map((i) => (i.kind === 'separator' ? 
 const memory = (v: string | null) => ({ getItem: () => v, setItem: () => {} });
 
 describe('Desktop Icons NG menus and arranging', () => {
-  test('the background menu, in DING\'s order; apps that do not exist yet are disabled', () => {
+  test('the background menu, in DING\'s order', () => {
     expect(labels(backgroundMenu({ canPaste: false, arrange: ARRANGE_DEFAULTS }))).toEqual([
       'New Folder', '|', 'Paste(x)', '|', 'Select All', '|', 'Arrange Icons', 'Arrange By...', '|',
-      'Show Desktop in Files(x)', 'Open in Terminal', '|', 'Change Background…(x)', '|', 'Desktop Icons Settings(x)', 'Display Settings(x)',
+      'Show Desktop in Files', 'Open in Terminal', '|', 'Change Background…', '|', 'Desktop Icons Settings', 'Display Settings',
     ]);
     const sub = backgroundMenu({ canPaste: true, arrange: { ...ARRANGE_DEFAULTS, keepArranged: true } });
     expect(labels(sub)[2]).toBe('Paste');
     expect(labels(sub)[6]).toBe('Arrange Icons(x)');
     const by = sub[7].kind === 'item' ? sub[7].submenu! : [];
-    expect(labels(by)).toEqual(['Keep Arranged...', 'Keep Stacked by type...(x)', 'Sort Home/Drives/Trash...', '|', 'Sort by Name', 'Sort by Name Descending', 'Sort by Modified Time', 'Sort by Type', 'Sort by Size']);
+    expect(labels(by)).toEqual(['Keep Arranged...', 'Keep Stacked by type...', 'Sort Home/Drives/Trash...', '|', 'Sort by Name', 'Sort by Name Descending', 'Sort by Modified Time', 'Sort by Type', 'Sort by Size']);
     expect(by.filter((i) => i.kind === 'radio' && i.checked).map((i) => i.kind !== 'separator' && i.label)).toEqual(['Sort by Name Descending']);
   });
 
   test('the icon menu: one file, two files, a folder, Home', () => {
     expect(labels(fileMenu({ count: 1, special: false, folders: 0, canRename: true }))).toEqual([
-      'Open', 'Open With Other Application(x)', '|', 'Cut', 'Copy', 'Rename…', '|', 'Move to Trash', '|',
-      'Send to...(x)', 'Compress 1 file(x)', 'New Folder with 1 item', '|', 'Properties', '|', 'Show in Files',
+      'Open', 'Open With Other Application', '|', 'Cut', 'Copy', 'Rename…', '|', 'Move to Trash', '|',
+      'Send to...', 'Compress 1 file', 'New Folder with 1 item', '|', 'Properties', '|', 'Show in Files',
     ]);
     const two = labels(fileMenu({ count: 2, special: false, folders: 0, canRename: true }));
     expect(two).toContain('Open All...');
     expect(two).not.toContain('Rename…');
-    expect(two).toContain('Compress 2 files(x)');
+    expect(two).toContain('Compress 2 files');
     expect(two).toContain('Show All in Files');
     const folder = labels(fileMenu({ count: 1, special: false, folders: 1, canRename: true }));
-    expect(folder).not.toContain('Send to...(x)');
-    expect(folder).toContain('Compress 1 folder(x)');
+    expect(folder).not.toContain('Send to...');
+    expect(folder).toContain('Compress 1 folder');
     expect(folder.at(-1)).toBe('Open in Terminal');
     expect(labels(fileMenu({ count: 1, special: true, folders: 1, canRename: false }))).toEqual([
-      'Open', 'Open With Other Application(x)', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal',
+      'Open', 'Open With Other Application', '|', 'Cut(x)', 'Copy(x)', '|', 'Move to Trash(x)', '|', 'Properties', '|', 'Show in Files', 'Open in Terminal',
     ]);
   });
 

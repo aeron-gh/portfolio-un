@@ -2,6 +2,7 @@
 
 <script lang="ts">
   // The Search page: cc-search-panel.blp and .c, with its rows (cc-search-panel-row.blp and .c).
+  import { untrack } from 'svelte';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import { isOff, moved, ordered, switched } from '../../system/search-providers';
   import ListRow from '../adw/ListRow.svelte';
@@ -20,7 +21,11 @@
   import { dragRow } from './row-drag';
   import SearchLocations from './SearchLocations.svelte';
 
-  let locations = $state(false);
+  let { open }: { /** Files asked for Search Locations. */ open?: { id: string } } = $props();
+  let locations = $state(untrack(() => !!open));
+  $effect(() => {
+    if (open) locations = true;
+  });
   let menu = $state.raw<{ id: AppId; anchor: HTMLElement } | null>(null);
   let over = $state<AppId | null>(null);
   const ids = $derived(ordered(prefs.searchOrder));
