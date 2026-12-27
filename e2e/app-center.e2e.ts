@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import snapshot from '../src/data/github.snapshot.json' with { type: 'json' };
 
 // The address a web row opens, read from the page check that Firefox then asks for
 async function opens(page: Page, row: Locator): Promise<string | null> {
@@ -28,7 +29,9 @@ test('Explore: the Featured banner, the cards it leaves out, and every category'
   // the banner shows the first three featured apps, so the cards start with the fourth
   const banner = win.locator('.banner').first();
   await expect(banner.getByRole('button', { name: 'P4 compiler' })).toBeVisible();
-  await expect(win.locator('.grid').first().locator('.card .name')).toHaveText(['Partlore', 'Opentrail', 'gh-watch']);
+  await expect(win.locator('.grid').first().locator('.card .name')).toHaveText([
+    'Partlore', 'Opentrail', 'gh-watch', 'Ubuntu in the browser', 'MandiPlus Bolo', 'ICPC India Team Finder',
+  ]);
   await expect(win.locator('.category')).toHaveCount(20);
   // a missing avatar is drawn as the placeholder icon
   await expect(win.locator('.card').first().locator('.placeholder')).toBeVisible();
@@ -58,6 +61,17 @@ test('an app page: Install runs to 100%, then Open and Uninstall; Manage lists i
   await page.getByRole('navigation', { name: 'Dock' }).getByRole('button', { name: 'App Center' }).click();
   await page.getByRole('dialog', { name: 'App Center' }).getByRole('button', { name: 'Manage' }).click();
   await expect(page.getByRole('list', { name: 'Installed apps' }).getByRole('listitem')).toHaveCount(1);
+});
+
+test('an open source page lists every merged pull request, by repo', async ({ page }) => {
+  const win = await openAppCenter(page);
+  await win.locator('.banner').first().getByRole('button', { name: 'Volcano & Kthena' }).click();
+  const [kthena, volcano] = ['kthena', 'volcano'].map((r) => snapshot.perRepo[`volcano-sh/${r}` as keyof typeof snapshot.perRepo]);
+  await expect(win.getByText(`Merged pull requests in volcano-sh/kthena (${kthena}):`)).toBeVisible();
+  await expect(win.locator('.description li')).toHaveCount(kthena + volcano);
+  const popup = page.waitForEvent('popup');
+  await win.getByRole('button', { name: /^#5679 / }).click();
+  expect((await popup).url()).toBe('https://github.com/volcano-sh/volcano/pull/5679');
 });
 
 test('Cancel stops an install, and Open opens the project in a new tab', async ({ page }) => {
@@ -103,7 +117,7 @@ test('categories: Games from the pane, and an empty one from Explore', async ({ 
 
 test('About: the name, the community link and the copyright', async ({ page }) => {
   const win = await openAppCenter(page);
-  await win.getByRole('button', { name: 'About' }).click();
+  await win.getByRole('button', { name: 'About', exact: true }).click();
   await expect(win.getByRole('heading', { name: 'App Center' })).toBeVisible();
   await expect(win.getByText(/Canonical Ltd\./)).toBeVisible();
   expect(await opens(page, win.getByRole('button', { name: 'Find us on GitHub' }))).toBe('https://github.com/ubuntu/app-center');

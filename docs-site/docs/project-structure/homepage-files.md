@@ -29,7 +29,7 @@ The homepage renders these in order: `Header`, `Hero`, `Machine`, `Now`, `OpenSo
 | `Competitive.astro` | Codeforces: problems solved, a full year as a green graph, the profile link and awards. |
 | `ActivityGraph.astro` | A graph of weeks × days with a tooltip, used for pull requests and for Codeforces. |
 | `Experience.astro` | Work experience (only rendered when the profile has entries). |
-| `Building.astro` | Current projects (Partlore, Opentrail), each as a `ProjectBlock`. |
+| `Building.astro` | Current projects, each as a `ProjectBlock`. |
 | `ProjectBlock.astro` | One project: title, text, links, optional demo. |
 | `PinDemo.astro` | The Partlore pin demo (ESP32 pins with their gotchas and sources). |
 | `Earlier.astro` | Earlier projects in an accordion. |

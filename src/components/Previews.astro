@@ -9,6 +9,11 @@
   </div>
   <div class="pv pv-watch" data-k="ghwatch"><pre><span>$</span> gh watch add cli/cli
 <span>$</span> gh watch</pre><span class="pv-tag">GitHub at a glance.</span></div>
+  <div class="pv pv-ubuntu" data-k="ubuntu"><i class="bar"></i><i class="dock"></i><i class="win"></i><span class="pv-tag">Ubuntu 26.04, in your browser.</span></div>
+  <div class="pv pv-bolo" data-k="bolo"><span class="pv-lbl">MANDIPLUS BOLO</span>
+    <p><b>Cash</b><s style="width:46%"></s></p><p><b>UPI</b><s style="width:30%"></s></p><p><b>Udhaar</b><s style="width:18%"></s></p>
+    <span class="pv-tag">Speak, and the bill is made.</span></div>
+  <div class="pv pv-icpc" data-k="icpc"><span class="pv-lbl">ICPC INDIA 2026</span><p>Search for a team</p><span class="pv-tag">All the lists in one place.</span></div>
   <div class="pv pv-code" data-k="collab">
     <s style="width:46%;background:#c678dd"></s><s style="width:78%;background:#3a3a44"></s><s style="width:62%;background:#61afef"></s>
     <s style="width:84%;background:#3a3a44"></s><s style="width:40%;background:#e5c07b"></s><s style="width:70%;background:#3a3a44"></s>
@@ -45,6 +50,18 @@
   .pv-watch { padding: 16px 12px; background: #0c0c0c; color: #d4d4d4; }
   .pv-watch pre { font: 400 13px/1.6 var(--font-mono), ui-monospace, monospace; }
   .pv-watch pre span { color: #3ddc84; }
+  .pv-ubuntu { background: linear-gradient(120deg, #2c001e, #77216f 55%, #e95420); color: #fff; }
+  .pv-ubuntu i { position: absolute; background: #1d1d1d; }
+  .pv-ubuntu .bar { inset: 0 0 auto; height: 9px; }
+  .pv-ubuntu .dock { inset: 9px auto 0 0; width: 16px; opacity: .7; }
+  .pv-ubuntu .win { left: 62px; top: 28px; width: 134px; height: 74px; border-radius: 6px; background: linear-gradient(#ebebeb 13px, #fafafa 13px); }
+  .pv-ubuntu .pv-tag { left: 28px; }
+  .pv-bolo { padding: 34px 12px 0; background: #fff7e6; color: #3b2a08; }
+  .pv-bolo p { display: flex; align-items: center; margin: 0 0 8px; font-size: 11px; }
+  .pv-bolo b { width: 48px; font-weight: 400; }
+  .pv-bolo s { height: 8px; border-radius: 4px; background: #e8a317; }
+  .pv-icpc { background: #10233f; color: #e3ecf8; }
+  .pv-icpc p { position: absolute; inset: 46px 12px auto; margin: 0; padding: 8px 12px; border: 1px solid #3b5a86; border-radius: 8px; color: #9db4d3; font-size: 12px; }
   .pv-ttt { display: grid; place-items: center; background: #0c0c0c; }
   .pv-ttt pre { color: #d4d4d4; font: 400 15px/1.35 var(--font-mono), ui-monospace, monospace; }
   .pv-ttt pre span { color: #3ddc84; }

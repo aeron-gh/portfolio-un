@@ -26,6 +26,10 @@
 .prs a:hover .ar, .prs a:focus-visible .ar { opacity: 1; transform: none; }
 .all { display: inline-block; margin: 0 0 18px; color: var(--mut); font-size: 13px; transition: color .2s; }
 .all:hover { color: var(--fg); }
+.every { margin: 0 0 12px; }
+.every summary { width: fit-content; color: var(--fg2); font-size: 13px; cursor: pointer; }
+.every summary:hover { color: var(--fg); }
+.every h4 { margin: 14px 0 4px; color: var(--mut); font: 400 12.5px var(--font-mono), ui-monospace, monospace; }
 
 .b-meta { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 0 0 18px; font-size: 13px; }
 .status { display: inline-flex; align-items: center; gap: 6px; color: var(--fg2); }

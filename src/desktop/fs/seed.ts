@@ -1,7 +1,7 @@
 // Builds the desktop's starting file tree at build time from profile.ts, the GitHub data and real
 // Ubuntu system files. The result is serialised into the page and loaded by Vfs.
 import type { Profile } from '../../content/profile';
-import { findPr, roundedTotal, sinceLabel, type GithubData } from '../../lib/github';
+import { mergedByRepo, roundedTotal, sinceLabel, type GithubData } from '../../lib/github';
 import { formatRich, toPlainText } from '../../lib/rich';
 import { byteLength, mimeFor, type FsNode } from './vfs';
 
@@ -43,7 +43,7 @@ export function buildSeed(input: SeedInput): FsNode {
     '',
     '- Documents/about.md: who I am',
     '- Projects: what I am building',
-    '- Open-Source: my merged pull requests',
+    '- Open-Source: every pull request I got merged',
     '- Terminal: try `cat ~/Documents/contact.md`',
     '',
   ].join('\n');
@@ -74,29 +74,13 @@ export function buildSeed(input: SeedInput): FsNode {
     ),
   ];
 
-  const openSource = p.oss.map((b) =>
-    file(
-      `${b.id}.md`,
-      [
-        `# ${b.title}`,
-        '',
-        b.meta,
-        '',
-        plain(b.description),
-        '',
-        '## Merged pull requests',
-        '',
-        ...b.featured.flatMap((f) => {
-          const pr = findPr(g, f.repo, f.number);
-          return pr ? [`- #${pr.number} ${pr.title}`, `  ${pr.url}`] : [];
-        }),
-        '',
-        `All: ${b.all.href}`,
-        '',
-      ].join('\n'),
-      g.fetchedAt,
-    ),
-  );
+  const openSource = mergedByRepo(g).map(({ repo, prs }) => {
+    const [account, name] = repo.split('/');
+    const block = p.oss.find((b) => [repo, account].includes(b.meta.split(' · ')[0]));
+    const list = prs.flatMap((pr) => [`- ${pr.mergedAt.slice(0, 10)} #${pr.number} ${pr.title}`, `  ${pr.url}`]);
+    const text = [`# ${repo}`, '', ...(block ? [plain(block.description), ''] : []), `## Merged pull requests (${prs.length})`, '', ...list, ''];
+    return file(`${name}.md`, text.join('\n'), g.fetchedAt);
+  });
 
   const desktop = [file('README.md', readme, now), ...(input.resume ? [blob('Resume.pdf', input.resume, 180_000, now)] : [])];
 

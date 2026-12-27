@@ -15,7 +15,7 @@ gets HTML and CSS first, and small scripts only for the parts that move.
 3. **The Ubuntu machine**: a miniature desktop with a typing terminal and a **Boot** pill. See
    [The Ubuntu machine](./the-ubuntu-machine.md).
 4. **Now**: what is happening this month.
-5. **Open source**: merged pull requests grouped by project, plus a contribution graph.
+5. **Open source**: three picked pull requests per project, every other one in a fold, plus a contribution graph.
 6. **Experience** and **Education**: shown only when the profile has entries.
 7. **Building**: current projects, with the Partlore pin demo.
 8. **Earlier**: older projects in an accordion.

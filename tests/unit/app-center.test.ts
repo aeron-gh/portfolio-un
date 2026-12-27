@@ -10,25 +10,30 @@ const app = (id: string) => catalog.find((a) => a.id === id)!;
 
 describe('the App Center catalog', () => {
   test('every project is an app: open source first, then what is being built, then earlier work', () => {
-    expect(catalog.map((a) => a.id)).toEqual(['p4c', 'volcano', 'thanos', 'partlore', 'opentrail', 'gh-watch', 'collabcode', 'tictactoe']);
+    expect(catalog.map((a) => a.id)).toEqual([
+      'p4c', 'volcano', 'thanos', 'partlore', 'opentrail', 'gh-watch', 'portfolio', 'bolo', 'icpc-team-finder', 'ai component builder', 'collabcode', 'tictactoe',
+    ]);
   });
 
-  test('merged PRs count one repo, or every repo of an account', () => {
+  test('merged PRs count every repo of the account, and none is left out', () => {
     const { perRepo } = snapshot;
-    expect(app('p4c').prs!.total).toBe(perRepo['p4lang/p4c']); // not open-p4studio
+    expect(app('p4c').prs!.total).toBe(perRepo['p4lang/p4c'] + perRepo['p4lang/behavioral-model'] + perRepo['p4lang/open-p4studio']);
     expect(app('volcano').prs!.total).toBe(perRepo['volcano-sh/volcano'] + perRepo['volcano-sh/kthena']);
+    const listed = catalog.flatMap((a) => a.prs?.repos ?? []).flatMap((r) => r.prs.map((p) => `${r.repo}#${p.number}`));
+    expect(listed.toSorted()).toEqual(snapshot.prs.map((p) => `${p.repo}#${p.number}`).toSorted());
   });
 
   test('Last updated is the newest merged PR, and every app has a category', () => {
     const newest = (...repos: string[]) => snapshot.prs.filter((p) => repos.includes(p.repo)).map((p) => p.mergedAt).sort().at(-1)!;
-    expect(app('p4c').prs!.last).toBe(newest('p4lang/p4c'));
+    expect(app('p4c').prs!.last).toBe(newest('p4lang/p4c', 'p4lang/behavioral-model', 'p4lang/open-p4studio'));
     expect(app('volcano').prs!.last).toBe(newest('volcano-sh/volcano', 'volcano-sh/kthena'));
     expect(catalog.every((a) => a.categories.length > 0 && a.categories.every((c) => CATEGORIES.includes(c)))).toBe(true);
   });
 
-  test('featured PRs carry their real titles', () => {
-    expect(app('p4c').prs!.featured.map((p) => p.number)).toEqual([5707, 5705, 5695]);
-    expect(app('p4c').prs!.featured.every((p) => p.title.length > 0 && p.url.includes('/pull/'))).toBe(true);
+  test('PRs are listed by repo, the busiest repo and the newest PR first', () => {
+    const [p4c] = app('p4c').prs!.repos;
+    expect(p4c.repo).toBe('p4lang/p4c');
+    expect(p4c.prs[0].title).toBe(snapshot.prs.findLast((p) => p.repo === 'p4lang/p4c')!.title);
   });
 
   test('the publisher is the GitHub account, and the summary the first sentence', () => {

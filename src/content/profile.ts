@@ -2,7 +2,7 @@ import type { Excludes } from '../lib/github';
 
 // Text fields may use **bold** and [text](https://link). The lede may also use {since} and {total}.
 
-export type PreviewKind = 'opentrail' | 'partlore' | 'ghwatch' | 'collab' | 'ttt';
+export type PreviewKind = 'opentrail' | 'partlore' | 'ghwatch' | 'ubuntu' | 'bolo' | 'icpc' | 'collab' | 'ttt';
 export type Link = { label: string; href: string };
 export type FeaturedPr = { repo: string; number: number };
 export type OssBlock = {
@@ -191,9 +191,52 @@ export const profile: Profile = {
       ],
       preview: 'ghwatch',
     },
+    {
+      id: 'portfolio',
+      title: 'Ubuntu in the browser',
+      meta: 'Svelte · Astro · TypeScript',
+      status: 'Live',
+      description:
+        'This site comes with an Ubuntu 26.04 desktop that runs in the browser: Files, Firefox, Terminal, App Center, ' +
+        'a login screen, and windows you can move, tile and switch between.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/portfolio-un' },
+        { label: 'Open', href: 'https://mraeron.tech/desktop/' },
+      ],
+      preview: 'ubuntu',
+    },
+    {
+      id: 'bolo',
+      title: 'MandiPlus Bolo',
+      meta: 'TypeScript · Next.js · SQLite',
+      status: 'Live',
+      description:
+        'Voice billing for traders in a mandi, an Indian wholesale market. You speak in Hindi or Hinglish, and it makes ' +
+        'the bill, splits the payment into cash, UPI and credit, and updates the ledger.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/bolo_mandi' },
+        { label: 'Site', href: 'https://bolomandi.vercel.app' },
+      ],
+      preview: 'bolo',
+    },
+    {
+      id: 'icpc-team-finder',
+      title: 'ICPC India Team Finder',
+      meta: 'JavaScript · Static site',
+      status: 'Live',
+      description:
+        'An unofficial page with the ICPC India 2026 lists in one place. Search for a team to see its rank, where it was ' +
+        'selected, and links to its submissions.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-gh/icpc-india-2026-team-finder' },
+        { label: 'Site', href: 'https://icpc-india-2026-team-finder.vercel.app' },
+      ],
+      preview: 'icpc',
+    },
   ],
 
   earlier: [
+    { title: 'AI Component Builder', description: 'React components from a written description', href: 'https://github.com/aeron-gh/ai-component-builder21st' },
     { title: 'CollabCode', description: 'Real-time collaborative editor', href: 'https://aeron-gh.github.io/collabcode/', preview: 'collab' },
     { title: 'TicTacToe', description: 'Terminal game in C++', href: 'https://github.com/aeron-gh/tictactoe', preview: 'ttt' },
   ],
