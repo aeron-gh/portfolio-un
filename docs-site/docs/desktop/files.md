@@ -64,13 +64,14 @@ The rules are plain TypeScript with unit tests:
 | Works | Does nothing until its part exists |
 | --- | --- |
 | Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Open With…**, **Compress…** |
-| Grid and list, sorting, zoom, hidden files, image previews | **Set as Background…**, **Captions…**, **Visible Columns…** |
+| Grid and list, sorting, zoom, hidden files, image previews | **Captions…**, **Visible Columns…** |
 | Selecting: click, Ctrl, Shift, keys, rubber band | **Preferences**, **Keyboard Shortcuts**, **Help** |
 | New Folder, rename, cut, copy, paste, Paste Into Folder, Move to…, Copy to… | The filters' **Specific Type** and **Custom Date Range** |
 | Trash, restore, delete, Empty Trash, Undo and Redo | In Properties: changing permissions, **Open in Disks** |
 | Tabs, typing a path, bookmarks, Starred, Recent | |
 | The links into [Settings](./settings.md): Trash, file history, search locations | |
 | Search, Search Everywhere and the filters; drag and drop | |
+| **Set as Background…** of a picture | |
 | Properties, its own window, and a folder's custom icon; About Files | |
 | The file chooser that other apps open | |
 | The narrow layout below 682 px | |

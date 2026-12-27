@@ -67,7 +67,7 @@ export function selectionMenu(p: Picked): Item[][] {
   const actions: Item[] = [{ id: 'rename', label: 'Rename…', accel: 'F2', disabled: !p.canRename }];
   if (browse && p.count === 1 && p.folders === 1 && p.canPaste) actions.push({ id: 'paste-into', label: 'Paste Into Folder' });
   if (browse && p.canCreate) actions.push(later('compress', 'Compress…'));
-  if (browse && p.count === 1 && p.images === 1) actions.push(later('set-as-wallpaper', 'Set as Background…'));
+  if (browse && p.count === 1 && p.images === 1) actions.push({ id: 'set-as-wallpaper', label: 'Set as Background…' });
   if (p.canTrash) actions.push({ id: 'trash', label: 'Move to Trash', accel: 'Delete' });
   if (browse && p.inTrash && p.canDelete) actions.push({ id: 'delete', label: 'Delete From Trash…', accel: 'Delete' });
   if (browse && p.inTrash) actions.push({ id: 'restore', label: 'Restore From Trash' });

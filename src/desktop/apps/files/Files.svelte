@@ -737,6 +737,7 @@
     else if (id === 'paste') pasteInto(location, true);
     else if (id === 'select-all') slot.selection = selectAll(entries.map((e) => e.path));
     else if (id === 'properties') showProperties(paths);
+    else if (id === 'set-as-wallpaper') void import('../../shell/set-background').then((m) => m.askBackground(winId, paths[0]));
     else if (id === 'folder-properties') showProperties([location]);
     else if (id === 'copy-location') void navigator.clipboard?.writeText(location).catch(() => {});
     else if (id === 'open-in-files') void launch('files', { path: location });

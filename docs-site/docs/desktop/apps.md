@@ -51,6 +51,12 @@ paths and choices, or `null` if the chooser was closed. The request says what to
 name to save as), and may set a title, a button label, a folder to start in, filters and choices.
 `apps/text-choices.ts` has the **Encoding** and **Line Ending** choices and Text Editor's filters.
 
+## Setting the background
+
+`askBackground(winId, path)` in `shell/set-background.ts` opens the portal's *Set Background* window over an app. Files and
+Image Viewer use it. *Set* copies the picture to `~/.config/background` and shows it in both styles. The next one replaces
+that copy.
+
 ## The kit
 
 | Component | libadwaita / GTK original | Notes |

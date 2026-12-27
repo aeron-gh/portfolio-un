@@ -18,11 +18,11 @@ Labels, sizes and rules come from its source (`image_window.ui`, `image_view.ui`
 
 | Works | Greyed out, and why |
 | --- | --- |
-| Opening a picture from the desktop, Files, or **Open…** (Ctrl+O) through the file chooser | **Open With…**, **Print…**, **Set as Background…**: a browser has no way to do them |
+| Opening a picture from the desktop, Files, or **Open…** (Ctrl+O) through the file chooser | **Open With…**, **Print…**: a browser has no way to do them |
 | Previous and next through the picture's folder: the arrows, ← →, Page Up/Down, Home, End | **Edit Image**: the crop editor is not built |
 | Zoom: + and -, 0 (best fit), 1 2 3, the mouse wheel, the toggle, the level menu and a typed level | **More Information** on the error page |
 | Rotate (Ctrl+R, Shift+Ctrl+R, the menu), drag to move a zoomed picture, Ctrl+arrows | **Help**, **Keyboard Shortcuts** |
-| Properties (F9), Delete with Undo, Shift+Delete, Copy, fullscreen (F11 or a double-click), New Window, About | Dragging files in, and the dark-on-transparent background switch |
+| Properties (F9), Delete with Undo, Shift+Delete, Copy, **Set as Background…** (Ctrl+F8), fullscreen (F11 or a double-click), New Window, About | Dragging files in, and the dark-on-transparent background switch |
 
 ## Behaviour worth knowing
 

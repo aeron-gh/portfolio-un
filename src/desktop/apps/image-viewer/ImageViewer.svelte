@@ -83,6 +83,12 @@
     if (answer?.paths[0]) show(answer.paths[0]);
   }
 
+  async function background() {
+    menu = null;
+    const { askBackground } = await import('../../shell/set-background');
+    if (path) void askBackground(winId, path, () => (toast = { title: 'Set as background.' }));
+  }
+
   // ---- zoom, rotation and panning (zoom.rs, rotation.rs, input_handling.rs) ----
   let view = $state({ w: 0, h: 0 });
   let scroller = $state<HTMLElement>();
@@ -226,7 +232,7 @@
     [{ label: 'New Window', accel: 'Ctrl+N', onactivate: () => void launch('image-viewer') }, { label: 'Open…', accel: 'Ctrl+O', onactivate: () => void openFiles() }],
     [{ label: 'Open With…', accel: 'Shift+Ctrl+O', disabled: !path }, { label: 'Print…', accel: 'Ctrl+P', disabled: !path }],
     rotateRow,
-    [{ label: 'Set as Background…', accel: 'Ctrl+F8', disabled: !path }, { label: 'Delete', accel: 'Delete', disabled: !path, onactivate: trash }],
+    [{ label: 'Set as Background…', accel: 'Ctrl+F8', disabled: !path, onactivate: background }, { label: 'Delete', accel: 'Delete', disabled: !path, onactivate: trash }],
     [
       { label: 'Help', accel: 'F1' },
       { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
@@ -237,7 +243,7 @@
     [{ label: 'Open With…', accel: 'Shift+Ctrl+O' }, { label: 'Print…', accel: 'Ctrl+P' }],
     rotateRow,
     // image_page.ui: win.copy-image has no accel of its own
-    [{ label: 'Set as Background…', accel: 'Ctrl+F8' }, { label: 'Delete', accel: 'Delete', onactivate: trash }, { label: 'Copy', onactivate: () => void copy() }],
+    [{ label: 'Set as Background…', accel: 'Ctrl+F8', onactivate: background }, { label: 'Delete', accel: 'Delete', onactivate: trash }, { label: 'Copy', onactivate: () => void copy() }],
   ];
   const toggleMain = () => (menu = menu?.anchor === mainButton || !mainButton ? null : { anchor: mainButton, sections: mainMenu() });
   function oncontextmenu(e: MouseEvent) {
@@ -264,7 +270,8 @@
     if (k === 'F11' && path) return act(fullscreen);
     if (k === 'Escape' && full) return act(fullscreen);
     if (!path) return;
-    if (k === 'F9' || (e.altKey && k === 'Enter')) act(() => (props = !props));
+    if (ctrl && k === 'F8') act(background);
+    else if (k === 'F9' || (e.altKey && k === 'Enter')) act(() => (props = !props));
     else if (k === 'F5') act(() => (reloads++, show(path)));
     else if (k === 'Delete' && e.shiftKey) act(() => (asking = true));
     else if (k === 'Delete') act(trash);
