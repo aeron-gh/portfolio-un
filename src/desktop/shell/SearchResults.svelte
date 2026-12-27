@@ -25,6 +25,7 @@
 
   const text = $derived(overview.query.trim().split(/\s+/).join(' '));
   const words = $derived(text.split(' '));
+  const on = $derived(asked(prefs));
 
   // The two that need code of their own, which comes with the first search.
   let filesSearch = $state.raw<typeof import('../apps/files/shell-search') | null>(null);
@@ -85,7 +86,7 @@
       ...searchActions(text).map((a) => ({ id: a.id, name: a.name, symbol: panelIcon(a.icon), run: () => act(a.id) })),
     ].slice(0, width ? Math.min(6, Math.max(1, Math.floor((width + 30) / 142))) : 6),
   );
-  const sections = $derived<Section[]>(asked(prefs).map((id) => ({ app: appById(id), ...answers[id]!() })).filter((s) => s.rows.length));
+  const sections = $derived<Section[]>(on.map((id) => ({ app: appById(id), ...answers[id]!() })).filter((s) => s.rows.length));
   const waiting = $derived((on.includes('files') && !filesSearch) || (on.includes('app-center') && snapQuery !== text));
 
   function go(run: () => void) {
