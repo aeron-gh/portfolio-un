@@ -1,5 +1,5 @@
 // Desktop Icons NG: its right-click menus and how it names new files (desktopManager.js, fileItemMenu.js,
-// askRenamePopup.js). Items whose app does not exist yet stay in place, disabled.
+// askRenamePopup.js). ponytail: the items of `later` are not built, a click only closes the menu.
 import type { Arrange, SortOrder } from './desktop-arrange';
 
 export type GtkItem =
@@ -8,7 +8,9 @@ export type GtkItem =
   | { kind: 'separator' };
 
 const sep = { kind: 'separator' } as const;
-const off = (id: string, label: string): GtkItem => ({ kind: 'item', id, label, disabled: true });
+const later = (label: string): GtkItem => ({ kind: 'item', id: 'later', label });
+/** Opens a page of Settings. */
+const page = (id: string, label: string): GtkItem => ({ kind: 'item', id: `settings:${id}`, label });
 
 /** Right-click on empty desktop. New Document is left out (no templates), Undo and Redo until there is one. */
 export function backgroundMenu(o: { canPaste: boolean; arrange: Arrange }): GtkItem[] {
@@ -25,7 +27,7 @@ export function backgroundMenu(o: { canPaste: boolean; arrange: Arrange }): GtkI
     {
       kind: 'item', id: 'arrange-by', label: 'Arrange By...', submenu: [
         { kind: 'check', id: 'keep-arranged', label: 'Keep Arranged...', checked: a.keepArranged },
-        { kind: 'check', id: 'keep-stacked', label: 'Keep Stacked by type...', checked: false, disabled: true },
+        { kind: 'check', id: 'keep-stacked', label: 'Keep Stacked by type...', checked: false },
         { kind: 'check', id: 'sort-special', label: 'Sort Home/Drives/Trash...', checked: a.sortSpecial },
         sep,
         radio('NAME', 'Sort by Name'),
@@ -36,13 +38,13 @@ export function backgroundMenu(o: { canPaste: boolean; arrange: Arrange }): GtkI
       ],
     },
     sep,
-    off('show-in-files', 'Show Desktop in Files'),
+    { kind: 'item', id: 'desktop-in-files', label: 'Show Desktop in Files' },
     { kind: 'item', id: 'terminal', label: 'Open in Terminal' },
     sep,
-    off('background', 'Change Background…'),
+    page('background', 'Change Background…'),
     sep,
-    off('icons-settings', 'Desktop Icons Settings'),
-    off('display-settings', 'Display Settings'),
+    page('ubuntu', 'Desktop Icons Settings'),
+    page('display', 'Display Settings'),
   ];
 }
 
@@ -51,7 +53,7 @@ export function fileMenu(o: { count: number; special: boolean; folders: number; 
   const many = o.count > 1;
   const items: GtkItem[] = [
     { kind: 'item', id: 'open', label: many ? 'Open All...' : 'Open' },
-    off('open-with', many ? 'Open All With Other Application...' : 'Open With Other Application'),
+    later(many ? 'Open All With Other Application...' : 'Open With Other Application'),
     sep,
     { kind: 'item', id: 'cut', label: 'Cut', disabled: o.special },
     { kind: 'item', id: 'copy', label: 'Copy', disabled: o.special },
@@ -61,9 +63,9 @@ export function fileMenu(o: { count: number; special: boolean; folders: number; 
   if (!o.special) {
     const n = o.count;
     items.push(sep);
-    if (o.folders < n) items.push(off('send-to', 'Send to...'));
+    if (o.folders < n) items.push(later('Send to...'));
     items.push(
-      off('compress', o.folders === n ? `Compress ${n} folder${n === 1 ? '' : 's'}` : `Compress ${n} file${n === 1 ? '' : 's'}`),
+      later(o.folders === n ? `Compress ${n} folder${n === 1 ? '' : 's'}` : `Compress ${n} file${n === 1 ? '' : 's'}`),
       { kind: 'item', id: 'new-folder-with', label: `New Folder with ${n} item${n === 1 ? '' : 's'}` },
     );
   }

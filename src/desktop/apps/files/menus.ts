@@ -117,8 +117,8 @@ export function sidebarRowMenu(r: { bookmark: boolean; recent: boolean; trash: b
   if (!r.chooser) open.push({ id: 'open-tab', label: 'Open in New Tab' }, { id: 'open-window', label: 'Open in New Window' });
   const sections: Item[][] = [open];
   if (r.bookmark) sections.push([{ id: 'remove-bookmark', label: 'Remove from Bookmarks' }, { id: 'rename-bookmark', label: 'Rename' }]);
-  if (r.recent) sections.push([later('settings', 'File History Settings…')]);
-  if (r.trash) sections.push([later('settings', 'Trash Settings…')], [{ id: 'empty-trash', label: 'Empty Trash…', disabled: !r.trashHasItems }]);
+  if (r.recent) sections.push([{ id: 'settings', label: 'File History Settings…' }]);
+  if (r.trash) sections.push([{ id: 'settings', label: 'Trash Settings…' }], [{ id: 'empty-trash', label: 'Empty Trash…', disabled: !r.trashHasItems }]);
   if (r.properties) sections.push([{ id: 'properties', label: 'Properties' }]); // show_properties
   return sections;
 }

@@ -10,7 +10,7 @@ import { moveToWorkspace, switchWorkspace, workspaceCount } from '../wm/windows'
 import { focus, launch, wm } from '../wm/wm.svelte';
 import { showOverview, toggleOverview } from './overview.svelte';
 
-const open = (app: AppId) => isAvailable(appById(app)) && void launch(app);
+const open = (app: AppId, args?: unknown) => isAvailable(appById(app)) && void launch(app, args);
 
 const RUN: Record<string, () => void> = {
   home: () => open('files'),
@@ -47,9 +47,9 @@ export function runCommand(command: string): void {
   const host = {
     columns: () => 80,
     exit: () => {},
-    open: (path: string | null, app?: string) => {
+    open: (path: string | null, app?: string, args?: unknown) => {
       if (path) void (app && appById(app as AppId).open ? appById(app as AppId).open!(path) : openPath(path));
-      else if (app) open(app as AppId);
+      else if (app) open(app as AppId, args);
     },
   };
   new Shell(fs(), host, PROGRAMS).run(command, () => {});

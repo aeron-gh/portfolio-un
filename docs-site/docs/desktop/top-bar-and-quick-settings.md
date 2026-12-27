@@ -76,8 +76,8 @@ dims while it is open. The tile says "Wi-Fi" with a hyphen (the name NetworkMana
 says "Wi–Fi" with an en dash, as on Ubuntu. The brightness slider dims the screen, but never to black (0% is the
 backlight's minimum, as on a laptop).
 
-Some controls belong to apps that do not exist here yet: **Take Screenshot**, **Settings**, and the **All Networks**,
-**Bluetooth Settings** and **Power Settings** rows at the bottom of the menus. They are drawn as on Ubuntu, and a click
-just closes the panel.
+**Settings**, the battery, and the **All Networks**, **Bluetooth Settings** and **Power Settings** rows at the bottom of the
+menus open [Settings](./settings.md). **Take Screenshot** belongs to a tool that is not built yet: a click only closes the
+panel.
 
 Every choice is saved in `ubuntu.settings.v1`.

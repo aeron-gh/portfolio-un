@@ -48,19 +48,23 @@
     color: () => import('./Color.svelte'),
     printers: () => import('./Printers.svelte'),
     'universal-access': () => import('./Accessibility.svelte'),
-    privacy: () => import('./Privacy.svelte'),
-    system: async (inner) => {
-      const view = await import('./System.svelte');
-      if (inner) await view.load(inner);
-      return view;
-    },
+    privacy: (inner) => ready(import('./Privacy.svelte'), inner),
+    system: (inner) => ready(import('./System.svelte'), inner),
   };
+  /** The inner page's code first, then both show at once. */
+  async function ready<V extends { load: (id: string) => Promise<unknown> }>(page: Promise<V>, inner?: string): Promise<V> {
+    const view = await page;
+    if (inner) await view.load(inner);
+    return view;
+  }
+  /** Inner pages that only other apps ask for: they have no name in the search. */
+  const TAGGED = [{ id: 'usage', parent: 'privacy' }, { id: 'locations', parent: 'search' }];
 
   let { args }: AppProps = $props();
   const w = useWindow();
   const isPage = (id: unknown): id is string => FOUND.some((p) => p.id === id && !p.parent);
   /** The page asked for from outside. One inside another page opens both. */
-  const asked = () => FOUND.find((p) => p.id === (args as { page?: string } | undefined)?.page);
+  const asked = () => [...FOUND, ...TAGGED].find((p) => p.id === (args as { page?: string } | undefined)?.page);
   const ms = (n: number) => (prefersReducedMotion.current ? 0 : n);
 
   // ---- the page shown, and the ones before it (cc-window.c) ----------------

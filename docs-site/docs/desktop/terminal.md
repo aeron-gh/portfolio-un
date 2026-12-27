@@ -31,7 +31,7 @@ The items on the right look and sit as on Ubuntu, and choosing one only closes i
 | The keys of bash's line editor: arrows, Home/End, history, Ctrl+A/E/K/U/W/L/C/D, Tab completion | **Preferences**, **Keyboard Shortcuts**, **Set Title**, **Inspect Terminal** |
 | Tabs (Shift+Ctrl+T, Ctrl+Page Up/Down, Alt+1…9), New Window (Shift+Ctrl+N), the tab menu | **Move to New Window**, **Pin Tab** |
 | Selecting with the mouse, Copy, Copy as HTML, Paste, Select All, Read-Only, Reset and Clear, zoom, F11, About | Programs that need a full screen or a network: `nano`, `less`, `top`, `sudo`, `apt`, `ssh`… say so |
-| `xdg-open`, `nautilus`, `gnome-text-editor`, `loupe` and `papers` open the real apps | |
+| `xdg-open`, `nautilus`, `gnome-text-editor`, `loupe` and `papers` open the real apps, `gnome-control-center wifi` a page of Settings | |
 | **Open in Terminal** in Files and on the desktop, and **Ctrl+Alt+T** from anywhere | |
 
 ## Behaviour worth knowing

@@ -216,6 +216,8 @@
     else if (id.startsWith('order:')) setArrange({ order: id.slice(6) as SortOrder }, true); // DING re-arranges at once
     // ShowItemPropertiesRemote and ShowItemsRemote: Files does both, over org.freedesktop.FileManager1.
     else if (id === 'properties') void import('../apps/files/session.svelte').then((m) => m.showItemProperties(selected));
+    else if (id === 'desktop-in-files') void launch('files', { path: DESKTOP });
+    else if (id.startsWith('settings:')) void launch('settings', { page: id.slice(9) });
     else if (id === 'terminal') void launch('terminal', { cwd: menu?.files ? selected[0] : DESKTOP });
     else if (id === 'show-in-files') void import('../apps/files/session.svelte').then((m) => m.showItems(selected));
   }

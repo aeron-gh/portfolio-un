@@ -57,7 +57,7 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `Users.svelte`, `UserPage.svelte`, `AddUser.svelte`, `EnterpriseLogin.svelte`, `PasswordDialog.svelte`, `Avatar.svelte`, `AvatarChooser.svelte`, `accounts.ts` | Users: names, pictures and passwords, and the rules for them |
 | `RemoteDesktop.svelte`, `RemoteView.svelte`, `remote.svelte.ts`, `remote.ts` | Remote Desktop: its two tabs, the made-up passwords and the fingerprint |
 | `SecureShell.svelte`, `About.svelte`, `SystemDetails.svelte`, `machine.ts` | Secure Shell, and the computer this desktop says it is |
-| `Privacy.svelte` | The list of pages inside Privacy & Security. Each one loads when it is opened |
+| `Privacy.svelte` | The list of pages inside Privacy & Security. Each one loads when it is opened. Files asks for File History & Trash by its tag, `usage` |
 | `ScreenLock.svelte`, `Location.svelte`, `Connectivity.svelte`, `Cameras.svelte`, `PermittedApps.svelte` | Its pages with a few switches, and the empty list of apps that asked |
 | `FileHistory.svelte`, `files/housekeeping.ts` | File History & Trash, and what goes away by itself |
 | `Telemetry.svelte`, `SystemReport.svelte`, `DeviceSecurity.svelte`, `reports.ts` | Telemetry and Device Security, and the reports they show and copy |

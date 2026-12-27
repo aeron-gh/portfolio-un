@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { HOME } from '../../fs/vfs';
+  import { launch } from '../../wm/wm.svelte';
   import Popover from '../adw/Popover.svelte';
   import StatusPage from '../adw/StatusPage.svelte';
   import { sym } from './icons';
@@ -36,6 +37,10 @@
     entry?.setSelectionRange(end, end);
   });
   export const focus = () => entry?.focus();
+  function toSettings() {
+    infoFor = null;
+    void launch('settings', { page: 'locations' });
+  }
   /** nautilus_query_editor_select_all_text */
   export const selectAll = () => {
     entry?.focus();
@@ -115,7 +120,7 @@
   <Popover anchor={infoFor} label="Search Information" flush onclose={() => (infoFor = null)}>
     <div class="note">
       <StatusPage compact title="Folder Not in Search Locations" description="Search may be slow and will not include file contents">
-        <button class="adw-button pill" disabled>Search Settings</button>
+        <button class="adw-button pill" onclick={toSettings}>Search Settings</button>
       </StatusPage>
     </div>
   </Popover>

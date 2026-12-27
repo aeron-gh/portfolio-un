@@ -128,4 +128,13 @@ describe('opening apps', () => {
     for (const l of ['xdg-open https://example.com/', 'firefox https://ubuntu.com', 'firefox', 'firefox ~/Desktop', 'snap-store']) sh.run(l, () => {});
     expect(opened).toEqual([['https://example.com/', 'firefox'], ['https://ubuntu.com', 'firefox'], [null, 'firefox'], ['/home/ubuntu/Desktop', 'firefox'], [null, 'app-center']]);
   });
+
+  test('gnome-control-center opens a page of Settings, one inside another, or a search', () => {
+    const asked: unknown[] = [];
+    const sh = new Shell(new Vfs(seed()), { columns: () => 80, exit: () => {}, open: (_, app, args) => void asked.push([app, args]) }, PROGRAMS);
+    for (const l of ['', ' wifi', ' privacy usage', ' system about', ' -s blue']) sh.run(`gnome-control-center${l}`, () => {});
+    expect(asked).toEqual([undefined, { page: 'wifi' }, { page: 'usage' }, { page: 'about' }, { search: 'blue' }].map((args) => ['settings', args]));
+    expect(run('gnome-control-center -l').out).toStartWith('Available panels:\n\tapplications\n\tbackground\n');
+    expect(run('gnome-control-center -l').out).toEndWith('\twwan\n');
+  });
 });

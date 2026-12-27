@@ -10,6 +10,8 @@
   import type { PowerMode } from '../system/settings';
   import { updateLook } from '../system/look';
   import { currentStyle, settings, updateSettings } from '../system/settings.svelte';
+  import { launch } from '../wm/wm.svelte';
+  import { hideOverview } from './overview.svelte';
   import { closePanel } from './panel.svelte';
   import { MAX_AMPLIFIED, PROFILES, powerModeClick, profileOf, setRadio, toggleMute, type Radios } from './quick-settings';
   import { prefs } from '../system/prefs.svelte';
@@ -39,6 +41,12 @@
   function setVolume(v: number) {
     const volume = Math.round(v * 100);
     updateSettings(volume < 1 ? { volume: 0, muted: true } : { volume, muted: false });
+  }
+  /** addSettingsAction in popupMenu.js. */
+  function openSettings(page?: string) {
+    hideOverview();
+    closePanel();
+    void launch('settings', page && { page });
   }
   function act(action: SystemAction) {
     closePanel();
@@ -81,20 +89,20 @@
       rows: [
         ...(settings.wifi ? [{ kind: 'item' as const, id: 'home', label: 'Home', icon: 'network-wireless-signal-excellent-symbolic', secure: true, selected: true }] : []),
         { kind: 'separator' },
-        { kind: 'item', id: 'all-networks', label: 'All Networks', run: closePanel },
+        { kind: 'item', id: 'all-networks', label: 'All Networks', run: () => openSettings('wifi') },
       ],
     },
     bluetooth: {
       icon: 'bluetooth-active-symbolic', title: 'Bluetooth', active: settings.bluetooth,
       placeholder: settings.bluetooth ? 'No available or connected devices' : 'Turn on Bluetooth to connect to devices',
-      rows: [{ kind: 'separator' }, { kind: 'item', id: 'bluetooth-settings', label: 'Bluetooth Settings', run: closePanel }],
+      rows: [{ kind: 'separator' }, { kind: 'item', id: 'bluetooth-settings', label: 'Bluetooth Settings', run: () => openSettings('bluetooth') }],
     },
     'power-mode': {
       icon: 'power-profile-balanced-symbolic', title: 'Power Mode', active: settings.powerMode !== 'balanced',
       rows: [
         ...PROFILES.map((p) => ({ kind: 'item' as const, id: p.id, label: p.name, icon: p.icon, ornament: p.id === settings.powerMode ? ('check' as const) : ('none' as const), run: () => setPowerMode(p.id) })),
         { kind: 'separator' },
-        { kind: 'item', id: 'power-settings', label: 'Power Settings', run: closePanel },
+        { kind: 'item', id: 'power-settings', label: 'Power Settings', run: () => openSettings('power') },
       ],
     },
   });
@@ -163,15 +171,15 @@
   <div class="qs-panel" class:dim={open && !closing}>
     <div class="grid">
       <div class="system" data-row="system">
-        <div class="battery">
+        <button class="battery" onclick={() => openSettings('power')}>
           <span class="sym" style:--icon={`url(${icon(batteryIcon(devices.battery))})`}></span>{batteryLabel(devices.battery)}
-        </div>
+        </button>
         <span class="spacer"></span>
-        <!-- Screenshot and Settings close the panel until those apps exist. -->
+        <!-- ponytail: the screenshot tool is not built, the panel only closes -->
         <button class="round" aria-label="Take Screenshot" onclick={closePanel}>
           <span class="sym" style:--icon={`url(${icon('screenshooter-symbolic')})`}></span>
         </button>
-        <button class="round" aria-label="Settings" onclick={closePanel}>
+        <button class="round" aria-label="Settings" onclick={() => openSettings()}>
           <span class="sym" style:--icon={`url(${icon('org.gnome.Settings-symbolic')})`}></span>
         </button>
         <button class="round" aria-label="Lock Screen" onclick={() => { closePanel(); dispatch('lock'); }}>
@@ -267,8 +275,8 @@
   .spacer { flex: 1; }
   .battery { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px 0 15px; border-radius: 16.8px; background: var(--pop-button); font-weight: 500; }
   .round { display: grid; place-items: center; padding: 11px; border-radius: 999px; background: var(--pop-button); }
-  .round:hover { background: var(--pop-button-hover); }
-  .round:active, .round[aria-expanded='true'] { background: var(--pop-button-active); }
+  .round:hover, .battery:hover { background: var(--pop-button-hover); }
+  .round:active, .battery:active, .round[aria-expanded='true'] { background: var(--pop-button-active); }
   .slider-row { gap: 6px; }
   .slider-icon { display: grid; place-items: center; padding: 6px; border-radius: 999px; }
   button.slider-icon:hover { background: var(--pop-button-hover); }

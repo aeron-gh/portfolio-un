@@ -69,10 +69,11 @@ New Folder · Paste · Select All · **Arrange Icons** · **Arrange By…** (Kee
 Home/Drives/Trash, then Sort by Name, Name Descending, Modified Time, Type, Size) · Show Desktop in Files · Open in
 Terminal · Change Background… · Desktop Icons Settings · Display Settings.
 
-Items that need an app that is not built yet are shown greyed out, the same way GTK shows an unavailable action. New
-Document is left out, because Ubuntu only shows it when `~/Templates` has templates, and it is empty.
+The last three open [Settings](./settings.md) at Appearance, Ubuntu Desktop and Displays. New Document is left out, because
+Ubuntu only shows it when `~/Templates` has templates, and it is empty.
 
-**Keep Stacked by type** stays off and greyed out. Stacking is not built.
+**Keep Stacked by type** looks as on Ubuntu, but does nothing: stacking is not built. The same goes for *Open With Other
+Application*, *Send to…* and *Compress* on icons.
 
 ## Right-click on icons
 

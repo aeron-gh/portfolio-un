@@ -1662,7 +1662,7 @@ test('Search Everywhere: its own page, no history or search buttons, and Esc lea
   await expect(searchBox(page)).toBeFocused();
   await expect(files(page).getByRole('heading', { name: 'Search Everywhere' })).toBeVisible();
   await expect(files(page).getByText('Find files and folders in all search locations')).toBeVisible();
-  await expect(files(page).getByRole('button', { name: 'Search Settings' })).toBeDisabled();
+  await expect(files(page).getByRole('button', { name: 'Search Settings' })).toBeEnabled();
   await expect(sidebar(page).locator('[aria-selected="true"]')).toHaveCount(0);
   await expect(searchButton(page)).toBeHidden();
   await expect(files(page).getByRole('button', { name: 'Back' }).first()).toBeHidden();
