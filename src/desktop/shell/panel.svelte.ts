@@ -1,5 +1,5 @@
 // Which top-bar menu is open; only one at a time, as in GNOME's panel. The menus read it.
-export type PanelMenu = 'quick-settings' | 'date-menu' | 'keyboard';
+export type PanelMenu = 'quick-settings' | 'date-menu' | 'accessibility' | 'keyboard';
 
 export const panel: { open: PanelMenu | null } = $state({ open: null });
 

@@ -87,6 +87,8 @@ export const PREFS = {
   tapToClick: true,
   twoFingerScroll: true,
   touchpadNatural: true,
+  /** Some choice of Accessibility was made: its menu and effects load (access.ts). */
+  access: false,
   // org.gnome.desktop.input-sources: the layouts with commas between them, the last used first in the second list
   sources: 'us',
   lastSources: '',

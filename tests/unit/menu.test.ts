@@ -9,6 +9,7 @@ describe('menu keyboard movement', () => {
 
   test('skips separators and disabled items, wrapping round', () => {
     expect(nextIndex(items, -1, 1)).toBe(1);
+    expect(nextIndex(items, -1, -1)).toBe(-1);
     expect(nextIndex(items, 1, 1)).toBe(4);
     expect(nextIndex(items, 4, 1)).toBe(1);
     expect(nextIndex(items, 1, -1)).toBe(4);

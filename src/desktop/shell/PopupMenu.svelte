@@ -86,12 +86,13 @@
     if (at?.inside) active = shown.findIndex((i) => i.kind === 'item' && i.fold);
   }
 
-  function choose(item: MenuItem) {
+  /** stay: Space turns a switch without closing the menu (PopupSwitchMenuItem). */
+  function choose(item: MenuItem, stay = false) {
     if (item.kind !== 'item' || item.disabled) return;
     if (item.fold) return unfold(!unfolded);
     // Activate first: closing tears down the caller's {#if} block, and with it any value the action reads.
     onactivate(item.id);
-    onclose();
+    if (!stay || item.on === undefined) onclose();
   }
 
   function onkey(e: KeyboardEvent) {
@@ -99,7 +100,7 @@
     const at = shown[active];
     if (e.key === 'Escape') onclose();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') active = nextIndex(shown, active, e.key === 'ArrowDown' ? 1 : -1);
-    else if ((e.key === 'Enter' || e.key === ' ') && active >= 0) choose(shown[active]);
+    else if ((e.key === 'Enter' || e.key === ' ') && active >= 0) choose(shown[active], e.key === ' ');
     else if (e.key === 'ArrowRight' && at?.kind === 'item' && at.fold) {
       unfold(true);
       active = nextIndex(shown, active, 1);
@@ -123,7 +124,8 @@
       class:ornamented={item.ornament === 'check' || item.ornament === 'none'}
       class:open={item.fold && unfolded}
       class:inside={item.inside}
-      role="menuitem"
+      role={item.on === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={item.on}
       tabindex="-1"
       aria-disabled={item.disabled || undefined}
       aria-expanded={item.fold ? unfolded : undefined}
@@ -137,6 +139,7 @@
       {/if}
       {#if item.inside && picture}{@render picture(item.id, seen)}{:else}<span class="label">{item.label}</span>{/if}
       {#if item.hint}<span class="hint">{item.hint}</span>{/if}
+      {#if item.on !== undefined}<span class="toggle" class:on={item.on}></span>{/if}
       {#if item.fold && !item.disabled}<span class="sym arrow" style:--icon={`url(${icon('pan-end-symbolic')})`}></span>{/if}
     </div>
   {/if}
@@ -212,6 +215,18 @@
   :global(:root[data-style='dark']) .item.inside.active { background: #67676c; }
   .separator.inside { margin-right: 2.5em; }
   .hint { margin-left: auto; }
+  /* .toggle-switch and its .handle. The shapes are Ubuntu's switch-on and switch-off images. */
+  .toggle { flex: none; position: relative; width: 46px; height: 26px; margin-left: auto; border-radius: 999px; background: rgb(0 0 0 / .15); transition: background-color 100ms; }
+  .toggle::before { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0 / .2); transition: translate 100ms; }
+  .toggle.on::before { translate: 20px 0; }
+  .toggle:hover { background: rgb(0 0 0 / .2); }
+  .toggle.on { background: var(--accent); }
+  .toggle.on:hover { background: color-mix(in srgb, var(--accent), white 5%); }
+  :global(:root[data-style='dark']) .toggle:not(.on) { background: rgb(255 255 255 / .15); }
+  :global(:root[data-style='dark']) .toggle:not(.on):hover { background: rgb(255 255 255 / .2); }
+  :global(:root[data-style='dark']) .toggle:not(.on)::before { background: #d7d7d8; }
+  :global(:root[data-status-shapes]) .toggle::after { content: ''; position: absolute; box-sizing: border-box; top: 8px; left: 29px; width: 10px; height: 10px; border: 1px solid; border-radius: 50%; }
+  :global(:root[data-status-shapes]) .toggle.on::after { left: 10px; width: 1px; border: 0; border-radius: 0; background: #fff; }
   .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* An insensitive .popup-menu-item: its padding and its colour. */
   .separator { display: flex; align-items: center; gap: 6px; padding: 9px 12px; color: var(--menu-insensitive); }

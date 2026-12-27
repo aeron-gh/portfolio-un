@@ -167,8 +167,9 @@ It is **not finished**: Sharing, Color Management and Printers are not built yet
   not found, and a sign-in with the browser waits until its window is closed.
 - *Import from file…* refuses every file, in the words Ubuntu uses for one that is no VPN.
 - The other pages show only their title.
-- Accessibility only saves its choices so far, but for *Overamplification*. *Configure*, *Test Flash* and the crosshairs'
-  *Color* do nothing yet.
+- Of Accessibility, the [menu in the top bar](./top-bar-and-quick-settings.md#accessibility), *On/Off Shapes*, *Reduced
+  Motion*, *Visual Alerts* and *Overamplification* work. The other choices are only saved so far. *Configure* and the
+  crosshairs' *Color* do nothing yet.
 - No computer can connect to Remote Desktop or Secure Shell: a page has no ports. The switches, names and passwords
   look and work as in the real app.
 - *Security Center* does nothing yet.

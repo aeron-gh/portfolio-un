@@ -47,6 +47,8 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `SuspendScreen.svelte` | The dark screen after Suspend. |
 | `Dialog.svelte` | The "no app installed" dialog for files. |
 | `PopupMenu.svelte`, `menu.ts` | Shell popup menus (dock menu, session chooser). |
+| `StatusMenus.svelte`, `StatusMenu.svelte`, `InputMenu.svelte`, `AccessMenu.svelte` | The top bar's buttons for the keyboard layout and for accessibility, loaded when one of them shows, and the button with a menu they share. |
+| `AccessEffects.svelte` | The marks on the page's root that shapes and reduced motion follow. |
 | `DesktopIcons.svelte` | Desktop icons: grid, drag, selection, right-click menus, rename, clipboard, arrange. |
 | `GtkMenu.svelte`, `desktop-menu.ts` | The desktop's GTK-style menus and their items. |
 | `RenamePopover.svelte` | The "Folder name" / "File name" popover. |
@@ -94,7 +96,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `clock.ts`, `battery.ts`, `devices.svelte.ts` | Clock text, battery icon and label, live battery and network state. |
 | `calendar.ts` | The six-week month grid and date headings. |
 | `notifications.ts`, `notifications.svelte.ts` | Notification grouping, time words, the banner queue, welcome and reset notices. |
-| `breaks.ts`, `day-use.ts`, `activity.ts`, `play.ts` | When a break is due and what is said about it; how long the computer was used today; when somebody last touched the mouse or a key; playing a sound. |
+| `breaks.ts`, `day-use.ts`, `activity.ts`, `play.ts`, `bell.ts` | When a break is due and what is said about it; how long the computer was used today; when somebody last touched the mouse or a key; playing a sound; the alert sound with its flash. |
 | `end-session.ts`, `end-session.svelte.ts`, `actions.ts` | End-session texts and countdown, the open dialog, Suspend, the power menu actions. |
 
 ## `fs/` (the file system)

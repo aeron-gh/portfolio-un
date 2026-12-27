@@ -10,7 +10,7 @@
 <style>
   /* switch and switch > slider (libadwaita 1.9): a 20px slider with 3px around it. */
   .switch {
-    flex: none; width: 46px; padding: 3px; border-radius: 14px; background-color: color-mix(in srgb, currentColor 15%, transparent);
+    position: relative; flex: none; width: 46px; padding: 3px; border-radius: 14px; background-color: color-mix(in srgb, currentColor 15%, transparent);
     transition: background-color 200ms var(--ease);
   }
   .switch::before {
@@ -24,4 +24,7 @@
   .checked:hover { background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%)); }
   .checked:active { background-image: linear-gradient(rgb(0 0 6 / 20%), rgb(0 0 6 / 20%)); }
   .checked::before { translate: 20px 0; }
+  /* GtkSwitch's switch-off and switch-on images, for On/Off Shapes. */
+  :global(:root[data-status-shapes]) .switch::after { content: ''; position: absolute; box-sizing: border-box; top: 8px; left: 28px; width: 10px; height: 10px; border: 2px solid; border-radius: 50%; }
+  :global(:root[data-status-shapes]) .checked::after { top: 7px; left: 12px; width: 2px; height: 12px; border: 0; border-radius: 0; background: #fff; }
 </style>

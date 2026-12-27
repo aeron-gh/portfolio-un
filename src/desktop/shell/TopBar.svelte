@@ -8,7 +8,7 @@
   import { overview, toggleOverview } from './overview.svelte';
   import type { Component } from 'svelte';
   import { prefs } from '../system/prefs.svelte';
-  import { loadInputMenu } from './surfaces';
+  import { loadStatusMenus } from './surfaces';
   import { hoverPanel, panel, togglePanel } from './panel.svelte';
   import { statusIcons } from './status';
   import { unseen } from '../system/notifications.svelte';
@@ -37,11 +37,11 @@
     return () => clearInterval(t);
   });
   $effect(() => watchDevices());
-  // The keyboard layouts have a button when there are two or more.
-  const layouts = $derived(mode === 'session' && prefs.sources.includes(','));
-  let InputMenu = $state.raw<Component | null>(null);
+  // The keyboard layouts have a button when there are two or more, Accessibility once it was used.
+  const more = $derived(mode === 'session' && (prefs.access || prefs.sources.includes(',')));
+  let StatusMenus = $state.raw<Component | null>(null);
   $effect(() => {
-    if (layouts && !InputMenu) loadInputMenu().then((m) => (InputMenu = m.default)).catch(() => {});
+    if (more && !StatusMenus) loadStatusMenus().then((m) => (StatusMenus = m.default)).catch(() => {});
   });
 </script>
 
@@ -65,7 +65,7 @@
     <span class="indicator-pad" class:show={dot}></span><span class="clock">{clock.bar}</span><span class="sym messages-indicator" class:show={dot} style:--icon={`url(${icon('message-indicator-symbolic')})`}></span>
   </button>
   <div class="panel-right">
-    {#if layouts && InputMenu}{#key prefs.sources}<InputMenu />{/key}{/if}
+    {#if more && StatusMenus}<StatusMenus />{/if}
     <button
       class="status"
       class:checked={qsOpen}

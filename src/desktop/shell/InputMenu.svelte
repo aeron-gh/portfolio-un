@@ -9,26 +9,22 @@
 
 <script lang="ts">
   // The top bar's keyboard layout button and its menu (status/keyboard.js, InputSourceIndicator).
-  import { onDestroy, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { appById, isAvailable } from '../apps/registry';
   import { launch } from '../wm/wm.svelte';
   import { current, followWindow, sources, use, windowInUse } from './input-sources.svelte';
   import type { MenuItem } from './menu';
   import { hideOverview } from './overview.svelte';
-  import { closePanel, hoverPanel, panel, togglePanel } from './panel.svelte';
-  import PopupMenu from './PopupMenu.svelte';
+  import StatusMenu from './StatusMenu.svelte';
 
   const all = sources(); // it is made anew when the list changes
   const first = current();
-  const open = $derived(panel.open === 'keyboard');
   const now = $derived(current());
-  let button = $state<HTMLElement>();
 
   $effect(() => {
     windowInUse();
     untrack(followWindow);
   });
-  onDestroy(() => panel.open === 'keyboard' && closePanel());
 
   const items: MenuItem[] = $derived([
     ...all.map((s): MenuItem => ({ kind: 'item', id: s.id, label: s.name, hint: s.short, ornament: s.id === now ? 'dot' : 'no-dot' })),
@@ -43,43 +39,16 @@
     hideOverview();
     if (id === '/settings' && isAvailable(appById('settings'))) void launch('settings', { page: 'keyboard' });
   }
-
-  /** With the button's 3px see-through border, as the Shell counts it. */
-  function anchor() {
-    const r = button!.getBoundingClientRect();
-    return new DOMRect(r.x - 3, r.y - 3, r.width + 6, r.height + 6);
-  }
-
-  function onkeydown(e: KeyboardEvent) {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    panel.open = e.key === 'ArrowLeft' ? 'date-menu' : 'quick-settings';
-  }
 </script>
 
-<button
-  class="status"
-  class:checked={open}
-  aria-label="Keyboard"
-  aria-expanded={open}
-  data-panel-button="keyboard"
-  bind:this={button}
-  onclick={() => togglePanel('keyboard')}
-  onpointerenter={(e) => hoverPanel('keyboard', e)}
->
+<StatusMenu name="keyboard" label="Keyboard" {items} onactivate={activate}>
   <span class="names">
     <span class="now">{all.find((s) => s.id === now)?.short}</span>
     {#each all as s (s.id)}<span class="wide" class:first={s.id === first} aria-hidden="true">{s.short}</span>{/each}
   </span>
-</button>
-{#if open}
-  <div role="presentation" {onkeydown}>
-    <PopupMenu {items} anchor={anchor()} label="Keyboard" onactivate={activate} onclose={() => panel.open === 'keyboard' && closePanel()} />
-  </div>
-{/if}
+</StatusMenu>
 
 <style>
-  button { margin-right: 6px; }
   .names { display: grid; justify-items: center; height: 18px; margin: 0 4px; }
   .now { position: relative; left: -.25px; } /* half a pixel is rounded down */
   .names > * { grid-area: 1 / 1; }

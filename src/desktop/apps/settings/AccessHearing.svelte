@@ -3,7 +3,9 @@
 <script lang="ts">
   // cc-ua-hearing-page.blp and .c.
   import { access, updateAccess } from '../../system/access.svelte';
+  import { ring } from '../../system/bell';
   import { prefs } from '../../system/prefs.svelte';
+  import { useWindow } from '../../wm/window-context';
   import { launch } from '../../wm/wm.svelte';
   import ButtonRow from '../adw/ButtonRow.svelte';
   import ComboRow from '../adw/ComboRow.svelte';
@@ -14,6 +16,7 @@
   import PreferencesPage from './PreferencesPage.svelte';
 
   let { onback }: { onback: () => void } = $props();
+  const w = useWindow();
 </script>
 
 <Panel title="Hearing" from="Accessibility" {onback}>
@@ -30,7 +33,7 @@
         <ComboRow title="Flash Area" items={['Entire Screen', 'Entire Window']} disabled={!access.visualAlerts} bind:selected={() => +access.flashWindow, (i) => updateAccess({ flashWindow: !!i })} />
       </div>
     </Group>
-    <ButtonRow title="Test Flash" disabled={!access.visualAlerts} />
+    <ButtonRow title="Test Flash" disabled={!access.visualAlerts} onactivate={() => ring(w.win.id)} />
   </PreferencesPage>
 </Panel>
 

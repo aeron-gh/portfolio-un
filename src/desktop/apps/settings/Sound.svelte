@@ -2,6 +2,7 @@
 
 <script lang="ts">
   // The Sound page: cc-sound-panel.blp and .c, cc-alert-chooser-page.blp, cc-volume-levels-page.blp.
+  import { ALERTS, playAlert } from '../../system/bell';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
   import { settings, updateSettings } from '../../system/settings.svelte';
   import LevelBar from '../adw/LevelBar.svelte';
@@ -14,23 +15,15 @@
   import systemSounds2x from './art/audio-x-generic@2x.png?url';
   import Panel from './Panel.svelte';
   import { overamplify } from './overamplify';
-  import { play } from '../../system/play';
   import PreferencesPage from './PreferencesPage.svelte';
-  import bell from './sounds/bell.oga?url';
-  import click from './sounds/click.ogg?url';
-  import hum from './sounds/hum.ogg?url';
-  import string from './sounds/string.ogg?url';
-  import swing from './sounds/swing.ogg?url';
   import SpeakerTest from './SpeakerTest.svelte';
   import VolumeSlider from './VolumeSlider.svelte';
 
-  const ALERTS: [id: string, name: string, file?: string][] = [['none', 'None'], ['default', 'Default', bell], ['click', 'Click', click], ['string', 'String', string], ['swing', 'Swing', swing], ['hum', 'Hum', hum]];
-
   let page = $state<'levels' | 'alert' | null>(null);
   let testing = $state(false);
-  function choose(id: string, file?: string) {
+  function choose(id: string) {
     updatePrefs({ alertSound: id });
-    if (file) play(file, 0, prefs.systemMuted ? 0 : prefs.systemVolume / 100);
+    playAlert();
   }
 </script>
 
@@ -93,8 +86,8 @@
     <PreferencesPage>
       <div class="adw-group">
         <div class="adw-boxed-list" role="radiogroup" aria-label="Alert Sound">
-          {#each ALERTS as [id, name, file] (id)}
-            <RadioRow title={name} checked={prefs.alertSound === id} onselect={() => choose(id, file)} />
+          {#each ALERTS as [id, name] (id)}
+            <RadioRow title={name} checked={prefs.alertSound === id} onselect={() => choose(id)} />
           {/each}
         </div>
       </div>

@@ -7,7 +7,7 @@
   const dim = $derived(dimFor(settings.brightness));
   let Extras = $state.raw<Component>();
   $effect(() => {
-    if (settings.nightLight || prefs.eyesightBreaks || prefs.movementBreaks || prefs.dailyLimit) import('./ScreenExtras.svelte').then((m) => (Extras = m.default));
+    if (settings.nightLight || prefs.access || prefs.eyesightBreaks || prefs.movementBreaks || prefs.dailyLimit) import('./ScreenExtras.svelte').then((m) => (Extras = m.default));
   });
 </script>
 
