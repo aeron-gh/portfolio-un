@@ -46,7 +46,8 @@ Menus, dialogs, the Overview and the switcher are **layers**. `system/layers.sve
 - The Shell's own shortcuts come first. `shell/Keyboard.svelte` hears a key pressed in an app's window before the app does,
   so Super+A works while the app shows a menu or a dialog.
 - Closing a window that shows a dialog closes only the dialog (`closesFirst()` in `wm/window-context.ts`).
-- When the desktop is embedded in the homepage, Esc leaves the desktop only when no layer is open.
+- When the desktop is embedded in the homepage, Esc leaves the desktop only when no layer is open and nothing
+  else took the key (`preventDefault()`). An inner page takes it to go back, an attached window to close.
 
 Keyboard focus follows the window manager: when a window becomes the focused window and no layer is above it, keyboard
 focus moves into it, back to whatever was focused there last time.

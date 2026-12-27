@@ -91,10 +91,14 @@
   });
 
   // Embedded: Esc on a quiet session hands control back to the homepage.
-  function onKeyCapture(e: KeyboardEvent) {
-    if (!EMBED || e.key !== 'Escape') return;
-    if (session.state !== 'session' || layers.open > 0 || isTyping(e.target)) return;
-    notifyParent('desktop:exit');
+  let quiet = false;
+  /** Asked before anything gets the key: closing a menu with it would look quiet afterwards. */
+  function onkeydowncapture(e: KeyboardEvent) {
+    quiet = EMBED && e.key === 'Escape' && session.state === 'session' && !layers.open && !isTyping(e.target);
+  }
+  /** Told after everything had the key: an inner page goes back with it, an attached window closes. */
+  function onkeydown(e: KeyboardEvent) {
+    if (quiet && !e.defaultPrevented) notifyParent('desktop:exit');
   }
   let PowerOff = $state.raw<typeof PowerOffView | null>(null);
   $effect(() => {
@@ -106,7 +110,7 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={onKeyCapture} {onmouseup} />
+<svelte:window {onkeydowncapture} {onkeydown} {onmouseup} />
 
 {#if session.state === 'login'}
   <Login />
