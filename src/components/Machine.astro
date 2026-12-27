@@ -8,7 +8,7 @@ import { profile } from '../content/profile';
     <span class="m-term" aria-hidden="true"><span class="m-term-bar"></span><span class="m-body"><span class="m-pre" data-term>{'$ whoami\naeron · compilers & cloud-native'}</span></span></span>
     <span class="m-hint" aria-hidden="true">⏻ Click to boot</span>
   </button>
-  <p class="m-cap"><span>My Ubuntu machine</span><span class="mut m-desk">runs in your browser · <kbd>U</kbd></span><span class="mut m-phone">Boot it on a laptop</span></p>
+  <p class="m-cap"><span>My Ubuntu machine</span><span class="mut m-desk"><span data-reset hidden><button class="m-reset" type="button">Reset the desktop</button> · </span>runs in your browser · <kbd>U</kbd></span><span class="mut m-phone">Boot it on a laptop</span></p>
 </section>
 
 <script>
@@ -33,6 +33,8 @@ import { profile } from '../content/profile';
   .m-hint { position: absolute; left: 50%; top: 50%; padding: 6px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); backdrop-filter: blur(6px); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; opacity: 0; transform: translate(-50%, -50%) scale(.9); transition: opacity .3s, transform .4s var(--ease-out); }
   .mini:hover .m-hint, .mini:focus-visible .m-hint { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .m-cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13px; }
+  .m-reset { transition: color .2s; }
+  .m-reset:hover { color: var(--fg); }
   .m-phone { display: none; }
   @media (hover: none), (max-width: 719px) { .m-desk { display: none; } .m-phone { display: inline; } .m-hint { display: none; } }
 </style>

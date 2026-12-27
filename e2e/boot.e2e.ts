@@ -51,6 +51,39 @@ test('focus returns to the miniature after shutdown', async ({ page }) => {
   await expect(page.locator('[data-mini]')).toBeFocused();
 });
 
+test.describe('a first-time visitor', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('Reset the desktop shows once something is saved, asks first, and deletes only what the desktop saved', async ({ page }) => {
+    const reset = page.getByRole('button', { name: 'Reset the desktop' });
+    const saved = () => page.evaluate(() => Object.keys(localStorage).sort());
+    await page.goto('/');
+    await expect(page.locator('[data-mini]')).toBeVisible();
+    await expect(reset).toBeHidden(); // a first-time visitor has nothing to reset
+    await page.evaluate(() => localStorage.setItem('theme', 'dark'));
+    await page.keyboard.press('u');
+    await expect(desk(page)).toHaveClass(/\bready\b/);
+    const frame = await logIn(page);
+    await expect.poll(async () => (await saved()).length).toBeGreaterThan(1);
+    await frame.locator('.session').click({ position: { x: 600, y: 300 } });
+    await page.keyboard.press('Escape');
+    await expect(desk(page)).toBeHidden();
+    const before = await saved();
+
+    let asked = '';
+    page.once('dialog', (d) => ((asked = d.message()), void d.dismiss()));
+    await reset.click();
+    expect(asked).toContain('deletes the files and settings');
+    expect(await saved()).toEqual(before); // Cancel keeps everything
+    page.once('dialog', (d) => void d.accept());
+    await reset.click();
+    expect(await saved()).toEqual(['theme']);
+    await expect(reset).toBeHidden();
+    await expect(page.locator('[data-mini]')).toBeFocused();
+    await expect(page.locator('#toast')).toContainText('The desktop is reset');
+  });
+});
+
 test('the power button inside the desktop also returns to the page', async ({ page }) => {
   await bootAndWait(page);
   const frame = await logIn(page);
