@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { appById, availableApps, type AppId } from '../apps/registry';
+  import editIcon from '../apps/icons/document-edit-symbolic.svg?url';
   import { icon } from '../icons';
   import { safeStorage } from '../system/settings';
   import { switchWorkspace, workspaceCount } from '../wm/windows';
@@ -166,7 +167,7 @@
           <h2>{name}</h2>
         {/if}
         <button class="icon-button" aria-label="Rename" aria-pressed={editing} bind:this={pencil} onclick={() => rename(!editing)}>
-          <span class="sym" style:--icon={`url(${icon('document-edit-symbolic')})`}></span>
+          <span class="sym" style:--icon={`url(${editIcon})`}></span>
         </button>
       </div>
       <div class="folder-grid">
