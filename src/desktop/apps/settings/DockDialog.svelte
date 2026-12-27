@@ -2,20 +2,16 @@
 
 <script lang="ts">
   // "Configure Dock Behavior": cc-ubuntu-dock-dialog.blp, a GtkDialog.
-  import { layers } from '../../system/layers.svelte';
   import { prefs, updatePrefs } from '../../system/prefs.svelte';
-  import { close } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import { keepFocus } from '../adw/keep-focus';
   import RadioRow from '../adw/RadioRow.svelte';
   import SwitchRow from '../adw/SwitchRow.svelte';
-  import type { AppProps } from '../registry';
 
-  let { winId }: AppProps = $props();
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="dock-dialog" onkeydown={(e) => e.key === 'Escape' && !layers.open && close(winId)} onmousedown={keepFocus}>
+<div class="dock-dialog" onmousedown={keepFocus}>
   <HeaderBar />
   <div class="groups">
     <div class="adw-boxed-list">

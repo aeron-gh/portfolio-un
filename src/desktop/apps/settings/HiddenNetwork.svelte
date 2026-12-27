@@ -2,7 +2,6 @@
 
 <script lang="ts">
   // Connect to Hidden Wi-Fi Network: libnma's nma-wifi-dialog.c and wifi.ui.
-  import { layers } from '../../system/layers.svelte';
   import { close, fitToContent } from '../../wm/wm.svelte';
   import Entry from '../adw/Entry.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
@@ -32,7 +31,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="hidden-network" class:login bind:offsetHeight={height} onkeydown={(e) => e.key === 'Escape' && !layers.open && done()} onmousedown={keepFocus}>
+<div class="hidden-network" class:login bind:offsetHeight={height} onmousedown={keepFocus}>
   <HeaderBar />
   <div class="intro">
     <span class="sym" style:--icon={`url(${wireless})`}></span>

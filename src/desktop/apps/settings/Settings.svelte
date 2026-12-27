@@ -26,7 +26,7 @@
   import { FOUND, GROUPS, matches, PAGES, sorted, type Page } from './pages';
 
   type Inner = { id: string };
-  /** The pages built so far, each in a file of its own. A page may have to open one of its inner pages at once. */
+  /** The pages, each in a file of its own. A page may have to open one of its inner pages at once. */
   const VIEWS: Record<string, (inner?: string) => Promise<{ default: Component<{ open?: Inner }> }>> = {
     wifi: () => import('./WiFi.svelte'),
     network: () => import('./Network.svelte'),
@@ -46,6 +46,7 @@
     mouse: () => import('./Mouse.svelte'),
     keyboard: () => import('./Keyboard.svelte'),
     color: () => import('./Color.svelte'),
+    printers: () => import('./Printers.svelte'),
     'universal-access': () => import('./Accessibility.svelte'),
     privacy: () => import('./Privacy.svelte'),
     system: async (inner) => {
@@ -282,7 +283,7 @@
     {#key page}
       <div class="page" data-page={page}>
         <!-- Until a page's code is here, and for the pages not built yet, its title alone. -->
-        {#await untrack(() => VIEWS[page]?.(inner?.id))}<Panel title={current.name} />{:then view}{#if view}<view.default open={inner} />{:else}<Panel title={current.name} />{/if}{/await}
+        {#await untrack(() => VIEWS[page](inner?.id))}<Panel title={current.name} />{:then view}<view.default open={inner} />{/await}
       </div>
     {/key}
   </div>

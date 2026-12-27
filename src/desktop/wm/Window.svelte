@@ -5,7 +5,7 @@
   import { openLocations } from '../shell/file-manager.svelte';
   import { edgeSnap, snapFor, TOP_HOLD_MS } from './tiling';
   import { appearsFocused, grabFromMaximized, moveWin, resizeRect, rootOf, setRect, type Edge, type Win } from './windows';
-  import { dockIcons, drag, focus, ownViews, phases, tile, tiling, toggleMaximize, views, wm } from './wm.svelte';
+  import { close, dockIcons, drag, focus, ownViews, phases, tile, tiling, toggleMaximize, views, wm } from './wm.svelte';
   import { provideWindow } from './window-context';
   import { motion, overview, slots } from '../shell/overview.svelte';
   import { ADW_ACCENTS } from '../system/settings';
@@ -185,6 +185,7 @@
   data-style={win.style}
   tabindex="-1"
   onfocusin={(e) => (lastFocus = e.target as HTMLElement)}
+  onkeydown={(e) => e.key === 'Escape' && win.parent && !layers.open && !e.defaultPrevented && close(win.id)}
   style="translate: {slot ? slot.x : win.rect.x}px {slot ? slot.y : win.rect.y}px; scale: {slot ? slot.scale : 1}; width: {win.rect.w}px; height: {win.rect.h}px; z-index: {tiling.popup?.tiled.includes(win.id) ? 1e5 : win.z}; {target}{accentVars}"
   onpointerdowncapture={() => focus(win.id)}
 >

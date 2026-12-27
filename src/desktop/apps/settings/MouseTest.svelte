@@ -7,19 +7,15 @@
 <script lang="ts">
   // The Test Mouse & Touchpad window: cc-mouse-test.blp and .c.
   import { onDestroy } from 'svelte';
-  import { layers } from '../../system/layers.svelte';
-  import { close } from '../../wm/wm.svelte';
   import HeaderBar from '../adw/HeaderBar.svelte';
   import { icon } from '../icons';
   import { keepFocus } from '../adw/keep-focus';
   import ViewSwitcher, { type View } from '../adw/ViewSwitcher.svelte';
-  import type { AppProps } from '../registry';
   import picture from './art/scroll-test.svg?url';
   import check from './icons/check-plain-symbolic.svg?url';
   import clickIcon from './icons/mouse-test-click-symbolic.svg?url';
   import scrollIcon from './icons/mouse-test-scroll-symbolic.svg?url';
 
-  let { winId }: AppProps = $props();
 
   const VIEWS: View[] = [{ id: 'click', title: 'Clicking', icon: clickIcon }, { id: 'scroll', title: 'Scrolling', icon: scrollIcon }];
   const KINDS = ['Primary Click', 'Secondary Click', 'Double Click'];
@@ -55,7 +51,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="test" tabindex="-1" bind:this={root} onkeydown={(e) => e.key === 'Escape' && !layers.open && close(winId)} onmousedown={keepFocus}>
+<div class="test" tabindex="-1" bind:this={root} onmousedown={keepFocus}>
   <HeaderBar flat {natural}>
     {#snippet title()}<div class="tabs"><div bind:offsetWidth={natural}><ViewSwitcher views={VIEWS} bind:selected={view} /></div></div>{/snippet}
   </HeaderBar>
