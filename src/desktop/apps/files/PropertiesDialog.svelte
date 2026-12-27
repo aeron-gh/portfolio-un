@@ -77,10 +77,13 @@
     position: relative; display: flex; flex-direction: column; width: 480px; max-width: var(--sheet-max-width); max-height: var(--sheet-max-height);
     border-radius: 15px; background: var(--properties-bg); color: var(--win-fg); overflow: hidden;
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
+    --edge: inset 0 0 0 1px rgb(255 255 255 / 7%);
   }
+  /* The sheet's outline, over a page that slides in too. In a bottom sheet it is only at the top. */
+  .sheet::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; box-shadow: var(--edge); }
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
   @container (max-width: 450px) or (max-height: 360px) {
-    .sheet { align-self: end; max-width: 100cqw; max-height: calc(100cqh - 30px - max(0px, 100cqh - 720px) / 8); border-radius: 15px 15px 0 0; }
+    .sheet { align-self: end; max-width: 100cqw; max-height: calc(100cqh - 30px - max(0px, 100cqh - 720px) / 8); border-radius: 15px 15px 0 0; --edge: inset 0 1px rgb(255 255 255 / 7%); }
   }
   /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
   @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100cqw - 60px); } }

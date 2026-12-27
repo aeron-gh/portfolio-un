@@ -31,6 +31,7 @@
     wifi: () => import('./WiFi.svelte'),
     network: () => import('./Network.svelte'),
     'online-accounts': () => import('./OnlineAccounts.svelte'),
+    sharing: () => import('./Sharing.svelte'),
     wellbeing: () => import('./Wellbeing.svelte'),
     bluetooth: () => import('./Bluetooth.svelte'),
     display: () => import('./Displays.svelte'),
