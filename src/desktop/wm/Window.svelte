@@ -150,7 +150,8 @@
       given = false;
       return;
     }
-    const lost = !document.activeElement || document.activeElement === document.body; // e.g. a closed dialog had it
+    const at = document.activeElement;
+    const lost = !at || at === document.body || at.closest('.window'); // a closed dialog had it, or one of the window behind
     if (given || (layers.open > 0 && !lost) || !el) return; // an open menu or dialog keeps the keyboard it holds
     given = true;
     // Svelte's own autofocus only works while nothing has the focus.

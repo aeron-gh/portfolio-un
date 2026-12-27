@@ -25,6 +25,7 @@
     'remote-login': 'Authentication is required to enable or disable remote sessions',
     ssh: 'Authentication is required to enable or disable remote login',
     interfaces: 'Authentication is required to connect or disconnect interfaces', // snapd's own
+    color: 'Authentication is required to install the color profile for all users',
     realm: 'Please enter your password below.', // goakerberosprovider.c
   };
   const realm = polkit.asking === 'realm';

@@ -107,6 +107,9 @@ export const PREFS = {
   // rygel.conf's folders and org.gnome.settings-daemon.plugins.sharing's networks, one a line
   mediaFolders: '/home/ubuntu/Music\n/home/ubuntu/Videos\n/home/ubuntu/Pictures',
   mediaNetworks: '',
+  // colord: whether the screen is color managed, and its profiles with commas between them, the one in use first
+  colorManaged: true,
+  colorProfiles: 'automatic',
   // The app that opens pictures (mimeapps.list), and org.gnome.desktop.media-handling: "autorun-never" turned round, and
   // what to do for each kind of disc or device, as "type=action" with commas between them
   photosApp: 'image-viewer',
