@@ -115,8 +115,7 @@ test('Online Accounts: a sign-in that finds no server says so, and Try Again ask
   await expect(banner).toBeVisible();
   const text = (await banner.getByText('Cannot find KDC').boundingBox())!;
   const again = (await banner.getByRole('button').boundingBox())!;
-  expect(again.y - text.y - text.height).toBe(9); // no room side by side: the button is under the text
-  expect(again.width).toBe(160);
+  expect(again.y + again.height / 2).toBeCloseTo(text.y + text.height / 2, 0); // the window grew: both are on one line
   await expect(signIn).toBeDisabled(); // only Try Again goes on, until something changes
   await dialog.getByRole('button', { name: 'Try Again' }).click();
   await expect(dialog.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
