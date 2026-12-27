@@ -17,6 +17,8 @@ export const loadDesktopMenu = () => import('./desktop-menu');
 export const loadDockMenu = () => import('./DockMenu.svelte');
 export const loadTilingList = () => import('../wm/tiling-list');
 export const loadPowerOff = () => import('../boot/PowerOff.svelte');
+export const loadAuthPrompt = () => import('../boot/AuthPrompt.svelte');
+export const loadLock = () => import('../boot/Lock.svelte');
 
 export function prefetchSurfaces(): void {
   // A failed prefetch stays quiet: the surface tries again when it is first used.

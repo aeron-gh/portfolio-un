@@ -9,11 +9,13 @@
   import { nextIndex, type MenuItem } from './menu';
   let layer: Layer | undefined;
 
-  let { items, anchor, side = 'bottom', label, app = false, picture, maxHeight, onactivate, onclose }: {
+  let { items, anchor, side = 'bottom', label, title, app = false, picture, maxHeight, onactivate, onclose }: {
     items: MenuItem[];
     anchor: DOMRect;
     side?: 'bottom' | 'right' | 'top' | 'left';
     label: string;
+    /** A small name over the items: the login screen's menus have one. */
+    title?: string;
     /** GNOME's .app-menu (dock menus): narrower, small name header. */
     app?: boolean;
     /** Draws an item inside the fold. seen: it has been unfolded. */
@@ -149,6 +151,7 @@
   bind:this={box}
   class="popup-menu"
   class:app-menu={app}
+  class:auth-menu={title}
   class:right={side === 'right'}
   class:left={side === 'left'}
   class:top={side === 'top'}
@@ -160,6 +163,7 @@
   style:min-width={width && `${width}px`}
   onkeydown={onkey}
 >
+  {#if title}<p class="title">{title}</p>{/if}
   {#each outer as item, i (i)}
     {@render row(item)}
     {#if item.kind === 'item' && item.fold}
@@ -184,6 +188,9 @@
   /* 15em is the boxpointer's width with its 6px arrow strip, so a side-arrow menu is 6px narrower. */
   .popup-menu.right { min-width: calc(15em - 6px); transform-origin: 0 50%; animation-name: popup-in-right; }
   .app-menu { max-width: 27.25em; }
+  /* .login-dialog-auth-menu-button-popup-menu-box and -title. */
+  .auth-menu { padding: 18px; }
+  .title { margin: 0; padding: 6px 12px 12px; font-size: .909em; font-weight: bold; color: #8c8c8c; }
   .item { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; }
   .item.ornamented { padding-left: 6px; } /* popupMenu.js: CHECK and NONE ornaments */
   .item.active { background: color-mix(in srgb, var(--pop-fg) 10%, transparent); }

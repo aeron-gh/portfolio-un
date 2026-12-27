@@ -1,5 +1,6 @@
 // The notifications of this session, the banner on screen and the ones waiting for it (messageTray.js).
 import type { Notice } from './notifications';
+import { session } from './session.svelte';
 import type { StoreLike } from './settings';
 import { settings } from './settings.svelte';
 
@@ -20,8 +21,9 @@ export function announce(id: string): void {
   showNext();
 }
 
-function showNext(): void {
-  while (!notifications.banner && notifications.queue.length) {
+/** While the screen is locked they wait: the lock screen lists them. */
+export function showNext(): void {
+  while (session.state !== 'lock' && !notifications.banner && notifications.queue.length) {
     const next = notifications.list.find((n) => n.id === notifications.queue[0]);
     notifications.queue.shift();
     if (next) {

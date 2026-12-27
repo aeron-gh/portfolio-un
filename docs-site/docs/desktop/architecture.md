@@ -21,7 +21,7 @@ Desktop.svelte                 picks the screen for the session state
 │   ├── Keyboard               every shortcut
 │   └── on demand: Overview, Quick Settings, date menu, banners,
 │                  switcher, menus, dialogs
-├── boot/Lock.svelte           lock screen (over the live session)
+├── boot/Lock.svelte           lock screen (over the live session), on demand
 └── shell/ScreenFilters        Night Light and brightness overlays
 ```
 

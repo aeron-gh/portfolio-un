@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Login from './boot/Login.svelte';
-  import Lock from './boot/Lock.svelte';
+  import type LockView from './boot/Lock.svelte';
   import type PowerOffView from './boot/PowerOff.svelte';
-  import { loadPowerOff } from './shell/surfaces';
+  import { loadLock, loadPowerOff } from './shell/surfaces';
   import Session from './shell/Session.svelte';
   import ScreenFilters from './shell/ScreenFilters.svelte';
   import SuspendScreen from './shell/SuspendScreen.svelte';
@@ -63,8 +63,10 @@
 
   $effect(() => {
     const root = document.documentElement;
-    root.dataset.style = currentStyle();
-    root.style.setProperty('--accent', ACCENTS[settings.accent][currentStyle()]);
+    const greeter = session.state === 'boot' || session.state === 'login'; // a user of its own: always dark and orange
+    const style = greeter ? 'dark' : currentStyle();
+    root.dataset.style = style;
+    root.style.setProperty('--accent', ACCENTS[greeter ? 'orange' : settings.accent][style]);
     root.dataset.accent = settings.accent;
     if (settings.accent !== 'orange') import('./system/accent-icons').catch(() => {});
   });
@@ -75,12 +77,15 @@
 
   // GNOME's default: the screen blanks and locks after 5 minutes without input.
   const IDLE_MS = 5 * 60_000;
+  let idle = $state(false);
   $effect(() => {
     if (session.state !== 'session') return;
-    let timer = setTimeout(() => dispatch('lock'), IDLE_MS);
+    idle = false;
+    const lock = () => ((idle = true), dispatch('lock'));
+    let timer = setTimeout(lock, IDLE_MS);
     const poke = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => dispatch('lock'), IDLE_MS);
+      timer = setTimeout(lock, IDLE_MS);
     };
     const events = ['pointermove', 'pointerdown', 'keydown', 'wheel'] as const;
     for (const e of events) addEventListener(e, poke, { passive: true });
@@ -104,6 +109,13 @@
   $effect(() => {
     if (session.state === 'off' && !EMBED && !PowerOff) loadPowerOff().then((m) => (PowerOff = m.default)).catch(() => {});
   });
+  // Fetched while the login screen shows: a key pressed right after locking is for the password.
+  let Lock = $state.raw<typeof LockView | null>(null);
+  const fetchLock = (failed: () => void) => loadLock().then((m) => (Lock = m.default)).catch(failed);
+  fetchLock(() => {});
+  $effect(() => {
+    if (session.state === 'lock' && !Lock) fetchLock(() => dispatch('unlock'));
+  });
   // Chromium on Linux pastes on any middle click. Ubuntu pastes only into the field clicked.
   function onmouseup(e: MouseEvent): void {
     if (e.button === 1 && !(e.target as Element).closest('input, textarea')) e.preventDefault();
@@ -116,7 +128,7 @@
   <Login />
 {:else if session.state === 'session' || session.state === 'lock'}
   <Session {env} locked={session.state === 'lock'} />
-  {#if session.state === 'lock'}<Lock {env} />{/if}
+  {#if session.state === 'lock' && Lock}<Lock {env} byHand={!idle} />{/if}
   <ScreenFilters />
   {#if endSession.suspended}<SuspendScreen />{/if}
 {:else if session.state === 'off' && !EMBED}

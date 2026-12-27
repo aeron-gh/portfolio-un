@@ -258,6 +258,7 @@ for (const [url, to] of [
   [`${LIBADWAITA}/src/icons/adw-entry-edit.svg`, 'src/desktop/apps/adw/assets/adw-entry-edit-symbolic.svg'],
   [`${YARU}/scalable/actions/adw-entry-apply-symbolic.svg`, 'src/desktop/apps/adw/assets/adw-entry-apply-symbolic.svg'],
   [`${YARU}/scalable/actions/go-previous-symbolic.svg`, 'src/desktop/apps/adw/assets/go-previous-symbolic.svg'],
+  [`${YARU}/scalable/status/avatar-default-symbolic.svg`, 'src/desktop/boot/icons/avatar-default-symbolic.svg'],
   [`${YARU}/256x256/apps/org.gnome.TextEditor.png`, 'src/desktop/apps/text-editor/icons/org.gnome.TextEditor.png'],
 ]) {
   await download(url, to);

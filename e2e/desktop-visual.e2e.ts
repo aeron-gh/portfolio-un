@@ -128,6 +128,7 @@ for (const style of ['light', 'dark'] as const) {
     await page.keyboard.press('Enter');
     await expect(page.locator('.wall.real.show')).toBeVisible();
     await page.evaluate(() => (window as unknown as { ubuntu: { lock: () => void } }).ubuntu.lock());
+    await page.keyboard.press('Shift'); // locked by hand, the screen is off
     await expect(page.locator('.lock-time')).toBeVisible();
     await expect(page).toHaveScreenshot(`lock-${style}.png`);
   });

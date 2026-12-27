@@ -99,10 +99,11 @@ describe('real Ubuntu assets', () => {
       'check-outlined', 'document-edit', 'document-open', 'document-open-recent', 'edit-clear', 'edit-copy', 'edit-find', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
       'value-decrease', 'value-increase', 'view-conceal', 'view-reveal', 'window-maximize', 'window-minimize', 'window-restore', 'zoom-in', 'zoom-out',
     ]);
+    expect(names('src/desktop/boot/icons')).toEqual(['avatar-default']);
     // Drawn by the shell or by a boot screen, one of these would be a blank square.
     const early = ['TopBar', 'Dock', 'DesktopIcons', 'Session'].map((f) => `shell/${f}`).concat('boot/Login', 'boot/Lock');
     const code = early.map((f) => readFileSync(`src/desktop/${f}.svelte`, 'utf8')).join();
-    for (const n of [...names('src/desktop/shell/icons'), ...names('src/desktop/apps/icons')]) expect(code, n).not.toContain(`'${n}-symbolic'`);
+    for (const n of [...names('src/desktop/shell/icons'), ...names('src/desktop/apps/icons'), ...names('src/desktop/boot/icons')]) expect(code, n).not.toContain(`'${n}-symbolic'`);
   });
 
   test('every accent but orange has the same coloured icons, one for each size its orange one is drawn at', () => {

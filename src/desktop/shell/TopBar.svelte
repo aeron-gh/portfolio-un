@@ -15,7 +15,7 @@
   import { workspaceCount } from '../wm/windows';
   import { middleShift, wm } from '../wm/wm.svelte';
 
-  let { mode }: { mode: 'login' | 'session' } = $props();
+  let { mode }: { mode: 'login' | 'session' | 'lock' } = $props();
 
   let tick = $state(0);
   const now = $derived((tick, wallNow()));
@@ -23,7 +23,7 @@
   const parts = $derived(mode === 'session' ? { weekday: settings.clockWeekday, date: settings.clockDate, seconds: settings.clockSeconds } : {});
   const clock = $derived(formatClock(now, settings.clock24, inUse.tag, parts));
   // Night Light and Do Not Disturb belong to the logged-in user; the login screen has its own (off).
-  const icons = $derived(statusIcons({ ...settings, nightLight: mode === 'session' && devices.nightLight, dnd: mode === 'session' && settings.dnd, online: devices.online, battery: devices.battery }));
+  const icons = $derived(statusIcons({ ...settings, nightLight: mode !== 'login' && devices.nightLight, dnd: mode !== 'login' && settings.dnd, online: devices.online, battery: devices.battery }));
   const qsOpen = $derived(mode === 'session' && panel.open === 'quick-settings');
   const dmOpen = $derived(mode === 'session' && panel.open === 'date-menu');
   // The dot by the clock: notifications nobody has seen, hidden while Do Not Disturb is on.
@@ -45,7 +45,7 @@
   });
 </script>
 
-<div class="panel" role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'}>
+<div class="panel" class:clear={mode !== 'session'} role="banner" style:--shift={mode === 'session' ? `${middleShift()}px` : '0px'}>
   <div class="panel-left">
     {#if mode === 'session'}
       <button class="ws" class:checked={overview.mode !== 'hidden'} aria-label="Activities" aria-pressed={overview.mode !== 'hidden'} onclick={toggleOverview}>
@@ -53,7 +53,7 @@
       </button>
     {/if}
   </div>
-  <button
+  {#if mode !== 'lock'}<button
     class="clock-display"
     class:checked={dmOpen}
     aria-label="Date and time"
@@ -63,7 +63,7 @@
     onpointerenter={(e) => hoverPanel('date-menu', e)}
   >
     <span class="indicator-pad" class:show={dot}></span><span class="clock">{clock.bar}</span><span class="sym messages-indicator" class:show={dot} style:--icon={`url(${icon('message-indicator-symbolic')})`}></span>
-  </button>
+  </button>{/if}
   <div class="panel-right">
     {#if more && StatusMenus}<StatusMenus />{/if}
     <button
@@ -88,8 +88,9 @@
     height: 32px; padding: 0 3px; /* 3px: the panel buttons' transparent border */
     background: var(--panel-bg); color: var(--panel-fg);
   }
+  .clear { background: none; color: #fff; }
   .panel-left { justify-self: start; }
-  .panel-right { justify-self: end; display: flex; }
+  .panel-right { grid-column: 3; justify-self: end; display: flex; }
   .panel :global(button) { height: 26px; padding: 0 9px; /* -natural-hpadding 12px, counted from the outer border */ border-radius: 999px; transition: background-color var(--dur) var(--ease); }
   .panel :global(button:hover) { background: var(--panel-hover); }
   .ws { display: flex; align-items: center; gap: 5px; padding: 0 12px !important; } /* + the dots box's 0.2045em */
@@ -105,6 +106,6 @@
   .clock-display.checked:hover .clock { box-shadow: inset 0 0 0 100px rgb(242 242 242 / .32); }
   .messages-indicator, .indicator-pad { display: none; width: 1.091em; height: 1.091em; }
   .messages-indicator.show, .indicator-pad.show { display: inline-block; }
-  .status { display: flex; align-items: center; gap: 4px; }
+  .status { display: flex; align-items: center; gap: 4px; color: var(--panel-fg); }
   .status .sym { margin: 0 4px; } /* .system-status-icon: 16px icon in a 24px slot */
 </style>
