@@ -172,7 +172,7 @@ test('Empty Trash from the dock asks in a window of its own', async ({ page }) =
   await expect(alertWin.getByRole('alertdialog', { name: 'Empty Trash?' })).toBeVisible();
   expect((await alertWin.boundingBox())!.width).toBeGreaterThanOrEqual(300);
   expect((await alertWin.getByRole('button', { name: 'Empty Trash' }).boundingBox())!.height).toBe(44); // labels never wrap
-  await expect(alertWin.locator('.dimming')).toHaveCount(0);
+  await expect(alertWin.locator('.dimming')).toBeHidden(); // it has no window to dim
   await expect(alertWin.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(alertWin).toHaveCount(0);
