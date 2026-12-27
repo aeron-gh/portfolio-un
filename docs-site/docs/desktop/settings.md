@@ -8,7 +8,7 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-Every page is there, but it is **not finished**: the VPN forms for OpenVPN and PPTP are missing. So it opens only on the test address,
+Every page is there. While the last details are checked, it opens only on the test address,
 `/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
 
 | File | Job |
@@ -19,10 +19,12 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 | `Appearance.svelte` | Style, Accent Color, Background |
 | `WiFi.svelte` | The switches, the one network (Home), its QR code, and the saved networks |
 | `NetworkOptions.svelte`, `IpPage.svelte`, `network.ts` | The window behind the cog of Home: five tabs, and which addresses are right |
+| `ConnectionEditor.svelte`, `Notebook.svelte` | The frame of that window: Cancel, Apply and the tabs. The VPN window uses it too |
 | `GtkDialog.svelte` | The frame of GTK's older windows, with *Cancel* on the left and the button that does it on the right |
-| `ConnectionEditor.svelte` | The frame of that window: Cancel, Apply and the tabs. The VPN window uses it too |
 | `Network.svelte`, `Proxy.svelte`, `proxy.ts` | The VPN list, and the proxy page under it |
 | `VpnEditor.svelte`, `WireGuardPage.svelte`, `vpn.ts`, `vpn.svelte.ts` | The window that adds or changes a VPN, which keys and names are right, and the VPNs added |
+| `PluginPage.svelte`, `PptpAdvanced.svelte`, `OpenVpnAdvanced.svelte`, `openvpn.ts` | The forms of PPTP and OpenVPN. `openvpn.ts` lists the fields of the *Advanced* window, what greys them out and what *Apply* keeps |
+| `SecretEntry.svelte`, `FileButton.svelte` | A password with the icon that says who may read it, and the button of a file to choose |
 | `HiddenNetwork.svelte`, `Hotspot.svelte` | The two other windows of the Wi-Fi page |
 | `SecurityFields.svelte`, `security.ts` | The kinds of Wi-Fi security, and the fields each one has |
 | `connection.svelte.ts` | The saved network, as Network Options left it, and whether media is shared on it |
@@ -96,6 +98,8 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
   is no way back but *Save* or *Cancel*.
 - **A WireGuard VPN is checked as NetworkManager does it**: the key is 32 bytes, the interface name has at most 15, and a
   peer without a public key does not save.
+- **The *Advanced* window of OpenVPN and PPTP works on a copy**: *Apply* hands it back, *Cancel* drops it. A number behind an
+  unticked box is not kept, so it shows its first value the next time, as Ubuntu's does.
 - **All seven sign-in windows are one component.** `providers.ts` lists the fields of each, and says when *Sign In* wakes up.
 - **What is typed in a sign-in window is never saved or sent.** It is gone when the window closes, and a test holds that.
 - **Enterprise Authentication asks for its password in a window of the Shell**, over the whole screen. *Cancel* there ends
@@ -169,8 +173,9 @@ Every page is there, but it is **not finished**: the VPN forms for OpenVPN and P
 - What Network Options changes is kept until the page is loaded again, and the network is always listed as "Home".
 - There are no certificates to choose, so those lists do nothing.
 - The proxy is only saved: the browser keeps its own way to the network.
-- A VPN connects to nothing, and is kept until the page is loaded again. OpenVPN and PPTP are listed, but their forms are
-  not built yet.
+- A VPN connects to nothing, and is kept until the page is loaded again.
+- An OpenVPN connection can be filled in but not added: each of its four types needs a certificate or a key file, and there
+  are none to choose. Ubuntu keeps *Add* grey for the same reason.
 - The bar chart the Wellbeing page shows after some days of use is not built: it stays as on a fresh system. The
   [break reminders](notifications-and-date-menu.md#break-reminders) and the
   [daily limit](notifications-and-date-menu.md#the-daily-limit) work.
