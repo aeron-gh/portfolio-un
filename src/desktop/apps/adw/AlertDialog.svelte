@@ -9,6 +9,7 @@
   import { openLayer } from '../../system/layers.svelte';
   import { closesFirst } from '../../wm/window-context';
   import './adw.css';
+  import { focusBack, sheet as motion } from './sheet';
 
   // AdwAlertDialog (libadwaita 1.9): a sheet centred over its own window, which it dims. Esc gives `close`.
   let { heading, body, responses, close = 'cancel', windowed = false, wide = false, onresponse, children }: {
@@ -30,7 +31,8 @@
   const answered = windowed ? null : closesFirst(() => respond(close));
   /** The answer may close the window, so this dialog must not hold it any more. */
   const respond = (id: string) => (answered?.(), onresponse(id));
-  const before = document.activeElement as HTMLElement | null;
+  // svelte-ignore state_referenced_locally
+  const leave = windowed ? () => {} : focusBack(); // a window's focus goes where the window manager says
   let sheet = $state<HTMLElement>();
   // allocate_heading: a .title-2 heading that does not fit on one line gives way to a wrapping .title-4 one.
   let headingEl = $state<HTMLElement>();
@@ -51,7 +53,7 @@
     sheet?.querySelector<HTMLElement>('input, button')?.focus(); // GTK focuses a new dialog's first focusable widget
     return () => {
       layer.close();
-      if (!windowed && before?.isConnected) before.focus(); // a window's focus goes where the window manager says
+      leave(); // gone at once, with its page
     };
   });
 
@@ -64,8 +66,8 @@
 </script>
 
 <div class="dialog-host" class:windowed>
-  {#if !windowed}<div class="dimming"></div>{/if}
-  <div bind:this={sheet} class="sheet" class:stacked style:--row="{row}px" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
+  <div class="dimming" hidden={windowed} in:motion={{ dim: true, still: windowed, floating: true }} out:motion={{ dim: true, still: windowed, floating: true }}></div>
+  <div bind:this={sheet} in:motion={{ still: windowed, floating: true }} out:motion={{ still: windowed, floating: true, leave }} class="sheet" class:stacked style:--row="{row}px" role="alertdialog" aria-modal="true" aria-labelledby="{id}-heading" aria-describedby="{id}-body" use:trapFocus {onkeydown}>
     <div class="message-area" class:few>
       <h2 id="{id}-heading" class="heading" class:small bind:this={headingEl}>{heading}</h2>
       <p id="{id}-body" class="body">{body}</p>

@@ -1,3 +1,5 @@
+<svelte:options css="injected" />
+
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { icon as themed } from '../icons';
@@ -5,6 +7,7 @@
   import { openLayer } from '../../system/layers.svelte';
   import { closesFirst } from '../../wm/window-context';
   import '../adw/adw.css';
+  import { focusBack, sheet as motion } from '../adw/sheet';
   import { sym } from './icons';
   import Properties from './Properties.svelte';
 
@@ -23,14 +26,14 @@
 
   const layer = openLayer();
   closesFirst(() => onclose());
-  const before = document.activeElement as HTMLElement | null;
+  const leave = focusBack({ preventScroll: true });
   let sheet = $state<HTMLElement>();
 
   onMount(() => {
     sheet?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
     return () => {
       layer.close();
-      if (before?.isConnected) before.focus({ preventScroll: true });
+      leave(); // gone at once, with its page
     };
   });
 
@@ -58,9 +61,9 @@
 {/snippet}
 
 <div class="dialog-host">
-  <div class="dimming"></div>
+  <div class="dimming" in:motion={{ dim: true }} out:motion={{ dim: true }}></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label="Properties" tabindex="-1" use:trapFocus onkeydown={(e) => e.stopPropagation()}>
+  <div bind:this={sheet} in:motion={{}} out:motion={{ leave }} class="sheet" role="dialog" aria-modal="true" aria-label="Properties" tabindex="-1" use:trapFocus onkeydown={(e) => e.stopPropagation()}>
     <Properties {winId} {paths} {recent} {bar} active={() => layer.top()} onescape={onclose} onempty={onclose} />
   </div>
 </div>
@@ -75,6 +78,12 @@
     border-radius: 15px; background: var(--properties-bg); color: var(--win-fg); overflow: hidden;
     box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%);
   }
+  /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
+  @container (max-width: 450px) or (max-height: 360px) {
+    .sheet { align-self: end; max-width: 100cqw; max-height: calc(100cqh - 30px - max(0px, 100cqh - 720px) / 8); border-radius: 15px 15px 0 0; }
+  }
+  /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
+  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100cqw - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; show-title is off on the main page. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .start { justify-self: start; align-self: stretch; display: flex; }
