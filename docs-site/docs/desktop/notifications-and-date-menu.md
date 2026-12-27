@@ -10,7 +10,8 @@ title: Notifications and date menu
 New notifications drop in under the top bar, centred (200 ms). A banner stays 4 seconds once it has arrived, waits
 while the pointer is on it, and leaves 200 ms after the pointer does. Clicking it opens it (and removes it); the close
 button removes it. Several notifications queue and show one after another. With **Do Not Disturb** on there are no
-banners, but the notifications are still listed. While the date menu is open there are none either.
+banners, but the notifications are still listed. While the date menu is open there are none either. While the screen is
+locked they wait: the [lock screen](./session.md#lock-screen) lists them, and the banners come after unlocking.
 
 - Going over a banner with the pointer opens it: its buttons show. One that comes up under the pointer stays closed until
   the pointer has left it and come back.

@@ -24,7 +24,7 @@ async function session(page: Page, prefs: object) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/desktop/?test-apps');
   await page.locator('.gdm-user').click();
-  await expect(page.locator('.gdm-password, input[type="password"]').first()).toBeVisible();
+  await expect(page.locator('.gdm-prompt input')).toBeVisible();
   await page.clock.pauseAt(new Date('2026-12-26T09:00:00'));
   await page.keyboard.press('Enter');
   await expect(page.locator('.session')).toBeVisible();

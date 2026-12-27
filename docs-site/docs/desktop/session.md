@@ -24,21 +24,47 @@ After boot it fades out and is hidden from screen readers.
 
 ## Login (GDM)
 
+GDM (GNOME's login program) runs as a user of its own, so this screen is always dark and orange, whatever style and
+accent the visitor chose.
+
 - The user list shows **Abhishek Agarwal**. Click it or press Enter; the password step accepts any password.
   Another name or picture chosen in [Settings](./settings.md) shows here too, and *Automatic Login* skips this screen
   after a start.
+- **Not listed?** asks for a user name and then for a password. Any name and any password log in.
+- Esc or the round button beside the entry goes back to the list.
 - The gear button (bottom right, on the password step) is the **session chooser**: *Ubuntu* or
-  *Ubuntu (full screen)*. The choice is remembered (`ubuntu.session.v1`).
-- The entry uses GDM's real style: `#3b3b3b`, `#454545` on hover, an accent ring when focused.
+  *Ubuntu (full screen)*. The choice is remembered (`ubuntu.session.v1`). A fresh Ubuntu has one session and no such
+  button; with two it looks like this.
 - Embedded in the homepage, Esc on the user list goes back to the page; on the password step Esc first returns to the
   user list, as GDM does.
+
+## The password entry
+
+`boot/AuthPrompt.svelte` is the question both screens ask: picture, name and entry (GNOME's `authPrompt.js`). It loads
+while the user list shows. If it cannot load, choosing the user logs in.
+
+- The dots are as large as the Shell's (`shell/PasswordEntry.svelte`, also in the shell's password windows).
+- The eye button shows the text. *Caps lock is on* appears under the entry when it is.
+- Nothing typed is kept or sent. The entry is a text field drawn with dots, so the browser does not offer to save it.
 
 ## Lock screen
 
 - **Super+L**, *Lock Screen* in Quick Settings, or 5 minutes without input locks the screen.
-- The clock curtain shows the time and date over the blurred wallpaper. Any key except Shift or Caps Lock lifts it,
-  and that key's character goes into the password field (GNOME's `unlockDialog.js` rule).
-- The session stays alive underneath but is `inert`: nothing in it can take focus, and shortcuts are off.
+- **Locked by hand**, it slides in from the top, and 0.3 seconds later the screen turns off. Moving the pointer, a click
+  or a key turns it on. A click does nothing else; a key also goes into the password entry.
+- **Locked by the 5 minutes**, it is there at once and stays on.
+- The clock shows the time and date over the blurred wallpaper. *Click or press a key to unlock* appears after 4 quiet
+  seconds. A click, the wheel, a swipe up or any key except Shift and Caps Lock changes it for the password entry, and
+  that key's character goes into the entry (GNOME's `unlockDialog.js` rule). Enter and Space only open it. Esc or 2 quiet
+  minutes bring the clock back.
+- The top bar is transparent and has the status icons only.
+- **Notifications** that come while it is locked are listed at the bottom, one line per app, with a number when there are
+  more than one. They turn the screen on. Their banners show after unlocking. *Lock Screen Notifications* in Settings
+  turns the list off.
+- The session stays alive underneath but is `inert`: nothing in it can take focus, and shortcuts are off. After unlocking,
+  the window in use has the keys again.
+- Not built yet: the menus of the top bar on both screens, the login screen's accessibility menu and the entry's
+  right-click menu.
 
 ## Log Out, Restart, Power Off
 

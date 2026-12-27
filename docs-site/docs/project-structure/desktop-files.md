@@ -20,8 +20,9 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 
 | File | Job |
 | --- | --- |
-| `Login.svelte` | GDM login: user list, password step, session chooser (Ubuntu / Ubuntu full screen), accessibility button. |
-| `Lock.svelte` | The lock screen: clock curtain, then the password prompt; the first key goes into the field. |
+| `Login.svelte` | GDM login: user list, "Not listed?", session chooser (Ubuntu / Ubuntu full screen), accessibility button. |
+| `AuthPrompt.svelte` | The picture, the name and the password entry of the login and the lock screen (loaded while the user list shows). |
+| `Lock.svelte` | The lock screen: clock, password prompt, notifications, and the screen turning off (loaded while the login screen shows). |
 | `PowerOff.svelte` | The black "powered off" screen (loaded on demand). |
 
 ## `shell/` (GNOME Shell: everything around the windows)
@@ -44,6 +45,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `Switcher.svelte`, `SwitcherList.svelte`, `switcher.svelte.ts` | Alt+Tab, Super+Tab and Alt+\` switchers. |
 | `EndSessionDialog.svelte` | Log Out / Restart / Power Off dialogs with the 60-second countdown. |
 | `ModalDialog.svelte`, `PolkitDialog.svelte` | The frame of the shell's own dialogs, and the password window ("Authentication Required"). |
+| `PasswordEntry.svelte` | The Shell's password entry: large dots, the eye button and the caps lock line. |
 | `SuspendScreen.svelte` | The dark screen after Suspend. |
 | `Dialog.svelte` | The "no app installed" dialog for files. |
 | `PopupMenu.svelte`, `menu.ts` | Shell popup menus (dock menu, session chooser). |

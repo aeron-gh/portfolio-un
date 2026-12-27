@@ -11,6 +11,7 @@
   import { ADW_ACCENTS } from '../system/settings';
   import { prefs } from '../system/prefs.svelte';
   import { currentStyle, settings } from '../system/settings.svelte';
+  import { session } from '../system/session.svelte';
 
   let { win, hidden = false }: { win: Win; hidden?: boolean } = $props();
   // Ubuntu's libadwaita: the Yaru accent for this window's style, also read by its popovers.
@@ -146,8 +147,8 @@
   let lastFocus: HTMLElement | null = null;
   let given = false;
   $effect(() => {
-    if (!focused || hidden) {
-      given = false;
+    if (!focused || hidden || session.state === 'lock') {
+      given = false; // it gets the focus again after unlocking
       return;
     }
     const at = document.activeElement;

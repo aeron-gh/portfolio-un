@@ -11,10 +11,10 @@
   import Keyboard from './Keyboard.svelte';
   import type SwitcherView from './Switcher.svelte';
   import { switcher } from './switcher.svelte';
-  import { onMount, type Component } from 'svelte';
+  import { onMount, untrack, type Component } from 'svelte';
   import { hideOverview, overview } from './overview.svelte';
   import { loadBanner, loadDateMenu, loadDesktopIcons, loadEndSession, loadHotCorner, loadOverview, loadPolkit, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
-  import { loginNotices, notifications, resetNotifications } from '../system/notifications.svelte';
+  import { loginNotices, notifications, resetNotifications, showNext } from '../system/notifications.svelte';
   import { takeLocale } from '../system/locale.svelte';
   import { prefs } from '../system/prefs.svelte';
   import { safeStorage } from '../system/settings';
@@ -92,9 +92,10 @@
     if (panel.open === 'quick-settings' && !QuickSettingsView) loadQuickSettings().then((m) => (QuickSettingsView = m.default)).catch(closePanel);
   });
   $effect(() => {
-    if (!locked) return;
+    if (!locked) return untrack(showNext);
     closePanel();
     endSwitch();
+    notifications.banner = null;
   });
   let EndSessionView = $state.raw<Component | null>(null);
   $effect(() => {
