@@ -11,7 +11,9 @@ export type Provider = {
   link?: string;
   size?: [number, number];
   description?: string;
-  groups?: { title?: string; fields: Field[]; note?: string }[];
+  groups?: { title?: string; description?: string; fields: Field[]; note?: string }[];
+  /** Its groups show only when this switch is on. */
+  choice?: { title: string; subtitle: string };
 };
 
 const password = (id = 'password'): Field => ({ id, title: 'Password', password: true });
@@ -24,7 +26,12 @@ const address = { fields: [{ id: 'server', title: 'Server Address' }], note: 'Ex
 
 export const PROVIDERS: Provider[] = [
   { id: 'google', name: 'Google', text: 'Email, calendar, contacts, files', title: 'Google Account', link: 'https://accounts.google.com/' },
-  { id: 'ms365', name: 'Microsoft 365', text: 'Email, calendar, contacts, files', title: 'Microsoft 365 Account', link: 'https://login.microsoftonline.com/' },
+  {
+    id: 'ms365', name: 'Microsoft 365', text: 'Email, calendar, contacts, files', title: 'Microsoft 365 Account', link: 'https://login.microsoftonline.com/', size: [480, 460],
+    description: 'Connect to Microsoft 365 to access email, calendars, contacts and files',
+    choice: { title: 'Use Organization Account', subtitle: 'Connect using details from an organization or developer account' },
+    groups: [{ description: 'Enter the details provided by your organization', fields: [{ id: 'client', title: 'Client ID (Optional)' }, { id: 'tenant', title: 'Tenant ID' }], note: 'Example ID: 00000000-0000-0000-0000-000000000000' }],
+  },
   {
     id: 'exchange', name: 'Microsoft Exchange', text: 'Email, calendar, contacts', title: 'Microsoft Exchange Account',
     description: 'Connect to a Microsoft Exchange provider to access calendars, contacts and files',
