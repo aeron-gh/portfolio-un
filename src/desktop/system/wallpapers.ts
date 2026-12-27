@@ -1,6 +1,6 @@
 // The wallpapers of ubuntu-wallpapers 26.04.2, in the order Settings lists them. Loaded only when one is chosen.
 import { fs } from '../fs/fs.svelte';
-import { basename, HOME } from '../fs/vfs';
+import { basename, dirname, HOME } from '../fs/vfs';
 import { settings, updateSettings } from './settings.svelte';
 import { chosen } from './wallpaper.svelte';
 
@@ -40,10 +40,14 @@ export function ownPictures(): { path: string; url: string }[] {
   return fs().list(OWN, { hidden: true }).filter((n) => n.url && n.mime?.startsWith('image/')).sort((a, b) => Date.parse(b.mtime) - Date.parse(a.mtime)).map((n) => ({ path: `${OWN}/${n.name}`, url: n.url! }));
 }
 
+function makeFolder(path: string): void {
+  const parts = path.split('/');
+  for (let i = 2; i <= parts.length; i++) if (!fs().exists(parts.slice(0, i).join('/'))) fs().mkdir(parts.slice(0, i).join('/'));
+}
+
 /** bg_recent_source_add_file: the copy has the time in its name, and is not chosen by itself. */
 export function addPicture(path: string): void {
-  const folder = OWN.split('/');
-  for (let i = 2; i <= folder.length; i++) if (!fs().exists(folder.slice(0, i).join('/'))) fs().mkdir(folder.slice(0, i).join('/'));
+  makeFolder(OWN);
   const now = new Date();
   const stamp = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace(/[T:]/g, '-');
   fs().copy(path, `${OWN}/${stamp}-${basename(path)}`);
@@ -74,4 +78,15 @@ export function pictures(name: string): { wallpaperLight: string; wallpaperDark:
 export function setWallpaper(name: string): void {
   chosen.pictures = pictures(name);
   updateSettings({ wallpaper: name });
+}
+
+/** The wallpaper portal keeps one copy, for both styles. The next picture takes its place. */
+export function keepBackground(path: string): void {
+  const kept = `${HOME}/.config/background`;
+  if (path !== kept) {
+    makeFolder(dirname(kept));
+    if (fs().exists(kept)) fs().remove(kept);
+    fs().copy(path, kept);
+  }
+  setWallpaper(kept);
 }

@@ -23,7 +23,7 @@
     ['blue', 'Blue', '#0073e5'], ['teal', 'Teal', '#308280'], ['green', 'Green', '#4b8501'], ['yellow', 'Yellow', '#c88800'], ['orange', 'Orange', '#e95420'],
     ['red', 'Red', '#da3450'], ['pink', 'Pink', '#b34cb3'], ['purple', 'Purple', '#7764d8'], ['slate', 'Slate', '#657b69'], ['brown', 'Warty Brown', '#b39169'],
   ];
-  const shown = $derived(pictures(settings.wallpaper ?? 'Ubuntu'));
+  const shown = $derived((fsState.version, pictures(settings.wallpaper ?? 'Ubuntu')));
   // Choosing what is already chosen does nothing: no screen fade.
   const setStyle = (style: 'light' | 'dark') => style !== currentStyle() && updateLook({ style });
   const setAccent = (accent: Accent) => accent !== settings.accent && updateLook({ accent });

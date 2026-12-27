@@ -28,6 +28,7 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | Snippet and ranking in `apps/files/search.ts` | SQLite 3.46.1 FTS5 `fts5_aux.c`, translated to TypeScript | Public domain |
 | Markdown rules in `apps/text-editor/markdown.ts` | GtkSourceView 5 `markdown.lang` (© 2011 Jean-Philippe Fleury), translated to JavaScript | LGPL-2.1-or-later |
 | Text colours in `TextEditor.svelte` | GtkSourceView 5 `Adwaita.xml` style scheme (© 2020 Christian Hergert) | LGPL-2.1-or-later |
+| `assets/set-background/*.svg` | xdg-desktop-portal-gnome 50.0, without the drawing program's own data | LGPL-2.1-or-later |
 | `fs/system/os-release`, `lsb-release`, `issue` | Ubuntu 26.04 `base-files` 14ubuntu6.2 | GPL (base-files) |
 | `fs/system/skel/*` | Ubuntu 26.04 `bash` 5.3-2ubuntu1 (`/etc/skel`) | GPL-3.0 (bash) |
 | Font `shell/fonts/password-balls.woff` | Made for this site: one circle, as large as the Shell's | As the site |

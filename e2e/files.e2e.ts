@@ -415,6 +415,24 @@ const labels = async (page: Page) => (await page.locator('.popover .modelbutton 
 const undoRow = (page: Page) => page.locator('.popover').getByRole('menuitem', { name: /^Undo/ });
 const toast = (page: Page) => files(page).locator('.toast');
 
+test('Set as Background… shows a picture on a small desktop, and Set keeps it for both styles', async ({ page }) => {
+  await openHome(page);
+  await place(page, 'Pictures').click();
+  await item(page, 'abhishek.avif').click({ button: 'right' });
+  await menuItem(page, 'Set as Background…').click();
+  const asked = page.getByRole('dialog', { name: 'Set Background' });
+  await expect(asked.locator('.preview')).toHaveAttribute('style', /avatar/);
+  await expect(asked.locator('.panel')).toHaveText(/^\d{1,2}:\d\d/);
+  await asked.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(page.locator('.wall.real')).toHaveAttribute('style', /avatar/);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.reload();
+  await page.locator('.gdm-user').click();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.wall.real.show')).toHaveAttribute('style', /avatar/);
+});
+
 test('right-clicking a file: its real menu, at the pointer', async ({ page }) => {
   await openHome(page);
   await place(page, 'Documents').click();

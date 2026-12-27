@@ -134,6 +134,35 @@ test('with a picture open the menu items are enabled', async ({ page }) => {
   for (const name of ['Open With…', 'Print…', 'Set as Background…', 'Help', 'Keyboard Shortcuts']) await expect(page.getByRole('menuitem', { name })).toBeEnabled();
 });
 
+test('Ctrl+F8 shows the picture as a background first: Cancel keeps the old one, Set keeps a copy and says so', async ({ page }) => {
+  await open(page, 'photo.svg');
+  const wall = page.locator('.wall.real');
+  const asked = page.getByRole('dialog', { name: 'Set Background' });
+  await page.keyboard.press('Control+F8');
+  await expect(asked.locator('.preview')).toHaveAttribute('style', /photo\.svg/);
+  const box = (await asked.boundingBox())!;
+  expect([box.width, box.height]).toEqual([500, 302]);
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(wall).not.toHaveAttribute('style', /photo\.svg/);
+  await expect(viewer(page).getByRole('status')).toHaveCount(0);
+
+  await page.keyboard.press('Control+F8');
+  await asked.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(asked).toHaveCount(0);
+  await expect(wall).toHaveAttribute('style', /photo\.svg/);
+  await expect(viewer(page).getByRole('status')).toContainText('Set as background.');
+
+  // the next picture takes the place of the copy
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: 'shot2.svg' })).toBeVisible();
+  await page.keyboard.press('Control+F8');
+  await asked.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(wall).toHaveAttribute('style', /shot2\.svg/);
+  const kept = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ubuntu.fs.v1')!)).filter((p) => p.startsWith('/home/ubuntu/.config/')));
+  expect(kept).toEqual(['/home/ubuntu/.config/background']);
+});
+
 test('the delete question is up to 372px wide, and its heading is smaller where it does not fit', async ({ page }) => {
   await session(page);
   await page.route('**/test/img/shot2.svg', (r) => r.fulfill({ body: svg([200, 300, '#0e8420']), contentType: 'image/svg+xml' }));
