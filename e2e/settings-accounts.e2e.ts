@@ -64,6 +64,27 @@ test('Online Accounts: a message wider than the window makes it wider, and it go
   expect((await hint.boundingBox())!.height).toBe(34);
 });
 
+test('Online Accounts: a long error makes the window as wide as its line', async ({ page }) => {
+  const dialog = await open(page, 'Enterprise Authentication', 'Kerberos Account');
+  const before = (await dialog.boundingBox())!.width;
+  await page.keyboard.type('me@EXAMPLE.COM');
+  await page.keyboard.press('Enter');
+  await password(page);
+  const error = dialog.getByRole('group', { name: 'Cannot find KDC for realm "EXAMPLE.COM"' });
+  await expect(error).toBeVisible();
+  await expect.poll(async () => (await dialog.boundingBox())!.width).toBeGreaterThan(before + 30);
+  await expect(error).toHaveCSS('height', '46px'); // its button is beside the text, not under it
+});
+
+test('Online Accounts: Sign In keeps its color under the mouse', async ({ page }) => {
+  const dialog = await open(page, 'Microsoft 365', 'Microsoft 365 Account');
+  const button = dialog.getByRole('button', { name: 'Sign In…' });
+  const color = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await button.hover();
+  await expect(button).toHaveCSS('background-image', /gradient/);
+  await expect(button).toHaveCSS('background-color', color);
+});
+
 test('Online Accounts: Microsoft 365 asks for a tenant only with an organization account', async ({ page }) => {
   const dialog = await open(page, 'Microsoft 365', 'Microsoft 365 Account');
   const signIn = dialog.getByRole('button', { name: 'Sign In…' });

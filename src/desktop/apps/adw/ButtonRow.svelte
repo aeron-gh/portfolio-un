@@ -34,7 +34,9 @@
   button { justify-content: center; min-height: 44px !important; font-weight: bold; }
   .destructive { color: var(--adw-destructive); }
   .suggested { color: #fff; background-color: var(--accent); }
+  button.suggested:hover { background: linear-gradient(rgb(255 255 255 / .1) 0 0) var(--accent); }
+  button.suggested:active { background: linear-gradient(rgb(0 0 6 / .2) 0 0) var(--accent); }
   /* The whole row is dimmed over a white card, so its title stays white. */
-  .suggested:disabled { background-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  button.suggested:disabled { background: color-mix(in srgb, var(--accent) 50%, transparent); }
   .suggested:disabled > * { filter: none; }
 </style>
