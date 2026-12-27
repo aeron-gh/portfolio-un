@@ -1,11 +1,5 @@
-// polkit: what an administrator needs the password for, with the sentence its window shows.
-export const ACTIONS = {
-  users: 'Authentication is required to change user data',
-  'remote-login': 'Authentication is required to enable or disable remote sessions',
-  ssh: 'Authentication is required to enable or disable remote login',
-  interfaces: 'Authentication is required to connect or disconnect interfaces', // snapd's own
-} as const;
-export type Action = keyof typeof ACTIONS;
+// What asks for a password: the actions of polkit, and an account that signs in to its realm.
+export type Action = 'users' | 'remote-login' | 'ssh' | 'interfaces' | 'realm';
 /** auth_admin_keep: the right lasts five minutes. */
 const KEEP = 5 * 60_000;
 
@@ -24,7 +18,7 @@ export function answer(ok: boolean): void {
   const action = polkit.asking;
   if (!action) return;
   polkit.asking = null;
-  if (ok) {
+  if (ok && action !== 'realm') {
     polkit.allowed[action] = true;
     timers.push(setTimeout(() => (polkit.allowed[action] = false), KEEP));
   }

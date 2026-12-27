@@ -6,12 +6,14 @@
   import { onDestroy, onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { realName } from '../../system/account.svelte';
+  import { authorize } from '../../system/polkit.svelte';
   import Banner from '../adw/Banner.svelte';
   import ButtonRow from '../adw/ButtonRow.svelte';
   import ComboRow from '../adw/ComboRow.svelte';
   import Dialog from '../adw/Dialog.svelte';
   import EntryRow from '../adw/EntryRow.svelte';
   import Spinner from '../adw/Spinner.svelte';
+  import SwitchRow from '../adw/SwitchRow.svelte';
   import StatusPage from '../adw/StatusPage.svelte';
   import Toast from '../adw/Toast.svelte';
   import { icon } from '../icons';
@@ -31,6 +33,7 @@
   let failed = $state(false);
   let error = $state(''); // it stays while the banner slides away
   let searching = $state(false);
+  let chosen = $state(false); // Use Organization Account
   let toast = $state({ text: '', n: 0 });
   let root = $state<HTMLElement>();
   const ready = $derived(isReady(id, typed) && !busy && !failed);
@@ -43,6 +46,13 @@
   }
   onDestroy(() => clearTimeout(timer));
   onMount(() => root?.querySelector('input')?.select()); // gtk_widget_grab_focus selects the text
+
+  /** What a message lacks in width. The window grows by it, as AdwToastOverlay asks for its room. */
+  let missing = $state(0);
+  $effect(() => {
+    const title = toast.n ? root?.querySelector('.toast .title') : null;
+    missing = title ? title.scrollWidth - title.clientWidth : 0;
+  });
 
   const say = (text: string) => (toast = { text, n: toast.n + 1 });
   /** Looks for the servers behind what was typed: loginflow2_query and goa_mail_client_discover. */
@@ -72,10 +82,12 @@
     if (id === 'email' && field === 'email' && isEmail(typed.email)) search(0, 'Unable to auto-detect IMAP and SMTP settings');
     if (id === 'owncloud' && hostOf(typed.server)) search(250, failure(id, typed));
   }
-  function signIn() {
+  const fail = (why: string) => ([busy, failed, error] = [false, true, why]);
+  async function signIn() {
     if (!ready && !failed) return;
     [busy, failed] = [true, false];
-    later(() => ([busy, failed, error] = [false, true, failure(id, typed)]));
+    if (id === 'kerberos' && !(await authorize('realm'))) return fail('Operation was cancelled');
+    later(() => fail(failure(id, typed)));
   }
   /** ponytail: the browser never comes back with an account, so the window waits until it is closed. */
   function wait(copy: boolean) {
@@ -99,15 +111,18 @@
 {/snippet}
 {#snippet looking()}<span class="looking">{#if searching}<Spinner size={24} />{/if}</span>{/snippet}
 
-<Dialog title={provider.title} width={provider.size?.[0] ?? 360} height={provider.size?.[1]} header={provider.groups ? undefined : none} {onclose}>
+<Dialog title={provider.title} width={provider.size?.[0] ?? 360 + missing} height={provider.size?.[1]} header={provider.groups ? undefined : none} {onclose}>
   <div class="main" bind:this={root}>
-    <Banner title={error} button="Try Again" suggested={false} shown={failed} onbutton={signIn} />
+    <div class="bar"><Banner title={error} button="Try Again" suggested={false} shown={failed} onbutton={signIn} /></div>
     {#if !provider.groups}
       <StatusPage icon={browser} title={provider.title} description="Sign in to {provider.name} with your browser">{@render flow(true)}</StatusPage>
     {:else}
       <div class="form" class:busy={busy && provider.link === undefined} inert={busy}>
-        <PreferencesPage description={provider.description} foot={provider.link === undefined}>
-          {#each provider.groups as group, i (i)}
+        <PreferencesPage description={provider.description} foot={provider.link === undefined} fill={!!provider.choice}>
+          {#if provider.choice}
+            <div class="adw-boxed-list"><SwitchRow {...provider.choice} checked={chosen} onchange={(on) => (chosen = on)} /></div>
+          {/if}
+          {#each provider.choice && !chosen ? [] : provider.groups as group, i (i)}
             {#snippet rows()}
               <div class="adw-boxed-list">
                 {#each group.fields as f (f.id)}
@@ -117,9 +132,9 @@
               </div>
               {#if group.note}<p class="note" class:titled={group.title}>{group.note}</p>{/if}
             {/snippet}
-            {#if group.title}<Group title={group.title}>{@render rows()}</Group>{:else}<div>{@render rows()}</div>{/if}
+            {#if group.title || group.description}<Group title={group.title} description={group.description}>{@render rows()}</Group>{:else}<div>{@render rows()}</div>{/if}
           {/each}
-          {#if provider.link !== undefined}{@render flow(false)}{/if}
+          {#if provider.link !== undefined}<div class="last">{@render flow(!!provider.choice && (!chosen || !!typed.tenant))}</div>{/if}
         </PreferencesPage>
       </div>
       {#if provider.link === undefined}
@@ -132,8 +147,10 @@
 
 <style>
   .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .bar { margin: -3px 0 3px; } /* the banner is a second top bar: .collapse-spacing */
   .form { flex: 1; min-height: 0; display: flex; }
   .form.busy { filter: opacity(50%); }
+  .last { display: flex; align-items: end; justify-content: center; }
   .note { margin: 12px 0 0; opacity: .55; }
   .titled { margin-top: 6px; } /* the group adds 6px */
   .actions { flex: none; display: flex; justify-content: center; padding: 12px; }
@@ -141,8 +158,9 @@
   .flow { position: relative; width: 336px; max-width: 100%; }
   .ways { display: flex; flex-direction: column; gap: 12px; }
   .ways.busy { visibility: hidden; }
-  .ways p { width: 206px; margin: 6px auto 0; font-size: 82%; line-height: 17px; text-align: center; }
+  .ways p { margin: 6px 0 0; text-wrap: balance; font-size: 82%; line-height: 17px; text-align: center; }
   .flow:not(.off) { top: .25px; left: .25px; } /* back on whole pixels in a status page */
+  .last .flow { flex: 1; inset: 0; }
   .off p { filter: opacity(50%); }
-  .waiting { position: absolute; inset: 0; display: grid; place-items: center; }
+  .waiting { position: absolute; inset: 0; display: grid; place-items: center; opacity: .5; } /* it is insensitive while it waits */
 </style>

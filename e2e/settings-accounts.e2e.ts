@@ -20,6 +20,66 @@ async function open(page: Page, service: string, title: string) {
   return dialog;
 }
 
+/** The Shell's own window asks for the password of a realm. */
+async function password(page: Page) {
+  const ask = page.getByRole('dialog', { name: 'Please enter your password below.' });
+  await expect(ask.getByRole('textbox', { name: 'Password' })).toBeFocused();
+  await page.keyboard.type('only-a-test');
+  await page.keyboard.press('Enter');
+  await expect(ask).toHaveCount(0);
+}
+
+test('Online Accounts: the password of a realm is asked for each time, and Cancel ends the sign-in', async ({ page }) => {
+  const dialog = await open(page, 'Enterprise Authentication', 'Kerberos Account');
+  await page.keyboard.type('me@EXAMPLE.COM');
+  await page.keyboard.press('Enter');
+  const ask = page.getByRole('dialog', { name: 'Please enter your password below.' });
+  await expect(ask.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  const remember = ask.getByRole('checkbox', { name: 'Remember this password' });
+  await remember.click();
+  await expect(remember).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
+  await expect(dialog.getByRole('group', { name: 'Operation was cancelled' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try Again' }).click();
+  await password(page);
+  await expect(dialog.getByRole('group', { name: 'Cannot find KDC' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try Again' }).click();
+  await expect(ask).toBeVisible();
+});
+
+test('Online Accounts: a message wider than the window makes it wider, and it goes back after it', async ({ page }) => {
+  const dialog = await open(page, 'Nextcloud', 'Nextcloud');
+  const width = async () => (await dialog.boundingBox())!.width;
+  expect(await width()).toBe(360);
+  await page.keyboard.type('cloud.example.com');
+  const toast = dialog.getByRole('status').filter({ hasText: 'Name or service not known' });
+  await expect(toast).toBeVisible();
+  await expect.poll(async () => Math.round((await width()) - (await toast.boundingBox())!.width)).toBe(24);
+  expect(await width()).toBeGreaterThan(500);
+  const hint = dialog.getByText('Copy the authorization URL');
+  expect((await hint.boundingBox())!.height).toBe(17); // one line now
+  await toast.getByRole('button', { name: 'Dismiss' }).click();
+  await expect.poll(width).toBe(360);
+  expect((await hint.boundingBox())!.height).toBe(34);
+});
+
+test('Online Accounts: Microsoft 365 asks for a tenant only with an organization account', async ({ page }) => {
+  const dialog = await open(page, 'Microsoft 365', 'Microsoft 365 Account');
+  const signIn = dialog.getByRole('button', { name: 'Sign In…' });
+  const tenant = dialog.getByRole('textbox', { name: 'Tenant ID' });
+  await expect(signIn).toBeEnabled();
+  await expect(tenant).toHaveCount(0);
+  await dialog.getByRole('switch', { name: 'Use Organization Account' }).click();
+  await expect(signIn).toBeDisabled();
+  await tenant.fill('00000000-0000-0000-0000-000000000000');
+  await expect(signIn).toBeEnabled();
+  await tenant.fill('');
+  await dialog.getByRole('switch', { name: 'Use Organization Account' }).click();
+  await expect(tenant).toHaveCount(0);
+  await expect(signIn).toBeEnabled();
+});
+
 test('Online Accounts: a sign-in that finds no server says so, and Try Again asks again', async ({ page }) => {
   const dialog = await open(page, 'Enterprise Authentication', 'Kerberos Account');
   const principal = dialog.getByRole('textbox', { name: 'Principal' });
@@ -29,6 +89,7 @@ test('Online Accounts: a sign-in that finds no server says so, and Try Again ask
   await principal.fill('me@EXAMPLE.COM');
   await expect(signIn).toBeEnabled();
   await principal.press('Enter');
+  await password(page);
   const banner = dialog.getByRole('group', { name: 'Cannot find KDC for realm "EXAMPLE.COM"' });
   await expect(banner).toBeVisible();
   const text = (await banner.getByText('Cannot find KDC').boundingBox())!;
@@ -38,6 +99,7 @@ test('Online Accounts: a sign-in that finds no server says so, and Try Again ask
   await expect(signIn).toBeDisabled(); // only Try Again goes on, until something changes
   await dialog.getByRole('button', { name: 'Try Again' }).click();
   await expect(dialog.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
+  await password(page);
   await expect(dialog.getByRole('button', { name: 'Try Again' })).toBeVisible();
   await principal.fill('me@OTHER.COM');
   await expect(dialog.getByRole('button', { name: 'Try Again' })).toHaveCount(0);

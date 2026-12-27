@@ -67,7 +67,7 @@ It is **not finished**: Sharing, Color Management and Printers are not built yet
 | `system/clock.ts`, `system/zones.ts` | The clock's text in any time zone, and the list of zones with their countries |
 | `system/account.svelte.ts` | The user's name and picture: the site's own until Users changes them |
 | `system/locale.svelte.ts` | The language and formats of this session |
-| `system/polkit.svelte.ts`, `shell/PolkitDialog.svelte` | The password window, and what it has allowed |
+| `system/polkit.svelte.ts`, `shell/PolkitDialog.svelte` | The Shell's password windows: an administrator's with what it has allowed, and the one of *Enterprise Authentication* |
 | `system/look.ts` | A change of style or accent, under GNOME's screen fade |
 | `system/wallpaper.svelte.ts`, `system/wallpapers.ts` | The picture every screen draws, and the list of the 19 wallpapers |
 
@@ -94,6 +94,10 @@ It is **not finished**: Sharing, Color Management and Printers are not built yet
   peer without a public key does not save.
 - **All seven sign-in windows are one component.** `providers.ts` lists the fields of each, and says when *Sign In* wakes up.
 - **What is typed in a sign-in window is never saved or sent.** It is gone when the window closes, and a test holds that.
+- **Enterprise Authentication asks for its password in a window of the Shell**, over the whole screen. *Cancel* there ends
+  the sign-in with "Operation was cancelled". *Remember this password* remembers nothing.
+- **The Shell's password windows draw larger dots than the apps**, as in Ubuntu. They come from a font with one glyph,
+  `shell/fonts/password-balls.woff`.
 - **An attached window gives the focus to its `autofocus` control** when it opens, so Escape works before any click.
 - **The hidden network window is as large as its fields.** Its sizes are measured, one for each kind of security.
 - **Multitasking and Ubuntu Desktop change the shell at once.** The [dock](./dock.md), the

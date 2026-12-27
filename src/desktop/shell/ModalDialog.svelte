@@ -6,7 +6,7 @@
 
   type Button = { label: string; disabled?: boolean; action: () => void };
   let { title, description, width, role = 'dialog', buttons, oncancel, children }: {
-    title: string;
+    title?: string;
     description: string;
     /** The room for the content, in em. */
     width: number;
@@ -40,9 +40,9 @@
 <svelte:window {onkeydown} />
 
 <div class="lightbox" role="presentation">
-  <div bind:this={box} class="modal-dialog" style:width="{width}em" {role} aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text" use:trapFocus>
+  <div bind:this={box} class="modal-dialog" style:width="{width}em" {role} aria-modal="true" aria-labelledby={title ? 'modal-title' : 'modal-text'} aria-describedby="modal-text" use:trapFocus>
     <div class="content">
-      <h2 id="modal-title">{title}</h2>
+      {#if title}<h2 id="modal-title">{title}</h2>{/if}
       <p id="modal-text">{description}</p>
       {@render children?.()}
     </div>

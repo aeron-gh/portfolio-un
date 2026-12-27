@@ -19,7 +19,7 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | `apps/settings/sounds/audio-channel-*.oga` | freedesktop sound theme, from the ALSA developers' `speaker-test` | GPL-2.0-or-later |
 | `apps/text-editor/icons/org.gnome.TextEditor*`, `apps/adw/assets/go-previous-symbolic.svg`, `adw-entry-apply-symbolic.svg` | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |
 | `apps/text-editor/icons/document-modified-symbolic.svg` | GNOME Text Editor 50.1 (© Christian Hergert) | GPL-3.0-or-later |
-| `apps/adw/assets/check-symbolic.svg`, `bullet-symbolic.svg`, `adw-external-link-symbolic.svg`, `adw-entry-edit-symbolic.svg` | libadwaita 1.9 (the last two with the SVG namespace added) | LGPL-2.1-or-later |
+| `apps/adw/assets/check-symbolic.svg` (also in `shell/icons/`), `bullet-symbolic.svg`, `adw-external-link-symbolic.svg`, `adw-entry-edit-symbolic.svg` | libadwaita 1.9 (the last two with the SVG namespace added) | LGPL-2.1-or-later |
 | `system/zones.txt` | IANA tz database 2026f, `zone.tab` | Public domain |
 | Country names in `system/zones.ts` | iso-codes, ISO 3166-1 | LGPL-2.1-or-later |
 | `apps/files/icons/` except the next row | Yaru icon theme, commit 7f18973e (the 256px ones repacked as lossless WebP) | CC BY-SA 4.0 |
@@ -30,4 +30,5 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | Text colours in `TextEditor.svelte` | GtkSourceView 5 `Adwaita.xml` style scheme (© 2020 Christian Hergert) | LGPL-2.1-or-later |
 | `fs/system/os-release`, `lsb-release`, `issue` | Ubuntu 26.04 `base-files` 14ubuntu6.2 | GPL (base-files) |
 | `fs/system/skel/*` | Ubuntu 26.04 `bash` 5.3-2ubuntu1 (`/etc/skel`) | GPL-3.0 (bash) |
+| Font `shell/fonts/password-balls.woff` | Made for this site: one circle, as large as the Shell's | As the site |
 | Font Ubuntu Sans, Ubuntu Sans Mono | Fontsource | SIL Open Font License 1.1 |
