@@ -61,9 +61,9 @@ describe('real Ubuntu assets', () => {
 
   test('every icon the shell uses is present', () => {
     const needed = [
-      'places/user-home.png', 'places/user-desktop.png', 'places/folder.png', 'places/user-trash.png',
+      'places/user-trash.png',
       'places/distributor-logo-symbolic.svg',
-      'mimetypes/text-x-generic.png', 'mimetypes/text-markdown.png', 'mimetypes/application-pdf.png', 'mimetypes/image-x-generic.png',
+      'mimetypes/text-x-generic.png',
       'actions/go-next-symbolic.svg',
       'status/network-wireless-signal-excellent-symbolic.svg',
       'status/audio-volume-high-symbolic.svg',

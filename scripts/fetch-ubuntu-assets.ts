@@ -20,14 +20,8 @@ const BATTERY = Array.from({ length: 11 }, (_, i) => i * 10).flatMap((n) => [
   n === 100 ? 'scalable/status/battery-level-100-charged-symbolic.svg' : `scalable/status/battery-level-${n}-charging-symbolic.svg`,
 ]);
 const ICONS = [
-  '48x48@2x/places/user-home.png',
-  '48x48@2x/places/user-desktop.png',
-  '48x48@2x/places/folder.png',
   '48x48@2x/places/user-trash.png',
   '48x48@2x/mimetypes/text-x-generic.png',
-  '48x48@2x/mimetypes/text-markdown.png',
-  '48x48@2x/mimetypes/application-pdf.png',
-  '48x48@2x/mimetypes/image-x-generic.png',
   'scalable/places/distributor-logo-symbolic.svg',
   'scalable/actions/go-next-symbolic.svg',
   'scalable/status/network-wireless-signal-excellent-symbolic.svg',
