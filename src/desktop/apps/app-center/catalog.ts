@@ -33,6 +33,7 @@ const PLACES: Record<string, Category[]> = {
   thanos: ['featured', 'development', 'server-and-cloud'],
   partlore: ['featured', 'development', 'devices-and-iot', 'education'],
   opentrail: ['featured', 'finance', 'social'],
+  'gh-watch': ['featured', 'development', 'utilities'],
   collabcode: ['productivity', 'development'],
   tictactoe: ['games'],
 };

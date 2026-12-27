@@ -10,7 +10,7 @@ const app = (id: string) => catalog.find((a) => a.id === id)!;
 
 describe('the App Center catalog', () => {
   test('every project is an app: open source first, then what is being built, then earlier work', () => {
-    expect(catalog.map((a) => a.id)).toEqual(['p4c', 'volcano', 'thanos', 'partlore', 'opentrail', 'collabcode', 'tictactoe']);
+    expect(catalog.map((a) => a.id)).toEqual(['p4c', 'volcano', 'thanos', 'partlore', 'opentrail', 'gh-watch', 'collabcode', 'tictactoe']);
   });
 
   test('merged PRs count one repo, or every repo of an account', () => {

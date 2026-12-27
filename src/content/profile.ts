@@ -2,7 +2,7 @@ import type { Excludes } from '../lib/github';
 
 // Text fields may use **bold** and [text](https://link). The lede may also use {since} and {total}.
 
-export type PreviewKind = 'opentrail' | 'partlore' | 'collab' | 'ttt';
+export type PreviewKind = 'opentrail' | 'partlore' | 'ghwatch' | 'collab' | 'ttt';
 export type Link = { label: string; href: string };
 export type FeaturedPr = { repo: string; number: number };
 export type OssBlock = {
@@ -81,8 +81,9 @@ export const profile: Profile = {
   lede:
     "Since {since} I've had **{total} pull requests merged** across CNCF projects " +
     '([Volcano](https://github.com/volcano-sh/volcano), [Kthena](https://github.com/volcano-sh/kthena), ' +
-    '[Thanos](https://github.com/thanos-io/thanos)) and [p4c](https://github.com/p4lang/p4c), the P4 compiler, ' +
-    "where I'm a member of the p4lang org. I also build my own tools at " +
+    '[Thanos](https://github.com/thanos-io/thanos)) and [p4c](https://github.com/p4lang/p4c), the P4 compiler. ' +
+    "I'm a member of the [p4lang](https://github.com/p4lang) and [volcano-sh](https://github.com/volcano-sh) orgs. " +
+    'I also build my own tools at ' +
     '[aeron-playground](https://github.com/aeron-playground).',
   contributingTo: ['P4 Compiler', 'Volcano', 'Kthena', 'Thanos'],
 
@@ -96,19 +97,23 @@ export const profile: Profile = {
       meta: 'p4lang/p4c · C++',
       description:
         'The reference compiler for P4, a language for programming how network devices process packets. ' +
-        'I work on type checks in the frontend, parser semantics, and the BMv2, DPDK and Tofino backends.',
+        'I work on type checks in the frontend, parser semantics, and the BMv2, DPDK and Tofino backends. ' +
+        'I also fix BMv2 itself, the software switch that runs P4 programs.',
       featured: [
         { repo: 'p4lang/p4c', number: 5707 },
         { repo: 'p4lang/p4c', number: 5705 },
         { repo: 'p4lang/p4c', number: 5695 },
       ],
-      all: { label: 'All my p4c pull requests', href: 'https://github.com/p4lang/p4c/pulls?q=is%3Apr+is%3Amerged+author%3Aaeron-gh' },
+      all: {
+        label: 'All my P4 pull requests',
+        href: 'https://github.com/search?q=is%3Apr+is%3Amerged+author%3Aaeron-gh+org%3Ap4lang&type=pullrequests',
+      },
       open: true,
     },
     {
       id: 'volcano',
       title: 'Volcano & Kthena',
-      tag: 'cncf',
+      tag: 'cncf · member',
       meta: 'volcano-sh · Go',
       description:
         'Volcano is a CNCF batch scheduler for Kubernetes. Kthena is its platform for serving AI models. ' +
@@ -171,6 +176,20 @@ export const profile: Profile = {
         { label: 'Docs', href: 'https://opentrail.mraeron.tech' },
       ],
       preview: 'opentrail',
+    },
+    {
+      id: 'gh-watch',
+      title: 'gh-watch',
+      meta: 'TypeScript · CLI · Omarchy',
+      status: 'Released',
+      description:
+        'See what is happening on GitHub for the repos and people you care about. It is a command line tool, ' +
+        'an extension for the gh CLI, and a widget for the Omarchy bar, all on one shared core.',
+      links: [
+        { label: 'Repo', href: 'https://github.com/aeron-playground/gh-watch' },
+        { label: 'Site', href: 'https://aeron-playground.github.io/gh-watch/' },
+      ],
+      preview: 'ghwatch',
     },
   ],
 

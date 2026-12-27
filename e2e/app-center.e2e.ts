@@ -28,7 +28,7 @@ test('Explore: the Featured banner, the cards it leaves out, and every category'
   // the banner shows the first three featured apps, so the cards start with the fourth
   const banner = win.locator('.banner').first();
   await expect(banner.getByRole('button', { name: 'P4 compiler' })).toBeVisible();
-  await expect(win.locator('.grid').first().locator('.card .name')).toHaveText(['Partlore', 'Opentrail']);
+  await expect(win.locator('.grid').first().locator('.card .name')).toHaveText(['Partlore', 'Opentrail', 'gh-watch']);
   await expect(win.locator('.category')).toHaveCount(20);
   // a missing avatar is drawn as the placeholder icon
   await expect(win.locator('.card').first().locator('.placeholder')).toBeVisible();
