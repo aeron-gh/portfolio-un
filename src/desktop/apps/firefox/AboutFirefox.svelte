@@ -33,7 +33,7 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="about" tabindex="-1" bind:this={root} onkeydown={(e) => e.key === 'Escape' && close(winId)}>
+<div class="about" tabindex="-1" bind:this={root} onkeydown={(e) => e.key === 'Escape' && (e.preventDefault(), close(winId))}>
   <!-- aboutDialog.js: Escape closes the window -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="titlebar" onpointerdown={(e) => onBar(e) && w.startMove(e)} ondblclick={(e) => onBar(e) && toggleMaximize(winId)}>

@@ -29,7 +29,7 @@
   const percent = SCALES.map((s) => `${Math.trunc(s * 100)} %`);
 </script>
 
-<svelte:window onkeydowncapture={(e) => changed && e.key === 'Escape' && !document.querySelector('.popover') && cancel()} />
+<svelte:window onkeydowncapture={(e) => changed && e.key === 'Escape' && !document.querySelector('.popover') && (e.preventDefault(), cancel())} />
 
 {#snippet cancelButton()}<button class="adw-button text" onclick={cancel}>Cancel</button>{/snippet}
 {#snippet applyButton()}<button class="adw-button text suggested" disabled>Apply</button>{/snippet}

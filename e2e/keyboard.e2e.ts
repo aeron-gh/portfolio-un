@@ -168,6 +168,26 @@ test('embedded: Esc while the Overview is still loading closes the Overview, not
   expect((await msgs()).filter((m) => m === 'desktop:exit')).toHaveLength(1);
 });
 
+test('embedded: Esc that goes back a page or closes an attached window does not leave the desktop', async ({ page }) => {
+  const { d, frame, msgs } = await embedded(page, '&test-apps');
+  const win = d.locator('.window[data-app="settings"]');
+  const open = (id: string) => frame.evaluate((id) => (window as unknown as { ubuntu: { launch: (app: string, args: object) => Promise<string> } }).ubuntu.launch('settings', { page: id }), id);
+  await open('system');
+  await win.getByRole('button', { name: /^About/ }).click();
+  await expect(win.getByRole('button', { name: 'Back' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(win.getByRole('button', { name: 'Back' })).toHaveCount(0);
+  await open('wifi');
+  await win.getByRole('button', { name: /Hotspot/ }).click();
+  await expect(win).toHaveCount(2);
+  await expect(win.getByRole('button', { name: 'Turn On', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(win).toHaveCount(1);
+  expect(await msgs()).not.toContain('desktop:exit');
+  await page.keyboard.press('Escape'); // now nothing takes it
+  await expect.poll(msgs).toContain('desktop:exit');
+});
+
 test('Esc closes the topmost layer first', async ({ page }) => {
   const { d, msgs } = await embedded(page);
   await d.getByRole('button', { name: 'Activities' }).click();

@@ -111,5 +111,5 @@ Apps have their own shortcuts: [Text Editor's](./text-editor.md#shortcuts) and [
 ## Embedded on the homepage
 
 When the desktop runs inside the homepage (`?embed=1`), **Esc** on a quiet session hands control back to the homepage.
-"Quiet" means no menu, popup or dialog is open and you are not typing in a box. Esc on the login screen's user list
+"Quiet" means no menu, popup or dialog is open, you are not typing in a box, and the app has no use for the key. Esc on the login screen's user list
 does the same. See [The Ubuntu machine](../homepage/the-ubuntu-machine.md).
