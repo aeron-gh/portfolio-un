@@ -282,3 +282,13 @@ describe('saving the overlay', () => {
     expect(saveOverlay({ getItem: () => null, setItem: () => { throw new Error('quota'); } }, {})).toBe(false);
   });
 });
+
+test('names that every JavaScript object has built in are free until a file takes them', () => {
+  const fs = new Vfs(seed(), {}, now);
+  expect(fs.exists(`${HOME}/constructor`)).toBe(false);
+  fs.mkdir(`${HOME}/constructor`);
+  fs.write(`${HOME}/toString`, 'hi');
+  expect(fs.stat(`${HOME}/toString`)).toMatchObject({ name: 'toString', kind: 'file', size: 2 });
+  fs.write(`${HOME}/a.constructor`, '');
+  expect(fs.stat(`${HOME}/a.constructor`)?.mime).toBe('application/octet-stream');
+});

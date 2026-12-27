@@ -91,7 +91,8 @@ const MIME: Record<string, string> = {
 export function mimeFor(name: string): string {
   const dot = name.lastIndexOf('.');
   if (dot <= 0) return 'text/plain';
-  return MIME[name.slice(dot + 1).toLowerCase()] ?? 'application/octet-stream';
+  const ext = name.slice(dot + 1).toLowerCase();
+  return Object.hasOwn(MIME, ext) ? MIME[ext] : 'application/octet-stream';
 }
 
 const isHidden = (n: FsNode) => n.hidden === true || n.name.startsWith('.');
@@ -168,8 +169,8 @@ export class Vfs {
 
   write(path: string, content: string): void {
     const p = resolvePath(path);
-    const parent = this.writableDir(dirname(p));
-    const existing = parent.children![basename(p)];
+    this.checkWritable(p);
+    const existing = this.walk(p);
     if (existing?.kind === 'dir') throw new FsError('EISDIR', p);
     if (existing?.readonly) throw new FsError('EACCES', p);
     const node: FsNode = { ...(existing ?? { name: basename(p), kind: 'file', mime: mimeFor(basename(p)) }), content, size: byteLength(content), mtime: this.now() };
@@ -188,8 +189,7 @@ export class Vfs {
 
   mkdir(path: string): void {
     const p = resolvePath(path);
-    const parent = this.writableDir(dirname(p));
-    if (parent.children![basename(p)]) throw new FsError('EEXIST', p);
+    this.checkFree(p);
     this.record(p, { name: basename(p), kind: 'dir', size: 4096, mtime: this.now(), children: {} });
   }
 
@@ -201,16 +201,11 @@ export class Vfs {
   /** Move without telling onMove: what goes to the Trash is gone, not moved. Returns where it went. */
   private relocate(from: string, to: string): [string, string] {
     const src = resolvePath(from);
-    let dst = resolvePath(to);
     const node = this.walk(src);
     if (!node) throw new FsError('ENOENT', src);
-    this.writableDir(dirname(src));
+    this.checkWritable(src);
     if (node.readonly) throw new FsError('EACCES', src);
-    const target = this.walk(dst);
-    if (target?.kind === 'dir') dst = join(dst, node.name);
-    if (dst === src || dst.startsWith(`${src}/`)) throw new FsError('EINVAL', dst);
-    if (this.walk(dst)) throw new FsError('EEXIST', dst);
-    this.writableDir(dirname(dst));
+    const dst = this.landing(src, to);
     const moved = structuredClone(node);
     moved.name = basename(dst);
     this.record(src, null);
@@ -221,15 +216,10 @@ export class Vfs {
   /** Copy a file or a whole folder; the copy is the visitor's own (never read-only), with the original's times. */
   copy(from: string, to: string): void {
     const src = resolvePath(from);
-    let dst = resolvePath(to);
     const node = this.walk(src);
     if (!node) throw new FsError('ENOENT', src);
     if (node.denied) throw new FsError('EACCES', src);
-    const target = this.walk(dst);
-    if (target?.kind === 'dir') dst = join(dst, node.name);
-    if (dst === src || dst.startsWith(`${src}/`)) throw new FsError('EINVAL', dst);
-    if (this.walk(dst)) throw new FsError('EEXIST', dst);
-    this.writableDir(dirname(dst));
+    const dst = this.landing(src, to);
     const own = (n: FsNode): FsNode => {
       const { readonly: _r, origin: _o, trashed: _t, icon: _i, children, ...rest } = n;
       return children ? { ...rest, children: Object.fromEntries(Object.entries(children).map(([k, c]) => [k, own(c)])) } : rest;
@@ -270,7 +260,7 @@ export class Vfs {
   remove(path: string): void {
     const p = resolvePath(path);
     if (!this.walk(p)) throw new FsError('ENOENT', p);
-    this.writableDir(dirname(p));
+    this.checkWritable(p);
     this.record(p, null);
   }
 
@@ -307,13 +297,14 @@ export class Vfs {
   // ---- internals -----------------------------------------------------------
 
   private walk(path: string): FsNode | null {
-    let node: FsNode | undefined = this.root;
+    let node = this.root;
     for (const seg of path.split('/')) {
       if (!seg) continue;
-      node = node?.children?.[seg];
-      if (!node) return null;
+      // A plain lookup would also find what every object has built in, such as "constructor".
+      if (!node.children || !Object.hasOwn(node.children, seg)) return null;
+      node = node.children[seg];
     }
-    return node ?? null;
+    return node;
   }
 
   private dirAt(path: string): FsNode {
@@ -324,10 +315,24 @@ export class Vfs {
     return node;
   }
 
-  private writableDir(path: string): FsNode {
-    const node = this.dirAt(path);
-    if (node.readonly) throw new FsError('EACCES', path);
-    return node;
+  /** The folder that holds `path` must be there and open for changes. */
+  private checkWritable(path: string): void {
+    const dir = dirname(path);
+    if (this.dirAt(dir).readonly) throw new FsError('EACCES', dir);
+  }
+
+  private checkFree(path: string): void {
+    if (this.walk(path)) throw new FsError('EEXIST', path);
+    this.checkWritable(path);
+  }
+
+  /** Where `src` ends up when it is moved or copied to `to`: inside it, when that is a folder. */
+  private landing(src: string, to: string): string {
+    let dst = resolvePath(to);
+    if (this.walk(dst)?.kind === 'dir') dst = join(dst, basename(src));
+    if (dst === src || dst.startsWith(`${src}/`)) throw new FsError('EINVAL', dst);
+    this.checkFree(dst);
+    return dst;
   }
 
   /** Put `node` (or remove, for null) at `path` without recording. False if the parent is gone. */

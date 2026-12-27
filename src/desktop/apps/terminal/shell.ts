@@ -36,19 +36,22 @@ const KEYWORDS = ['if', 'then', 'else', 'elif', 'fi', 'case', 'esac', 'for', 'wh
 
 export const tilde = (path: string) => (path === HOME ? '~' : path.startsWith(`${HOME}/`) ? `~${path.slice(HOME.length)}` : path);
 
+/** A copy without the names every object has built in: "constructor" is no command. */
+const bare = <T>(list: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), list);
+
 export class Shell {
   cwd = HOME;
   status = 0;
   history: string[] = [];
   /** Read once, as bash does: a new name counts from the next shell on. */
   hostname = hostName();
-  aliases = { ...ALIASES };
-  env: Record<string, string> = {
+  aliases = bare<string>(ALIASES);
+  env = bare<string>({
     HOME, USER, LOGNAME: USER, SHELL: '/bin/bash', HOSTNAME: this.hostname, TERM: 'xterm-256color', COLORTERM: 'truecolor', LANG: 'en_US.UTF-8', PWD: HOME,
     // ponytail: Ubuntu's usual /etc/environment PATH, a file not in the sources read
     PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin',
-  };
-  builtins: Record<string, Program> = {
+  });
+  builtins = bare<Program>({
     cd: (c) => this.cd(c),
     pwd: (c) => (c.out(`${this.cwd}\n`), 0),
     echo,
@@ -71,13 +74,15 @@ export class Shell {
       c.out("Use `man -k' or `info' to find out more about commands not in this list.\n\n");
       return 0;
     },
-  };
+  });
 
   constructor(
     public fs: Vfs,
     public host: Host,
     public programs: Record<string, Program>,
-  ) {}
+  ) {
+    this.programs = bare(programs);
+  }
 
   /** PS1 from skel.bashrc:59-70: the title, then bold green user@host, then the bold blue folder. */
   prompt(): string {

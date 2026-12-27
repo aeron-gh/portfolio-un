@@ -138,3 +138,10 @@ describe('opening apps', () => {
     expect(run('gnome-control-center -l').out).toEndWith('\twwan\n');
   });
 });
+
+test('a name that every JavaScript object has built in is no command, alias or variable', () => {
+  expect(run('constructor').out).toBe('constructor: command not found\n');
+  expect(run('type toString').out).toBe('bash: type: toString: not found\n');
+  expect(run('alias valueOf').out).toBe('bash: alias: valueOf: not found\n');
+  expect(run('echo [$constructor]').out).toBe('[]\n');
+});
