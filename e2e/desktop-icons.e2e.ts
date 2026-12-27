@@ -25,6 +25,17 @@ const withUnknownFile = (page: Page) =>
     localStorage.setItem('ubuntu.fs.v1', JSON.stringify({ [path]: { name: 'data.bin', kind: 'file', mime: 'application/octet-stream', content: '', size: 0, mtime: '2026-01-01T00:00:00.000Z' } }));
   }, UNKNOWN);
 
+for (const [iconSize, width, picture] of [['small', 48, /application-octet-stream\..*png$/], ['large', 96, /application-octet-stream\..*webp$/]] as const) {
+  test(`${iconSize} icons are the drawings Files uses, for every type of file`, async ({ page }) => {
+    await withUnknownFile(page);
+    await page.addInitScript((iconSize) => localStorage.setItem('ubuntu.prefs.v1', JSON.stringify({ iconSize })), iconSize);
+    await session(page);
+    const img = page.locator(`.desktop-icon[data-path="${UNKNOWN}"] img`);
+    await expect(img).toHaveAttribute('src', picture);
+    expect((await img.boundingBox())!.width).toBe(width);
+  });
+}
+
 test('click selects; double-click on something no app opens shows the Nautilus no-app dialog', async ({ page }) => {
   await withUnknownFile(page);
   await session(page);
