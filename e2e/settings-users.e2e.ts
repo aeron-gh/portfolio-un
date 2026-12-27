@@ -85,6 +85,30 @@ test('Users is locked until the password window is answered, and locked again in
   await expect(top(page).getByText('Some settings are locked')).toBeVisible();
 });
 
+test('Select a File… cuts a square out of a picture for the avatar', async ({ page }) => {
+  await open(page, 'users');
+  await top(page).getByRole('button', { name: 'Change Avatar' }).click();
+  await page.getByRole('button', { name: 'Select a File…' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Browse for more pictures' });
+  await chooser.locator('[data-path="/home/ubuntu/Pictures/Wallpapers"]').dblclick();
+  await chooser.locator('[data-path$="/ubuntu-light.avif"]').click();
+  await chooser.getByRole('button', { name: 'Open', exact: true }).click();
+  const area = page.locator('.crop-picture .area');
+  const corners = area.locator('.corners');
+  await expect(corners).toBeVisible();
+  const [before, room] = [(await corners.boundingBox())!, (await area.boundingBox())!];
+  expect(before.x + before.width / 2).toBeCloseTo(room.x + room.width / 2, 0); // in the middle to begin with
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(room.x - 200, before.y + before.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(corners).toHaveAttribute('d', /^M2 /); // no further than the picture: the line is 4px thick
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(area).toHaveCount(0);
+  await expect.poll(async () => (await saved(page, 'settings')).avatar).toMatch(/^data:image\/webp;base64,/);
+  await expect(top(page).getByRole('button', { name: 'Remove Avatar' })).toBeVisible();
+});
+
 test("one's own name and picture are the login screen's too", async ({ page }) => {
   await open(page, 'users');
   const name = top(page).getByRole('textbox', { name: 'Name' });

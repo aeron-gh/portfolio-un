@@ -37,7 +37,7 @@ export const ADW_ACCENTS: Record<Accent, Record<'light' | 'dark', readonly [colo
 export type Settings = {
   style: Style;
   accent: Accent;
-  /** A name from wallpapers.ts, or null (Ubuntu's own) until one is chosen. */
+  /** A name from wallpapers.ts, the path of a picture of one's own, or null (Ubuntu's own) until one is chosen. */
   wallpaper: string | null;
   nightLight: boolean;
   powerMode: PowerMode;

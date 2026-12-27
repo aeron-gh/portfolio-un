@@ -2,10 +2,25 @@
 
 <script lang="ts">
   // The faces under "Change Avatar": cc-avatar-chooser.blp and .c.
+  import { fs } from '../../fs/fs.svelte';
+  import { HOME } from '../../fs/vfs';
+  import { choose } from '../../shell/file-chooser';
+  import { useWindow } from '../../wm/window-context';
+  import { launch } from '../../wm/wm.svelte';
   import Popover from '../adw/Popover.svelte';
+  import CropPicture from './CropPicture.svelte';
 
   let { anchor, onpick, onclose }: { anchor: HTMLElement; onpick: (picture: string) => void; onclose: () => void } = $props();
   const FACES = Object.entries(import.meta.glob('./faces/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>).map(([path, url]) => ({ name: path.slice(8, -5), url }));
+
+  const w = useWindow();
+  /** cc_avatar_chooser_select_file: a picture from Files, and then the part of it to keep. */
+  async function browse() {
+    onclose();
+    const picked = await choose(w.win.id, { mode: 'open-file', title: 'Browse for more pictures', filters: [{ name: 'Image', mime: 'image/*' }], folder: `${HOME}/Pictures` });
+    const url = picked && fs().stat(picked.paths[0])?.url;
+    if (url) void launch('settings', { url, onselect: onpick }, { view: CropPicture, size: { w: 400, h: 300, minW: 220, minH: 95 }, title: '', parent: w.win.id });
+  }
 
   /** Kept as a data: address, so the login screen has it at once and without this list. */
   async function pick(url: string) {
@@ -22,8 +37,7 @@
     <div class="faces" role="group" aria-label="Stock avatars">
       {#each FACES as f (f.name)}<button aria-label={f.name} onclick={() => void pick(f.url).catch(() => {})}><img src={f.url} alt="" width="80" height="80" /></button>{/each}
     </div>
-    <!-- ponytail: no picture of one's own yet, Appearance's "Add Picture…" needs the same window -->
-    <button class="adw-button text file">Select a File…</button>
+    <button class="adw-button text file" onclick={browse}>Select a File…</button>
   </div>
 </Popover>
 
