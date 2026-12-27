@@ -33,7 +33,7 @@ searches), at most 5 rows each. Esc or the button in the entry clears the search
 
 | Provider | Answers with |
 | --- | --- |
-| [Settings](./settings.md) | Its pages. Visitors do not have it yet |
+| [Settings](./settings.md) | Its pages |
 | [Files](./files.md) | Files and folders of the index, from two letters on |
 | [App Center](./app-center.md) | Apps that are not installed, half a second after the last key |
 | Firefox | "Search online", for every search |

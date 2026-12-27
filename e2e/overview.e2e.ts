@@ -88,12 +88,12 @@ test('typing finds an app and Enter launches it', async ({ page }) => {
   await expect(page.locator('.ov-back')).toHaveCount(0);
 });
 
-test('a visitor\'s search has no settings results until Settings exists', async ({ page }) => {
+test('a visitor\'s search finds a page of Settings and opens it', async ({ page }) => {
   await session(page, false);
   await activities(page).click();
   await page.keyboard.type('appearance');
-  await expect(page.getByRole('button', { name: /^Search online/ })).toBeVisible();
-  await expect(page.locator('.search-section-content[aria-label="Settings"]')).toHaveCount(0);
+  await page.locator('.search-section-content[aria-label="Settings"]').getByRole('button', { name: /^Appearance/ }).click();
+  await expect(page.locator('.window[data-app="settings"] [data-page="background"]')).toBeVisible();
 });
 
 test('Files answers a search, under its own icon; a result opens with its default app', async ({ page }) => {
@@ -229,7 +229,7 @@ test('a visitor\'s app grid shows the workspace and the built apps', async ({ pa
   await expect(page.locator('.app-grid .ws-preview')).toHaveCount(2); // GNOME keeps a spare empty workspace
   // Firefox, Files and App Center are pinned, so a fresh install's grid shows only these.
   const tilesShown = page.locator('.app-grid .overview-tile');
-  await expect(tilesShown).toHaveText(['Utilities', 'Terminal', 'Text Editor']);
+  await expect(tilesShown).toHaveText(['Settings', 'Utilities', 'Terminal', 'Text Editor']);
   await page.locator('.overview-tile[data-tile="Utilities"]').click();
   await expect(page.getByRole('dialog', { name: 'Utilities' }).locator('.overview-tile')).toHaveText(['Document Viewer', 'Image Viewer']);
 });
