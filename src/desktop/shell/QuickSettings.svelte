@@ -6,17 +6,21 @@
   import { batteryIcon, batteryLabel } from '../system/battery';
   import { devices } from '../system/devices.svelte';
   import { openLayer, type Layer } from '../system/layers.svelte';
-  import { dispatch } from '../system/session.svelte';
+  import { dispatch, session } from '../system/session.svelte';
   import type { PowerMode } from '../system/settings';
   import { updateLook } from '../system/look';
   import { currentStyle, settings, updateSettings } from '../system/settings.svelte';
   import { launch } from '../wm/wm.svelte';
   import { hideOverview } from './overview.svelte';
-  import { closePanel } from './panel.svelte';
+  import { closePanel, greeter, panel } from './panel.svelte';
   import { MAX_AMPLIFIED, PROFILES, powerModeClick, profileOf, setRadio, toggleMute, type Radios } from './quick-settings';
   import { prefs } from '../system/prefs.svelte';
   import { volumeIcon, wifiIcon } from './status';
   let layer: Layer | undefined;
+
+  const name = panel.open; // the login screen's accessibility button opens tiles only
+  const screen = session.state;
+  const allowSettings = screen === 'session'; // sessionMode.js
 
   type MenuId = 'power' | 'wifi' | 'bluetooth' | 'power-mode';
   type Row =
@@ -30,7 +34,6 @@
   let open = $state<{ id: MenuId; row: string; top: number; from: HTMLElement } | null>(null);
   let closing = $state(false);
   let menuH = $state(0);
-  const opener = document.activeElement as HTMLElement | null;
   const dark = $derived(currentStyle() === 'dark');
   const radios = $derived<Radios>({ wifi: settings.wifi, bluetooth: settings.bluetooth, airplane: settings.airplane });
 
@@ -53,7 +56,17 @@
     systemAction(action);
   }
 
-  const tiles: Tile[] = $derived([
+  /** At the login screen, a switch of its user. */
+  const own = (id: string, checked: boolean, toggle: () => void) =>
+    screen === 'login' ? { id, checked: !!greeter[id], toggle: () => (greeter[id] = !greeter[id]) } : { id, checked, toggle };
+  const ACCESS = [ // loginDialog.js, A11yMenuButton
+    ['High Contrast', 'accessibility-high-contrast'], ['Zoom', 'accessibility-zoom'], ['Large Text', 'accessibility-large-text'],
+    ['Screen Reader', 'accessibility-screen-reader'], ['Screen Keyboard', 'input-keyboard'], ['Visual Alerts', 'accessibility-visual-alerts'],
+    ['Sticky Keys', 'accessibility-sticky-keys'], ['Slow Keys', 'accessibility-slow-keys'], ['Bounce Keys', 'accessibility-bounce-keys'],
+    ['Mouse Keys', 'accessibility-mouse-keys'],
+  ];
+
+  const tiles: Tile[] = $derived(name === 'login-access' ? ACCESS.map(([title, i]) => ({ title, icon: `${i}-symbolic`, ...own(title, false, () => {}) })) : [
     {
       id: 'wifi', title: 'Wi-Fi', subtitle: settings.wifi ? 'Home' : null, icon: wifiIcon(settings.wifi, devices.online),
       checked: settings.wifi, toggle: () => radio('wifi', !settings.wifi), menu: 'wifi', menuLabel: 'Open Wi–Fi menu',
@@ -67,42 +80,45 @@
       checked: settings.powerMode !== 'balanced', toggle: () => setPowerMode(powerModeClick(settings.powerMode, settings.lastPowerMode)),
       menu: 'power-mode', menuLabel: 'Open power profiles menu',
     },
-    { id: 'night-light', title: 'Night Light', icon: 'night-light-symbolic', checked: settings.nightLight, toggle: () => updateSettings({ nightLight: !settings.nightLight }) },
-    { id: 'dark-style', title: 'Dark Style', icon: 'dark-mode-symbolic', checked: dark, toggle: () => updateLook({ style: dark ? 'light' : 'dark' }) },
-    { id: 'dnd', title: 'Do Not Disturb', icon: 'notifications-disabled-symbolic', checked: settings.dnd, toggle: () => updateSettings({ dnd: !settings.dnd }) },
+    { title: 'Night Light', icon: 'night-light-symbolic', ...own('night-light', settings.nightLight, () => updateSettings({ nightLight: !settings.nightLight })) },
+    { title: 'Dark Style', icon: 'dark-mode-symbolic', ...own('dark-style', dark, () => updateLook({ style: dark ? 'light' : 'dark' })) },
+    { title: 'Do Not Disturb', icon: 'notifications-disabled-symbolic', ...own('dnd', settings.dnd, () => updateSettings({ dnd: !settings.dnd })) },
     { id: 'airplane', title: 'Airplane Mode', icon: 'airplane-mode-symbolic', checked: settings.airplane, toggle: () => radio('airplane', !settings.airplane) },
   ]);
+
+  /** addSettingsAction in popupMenu.js: only where Settings may open. */
+  const more = (id: string, label: string, page: string): Row[] =>
+    allowSettings ? [{ kind: 'separator' }, { kind: 'item', id, label, run: () => openSettings(page) }] : [];
 
   const menus: Record<MenuId, Menu> = $derived({
     power: {
       icon: 'system-shutdown-symbolic', title: 'Power Off', active: false,
       rows: [
         { kind: 'item', id: 'suspend', label: 'Suspend', run: () => act('suspend') },
-        { kind: 'item', id: 'restart', label: 'Restart…', run: () => act('restart') },
-        { kind: 'item', id: 'power-off', label: 'Power Off…', run: () => act('power-off') },
-        { kind: 'separator' },
-        { kind: 'item', id: 'log-out', label: 'Log Out…', run: () => act('log-out') },
+        ...(screen === 'lock' ? [] : [
+          { kind: 'item' as const, id: 'restart', label: 'Restart…', run: () => act('restart') },
+          { kind: 'item' as const, id: 'power-off', label: 'Power Off…', run: () => act('power-off') },
+        ]),
+        ...(allowSettings ? [{ kind: 'separator' as const }, { kind: 'item' as const, id: 'log-out', label: 'Log Out…', run: () => act('log-out') }] : []),
       ],
     },
     wifi: {
       icon: 'network-wireless-symbolic', title: 'Wi–Fi', active: settings.wifi,
       rows: [
         ...(settings.wifi ? [{ kind: 'item' as const, id: 'home', label: 'Home', icon: 'network-wireless-signal-excellent-symbolic', secure: true, selected: true }] : []),
-        { kind: 'separator' },
-        { kind: 'item', id: 'all-networks', label: 'All Networks', run: () => openSettings('wifi') },
+        ...more('all-networks', 'All Networks', 'wifi'),
       ],
     },
     bluetooth: {
       icon: 'bluetooth-active-symbolic', title: 'Bluetooth', active: settings.bluetooth,
       placeholder: settings.bluetooth ? 'No available or connected devices' : 'Turn on Bluetooth to connect to devices',
-      rows: [{ kind: 'separator' }, { kind: 'item', id: 'bluetooth-settings', label: 'Bluetooth Settings', run: () => openSettings('bluetooth') }],
+      rows: more('bluetooth-settings', 'Bluetooth Settings', 'bluetooth'),
     },
     'power-mode': {
       icon: 'power-profile-balanced-symbolic', title: 'Power Mode', active: settings.powerMode !== 'balanced',
       rows: [
         ...PROFILES.map((p) => ({ kind: 'item' as const, id: p.id, label: p.name, icon: p.icon, ornament: p.id === settings.powerMode ? ('check' as const) : ('none' as const), run: () => setPowerMode(p.id) })),
-        { kind: 'separator' },
-        { kind: 'item', id: 'power-settings', label: 'Power Settings', run: () => openSettings('power') },
+        ...more('power-settings', 'Power Settings', 'power'),
       ],
     },
   });
@@ -135,14 +151,13 @@
     box!.focus();
     const away = (e: PointerEvent) => {
       const t = e.target as Element;
-      if (!box?.contains(t) && !t.closest?.('[data-panel-button="quick-settings"]')) closePanel();
+      if (!box?.contains(t) && !t.closest?.(`[data-panel-button="${name}"]`)) closePanel();
     };
     // Added at once: the opening click is already over, and Chromium can run the next click before a timer.
     addEventListener('pointerdown', away, true);
     return () => {
       layer?.close();
       removeEventListener('pointerdown', away, true);
-      if (opener?.isConnected) opener.focus();
     };
   });
 
@@ -167,39 +182,41 @@
   {/if}
 {/snippet}
 
-<div class="quick-settings" bind:this={box} role="dialog" aria-label="System" tabindex="-1" onkeydown={onkey}>
+<div class="quick-settings" class:tiles={name === 'login-access'} bind:this={box} role="dialog" aria-label={name === 'login-access' ? 'Accessibility' : 'System'} tabindex="-1" onkeydown={onkey}>
   <div class="qs-panel" class:dim={open && !closing}>
     <div class="grid">
-      <div class="system" data-row="system">
-        <button class="battery" onclick={() => openSettings('power')}>
-          <span class="sym" style:--icon={`url(${icon(batteryIcon(devices.battery))})`}></span>{batteryLabel(devices.battery)}
-        </button>
-        <span class="spacer"></span>
-        <!-- ponytail: the screenshot tool is not built, the panel only closes -->
-        <button class="round" aria-label="Take Screenshot" onclick={closePanel}>
-          <span class="sym" style:--icon={`url(${icon('screenshooter-symbolic')})`}></span>
-        </button>
-        <button class="round" aria-label="Settings" onclick={() => openSettings()}>
-          <span class="sym" style:--icon={`url(${icon('org.gnome.Settings-symbolic')})`}></span>
-        </button>
-        <button class="round" aria-label="Lock Screen" onclick={() => { closePanel(); dispatch('lock'); }}>
-          <span class="sym" style:--icon={`url(${icon('system-lock-screen-symbolic')})`}></span>
-        </button>
-        <button class="round" aria-label="Power Off Menu" aria-expanded={open?.id === 'power'} onclick={(e) => toggleMenu('power', e.currentTarget, e.detail === 0)}>
-          <span class="sym" style:--icon={`url(${icon('system-shutdown-symbolic')})`}></span>
-        </button>
-      </div>
-      {@render space('system')}
-      <div class="slider-row">
-        <button class="slider-icon" aria-label={settings.muted ? 'Unmute' : 'Mute'} onclick={() => updateSettings(toggleMute(settings))}>
-          <span class="sym" style:--icon={`url(${icon(volumeIcon(settings.volume, settings.muted))})`}></span>
-        </button>
-        <Slider value={settings.muted ? 0 : settings.volume / 100} max={prefs.overamplify ? MAX_AMPLIFIED : 1} label="Volume" onchange={setVolume} />
-      </div>
-      <div class="slider-row">
-        <span class="slider-icon"><span class="sym" style:--icon={`url(${icon('display-brightness-symbolic')})`}></span></span>
-        <Slider value={settings.brightness / 100} label="Brightness" onchange={(v) => updateSettings({ brightness: Math.round(v * 100) })} />
-      </div>
+      {#if name !== 'login-access'}
+        <div class="system" data-row="system">
+          <button class="battery" disabled={!allowSettings} onclick={() => openSettings('power')}>
+            <span class="sym" style:--icon={`url(${icon(batteryIcon(devices.battery))})`}></span>{batteryLabel(devices.battery)}
+          </button>
+          <span class="spacer"></span>
+          <!-- ponytail: the screenshot tool is not built, the panel only closes -->
+          {#if screen !== 'login'}<button class="round" aria-label="Take Screenshot" onclick={closePanel}>
+            <span class="sym" style:--icon={`url(${icon('screenshooter-symbolic')})`}></span>
+          </button>{/if}
+          {#if allowSettings}<button class="round" aria-label="Settings" onclick={() => openSettings()}>
+            <span class="sym" style:--icon={`url(${icon('org.gnome.Settings-symbolic')})`}></span>
+          </button>
+          <button class="round" aria-label="Lock Screen" onclick={() => { closePanel(); dispatch('lock'); }}>
+            <span class="sym" style:--icon={`url(${icon('system-lock-screen-symbolic')})`}></span>
+          </button>{/if}
+          <button class="round" aria-label="Power Off Menu" aria-expanded={open?.id === 'power'} onclick={(e) => toggleMenu('power', e.currentTarget, e.detail === 0)}>
+            <span class="sym" style:--icon={`url(${icon('system-shutdown-symbolic')})`}></span>
+          </button>
+        </div>
+        {@render space('system')}
+        <div class="slider-row">
+          <button class="slider-icon" aria-label={settings.muted ? 'Unmute' : 'Mute'} onclick={() => updateSettings(toggleMute(settings))}>
+            <span class="sym" style:--icon={`url(${icon(volumeIcon(settings.volume, settings.muted))})`}></span>
+          </button>
+          <Slider value={settings.muted ? 0 : settings.volume / 100} max={prefs.overamplify ? MAX_AMPLIFIED : 1} label="Volume" onchange={setVolume} />
+        </div>
+        <div class="slider-row">
+          <span class="slider-icon"><span class="sym" style:--icon={`url(${icon('display-brightness-symbolic')})`}></span></span>
+          <Slider value={settings.brightness / 100} label="Brightness" onchange={(v) => updateSettings({ brightness: Math.round(v * 100) })} />
+        </div>
+      {/if}
       {#each pairs as pair, ri (ri)}
         <div class="tile-row" data-row="tiles-{ri}">
           {#each pair as t (t.id)}
@@ -259,6 +276,7 @@
     position: fixed; top: 38px; right: 6px; z-index: 300; width: 402px; max-width: calc(100vw - 12px);
     color: var(--pop-fg); outline: none; transform-origin: 100% 0; animation: qs-in 150ms var(--ease) both;
   }
+  .tiles { top: auto; bottom: 86px; transform-origin: 100% 100%; } /* over the login screen's button */
   .qs-panel {
     padding: 18px; border: 1px solid var(--pop-border); border-radius: var(--pop-radius);
     background: var(--pop-bg); box-shadow: var(--pop-shadow); transition: filter 400ms var(--ease);
@@ -275,8 +293,9 @@
   .spacer { flex: 1; }
   .battery { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 12px 0 15px; border-radius: 16.8px; background: var(--pop-button); font-weight: 500; }
   .round { display: grid; place-items: center; padding: 11px; border-radius: 999px; background: var(--pop-button); }
-  .round:hover, .battery:hover { background: var(--pop-button-hover); }
-  .round:active, .battery:active, .round[aria-expanded='true'] { background: var(--pop-button-active); }
+  .battery:disabled { background: none; }
+  .round:hover, .battery:enabled:hover { background: var(--pop-button-hover); }
+  .round:active, .battery:enabled:active { background: var(--pop-button-active); }
   .slider-row { gap: 6px; }
   .slider-icon { display: grid; place-items: center; padding: 6px; border-radius: 999px; }
   button.slider-icon:hover { background: var(--pop-button-hover); }

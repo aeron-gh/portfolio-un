@@ -30,9 +30,9 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | File | Job |
 | --- | --- |
 | `Session.svelte` | The logged-in session: wallpaper, top bar, desktop icons, windows, dock, and the on-demand surfaces. Quits every app when the session ends. |
-| `TopBar.svelte` | The top bar: workspace dots, clock (with the unread dot), status icons. |
+| `TopBar.svelte` | The top bar: workspace dots, clock (with the unread dot), status icons. It loads and shows Quick Settings and the date menu. |
 | `status.ts` | The top bar's status icons, and how far the brightness slider dims. |
-| `QuickSettings.svelte`, `quick-settings.ts`, `Slider.svelte` | Quick Settings: system row, volume and brightness sliders, the seven tiles and their menus. |
+| `QuickSettings.svelte`, `quick-settings.ts`, `Slider.svelte` | Quick Settings: system row, volume and brightness sliders, the seven tiles and their menus. Also the login screen's ten accessibility switches. |
 | `ScreenFilters.svelte`, `ScreenExtras.svelte`, `NightLight.svelte` | Brightness (dimming overlay), what loads only when it is first on, and one of those: Night Light (warm overlay). |
 | `DateMenu.svelte`, `Calendar.svelte` | The date menu: notifications on the left; Today, calendar and events on the right. |
 | `Banner.svelte`, `MessageCard.svelte` | Notification banners and the notification card used everywhere. |
@@ -59,7 +59,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `file-icons.ts` | Which icon a file gets, its custom icon, and the "no app" dialog text. |
 | `file-chooser.ts` | Asks Files for a file chooser attached to an app's window, and hands back the answer. |
 | `file-manager.svelte.ts` | Which places each Files window shows, so the dock can tell a Trash window from Files. |
-| `panel.svelte.ts` | Which top-bar menu is open (only one at a time). |
+| `panel.svelte.ts` | Which top-bar menu is open (only one at a time), what had the keys before it, and the login screen's own switches. |
 | `surfaces.ts` | Loads surfaces on first use and prefetches them when the browser is idle. |
 | `focus-trap.ts` | Keeps Tab inside modal dialogs. |
 | `layout.ts` | Shell geometry: top bar 32px, dock 66px, the work area. |

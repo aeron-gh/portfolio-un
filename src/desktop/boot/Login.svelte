@@ -5,6 +5,8 @@
   import { dispatch } from '../system/session.svelte';
   import { EMBED, notifyParent } from '../embed';
   import { icon } from '../icons';
+  import { panel, togglePanel } from '../shell/panel.svelte';
+  import { layers } from '../system/layers.svelte';
   import { realName, userPicture } from '../system/account.svelte';
   import type AuthPromptView from './AuthPrompt.svelte';
   import type PopupMenuView from '../shell/PopupMenu.svelte';
@@ -37,6 +39,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    if (layers.open) return; // a menu or a dialog has the keys
     if (e.key === 'Enter' && step === 'users' && !(e.target as Element).closest('button')) ask(true);
     else if (e.key === 'Enter' && step !== 'users' && !AuthPrompt) logIn(); // typed before the entry has loaded
     else if (e.key === 'Escape' && step !== 'users') {
@@ -86,7 +89,15 @@
         <span class="sym" style:--icon={`url(${gear})`}></span>
       </button>
     {/if}
-    <button class="gdm-round" aria-label="Accessibility" onmousedown={(e) => e.preventDefault()}>
+    <button
+      class="gdm-round"
+      class:on={panel.open === 'login-access'}
+      aria-label="Accessibility"
+      aria-expanded={panel.open === 'login-access'}
+      data-panel-button="login-access"
+      onmousedown={(e) => e.preventDefault()}
+      onclick={() => togglePanel('login-access')}
+    >
       <span class="sym" style:--icon={`url(${icon('org.gnome.Settings-accessibility-symbolic')})`}></span>
     </button>
   </div>

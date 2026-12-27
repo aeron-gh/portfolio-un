@@ -40,8 +40,8 @@
     }
     switch (action) {
       case 'apps': return toggleApps();
-      case 'quick-settings': return togglePanel('quick-settings');
-      case 'date-menu': return togglePanel('date-menu');
+      case 'quick-settings': return togglePanel('quick-settings', true);
+      case 'date-menu': return togglePanel('date-menu', true);
       case 'lock': return dispatch('lock');
       case 'logout': return openEndSession('log-out');
       case 'show-desktop': return showDesktop();

@@ -13,16 +13,15 @@
   import { switcher } from './switcher.svelte';
   import { onMount, untrack, type Component } from 'svelte';
   import { hideOverview, overview } from './overview.svelte';
-  import { loadBanner, loadDateMenu, loadDesktopIcons, loadEndSession, loadHotCorner, loadOverview, loadPolkit, loadQuickSettings, loadSwitcher, prefetchSurfaces } from './surfaces';
+  import { loadBanner, loadDesktopIcons, loadHotCorner, loadOverview, loadPolkit, loadSwitcher, prefetchSurfaces } from './surfaces';
   import { loginNotices, notifications, resetNotifications, showNext } from '../system/notifications.svelte';
   import { takeLocale } from '../system/locale.svelte';
   import { prefs } from '../system/prefs.svelte';
   import { safeStorage } from '../system/settings';
   import { fsState } from '../fs/fs.svelte';
-  import { closePanel, panel } from './panel.svelte';
+  import { closePanel } from './panel.svelte';
   import { leaveFullscreen } from '../system/fullscreen';
   import { endSwitch } from './switcher.svelte';
-  import { cancelEndSession, endSession } from '../system/end-session.svelte';
   import { answer, polkit } from '../system/polkit.svelte';
   import { launch, quitAll } from '../wm/wm.svelte';
   import type { AppId } from '../apps/registry';
@@ -86,28 +85,16 @@
       layer.close();
     };
   });
-  // Quick Settings, the same way; locking the screen closes it, as GNOME closes every menu.
-  let QuickSettingsView = $state.raw<Component | null>(null);
+  // Logging in, locking and unlocking close the menus, as GNOME closes every menu.
   $effect(() => {
-    if (panel.open === 'quick-settings' && !QuickSettingsView) loadQuickSettings().then((m) => (QuickSettingsView = m.default)).catch(closePanel);
-  });
-  $effect(() => {
-    if (!locked) return untrack(showNext);
-    closePanel();
+    if (!locked) return untrack(() => (closePanel(), showNext()));
+    untrack(closePanel);
     endSwitch();
     notifications.banner = null;
-  });
-  let EndSessionView = $state.raw<Component | null>(null);
-  $effect(() => {
-    if (endSession.kind && !EndSessionView) loadEndSession().then((m) => (EndSessionView = m.default)).catch(cancelEndSession);
   });
   let PolkitView = $state.raw<Component | null>(null);
   $effect(() => {
     if (polkit.asking && !PolkitView) loadPolkit().then((m) => (PolkitView = m.default)).catch(() => answer(false));
-  });
-  let DateMenuView = $state.raw<Component | null>(null);
-  $effect(() => {
-    if (panel.open === 'date-menu' && !DateMenuView) loadDateMenu().then((m) => (DateMenuView = m.default)).catch(closePanel);
   });
   let BannerView = $state.raw<Component | null>(null);
   $effect(() => {
@@ -154,10 +141,7 @@
   {#if OverviewView && overview.mode !== 'hidden'}<OverviewView {env} />{/if}
   <Dock />
   {#if prefs.hotCorner && HotCorner}<HotCorner />{/if}
-  {#if QuickSettingsView && panel.open === 'quick-settings'}<QuickSettingsView />{/if}
-  {#if DateMenuView && panel.open === 'date-menu'}<DateMenuView />{/if}
   {#if BannerView && notifications.banner}{#key notifications.banner.id}<BannerView />{/key}{/if}
-  {#if EndSessionView && endSession.kind}<EndSessionView />{/if}
   {#if PolkitView && polkit.asking}{#key polkit.asking}<PolkitView />{/key}{/if}
   <Keyboard />
   {#if Switcher}<Switcher />{/if}

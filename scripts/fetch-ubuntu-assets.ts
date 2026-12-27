@@ -57,6 +57,7 @@ const PANEL_ICONS = [
   'scalable/status/bluetooth-active-symbolic.svg',
   'scalable/status/bluetooth-disabled-symbolic.svg',
   'scalable/status/display-brightness-symbolic.svg',
+  'scalable/devices/input-keyboard-symbolic.svg',
   'scalable/status/network-wireless-encrypted-symbolic.svg',
   'scalable/mimetypes/application-vnd.snap-symbolic.svg',
   ...['media-playback-pause', 'system-log-out', 'system-reboot'].map((name) => `scalable/actions/${name}-symbolic.svg`),
@@ -234,7 +235,10 @@ for (const rel of ICONS) {
   await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^(48x48@2x|scalable)\//, '')}`);
 }
 for (const rel of PANEL_ICONS) await downloadIcon(rel, `src/desktop/shell/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
-for (const name of ['dark-mode', 'record-screen']) await downloadIcon(`scalable/actions/${name}-symbolic.svg`, `src/desktop/shell/icons/${name}-symbolic.svg`, 3, YARU_SHELL);
+for (const name of ['dark-mode', 'record-screen', ...['high-contrast', 'zoom', 'large-text', 'screen-reader', 'visual-alerts', 'sticky-keys', 'slow-keys', 'bounce-keys', 'mouse-keys', 'menu'].map((n) => `accessibility-${n}`)]) await downloadIcon(`scalable/actions/${name}-symbolic.svg`, `src/desktop/shell/icons/${name}-symbolic.svg`, 3, YARU_SHELL);
+// The Shell fills every shape of a symbolic icon, also this dot.
+const DOT = 'src/desktop/shell/icons/accessibility-bounce-keys-symbolic.svg';
+writeFileSync(DOT, readFileSync(DOT, 'utf8').replace('fill:none;fill-opacity:1', 'fill:#808080;fill-opacity:1'));
 // The dock's icons at its other sizes: Yaru draws each one anew.
 for (const [size, dir] of [['16', '16x16@2x'], ['24', '24x24@2x'], ['32', '32x32@2x'], ['256', '256x256']]) {
   for (const rel of ['apps/org.gnome.Loupe', 'apps/org.gnome.Nautilus', 'apps/org.gnome.Papers', 'apps/org.gnome.Ptyxis', 'apps/org.gnome.Settings', 'apps/org.gnome.TextEditor', 'places/user-trash', 'status/user-trash-full']) {

@@ -9,7 +9,7 @@
   import { nextIndex, type MenuItem } from './menu';
   let layer: Layer | undefined;
 
-  let { items, anchor, side = 'bottom', label, title, app = false, picture, maxHeight, onactivate, onclose }: {
+  let { items, anchor, side = 'bottom', label, title, app = false, picture, maxHeight, first = false, onactivate, onclose }: {
     items: MenuItem[];
     anchor: DOMRect;
     side?: 'bottom' | 'right' | 'top' | 'left';
@@ -22,6 +22,8 @@
     picture?: Snippet<[id: string, seen: boolean]>;
     /** When the menu would be higher, the fold scrolls. */
     maxHeight?: number;
+    /** It opens with its first item chosen. */
+    first?: boolean;
     onactivate: (id: string) => void;
     onclose: () => void;
   } = $props();
@@ -66,6 +68,7 @@
     const sizes = new ResizeObserver(place); // unfolding makes it higher
     sizes.observe(box!);
     box!.focus();
+    if (first) active = nextIndex(shown, -1, 1);
     const away = (e: PointerEvent) => {
       const t = e.target as Element;
       if (!box?.contains(t) && !t.closest?.('[data-panel-button][aria-expanded="true"]')) onclose(); // that button closes it itself
@@ -194,8 +197,7 @@
   .item { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; }
   .item.ornamented { padding-left: 6px; } /* popupMenu.js: CHECK and NONE ornaments */
   .item.active { background: color-mix(in srgb, var(--pop-fg) 10%, transparent); }
-  .item[aria-disabled='true'] { color: color-mix(in srgb, var(--pop-fg) 60%, transparent); }
-  :global(:root[data-style='dark']) .item[aria-disabled='true'] { color: color-mix(in srgb, var(--pop-fg) 50%, transparent); }
+  .item[aria-disabled='true'] { color: var(--fg-insensitive); }
   .ornament { width: 1.091em; flex: none; display: grid; place-items: center; }
   .ornament .sym { width: 1.091em; height: 1.091em; }
   /* PopupSubMenuMenuItem: 250ms ease-out-expo, the arrow turning a quarter. */
