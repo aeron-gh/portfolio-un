@@ -2,7 +2,6 @@
 
 <script lang="ts">
   // The accessibility button and its menu (status/accessibility.js, ATIndicator).
-  import { appById, isAvailable } from '../apps/registry';
   import { access, updateAccess } from '../system/access.svelte';
   import { launch } from '../wm/wm.svelte';
   import type { MenuItem } from './menu';
@@ -36,7 +35,7 @@
     if (id === 'textScale') return updateAccess({ textScale: isOn(id) ? 1 : LARGE });
     if (id !== '/settings') return updateAccess({ [id]: !isOn(id) });
     hideOverview();
-    if (isAvailable(appById('settings'))) void launch('settings', { page: 'universal-access' });
+    void launch('settings', { page: 'universal-access' });
   }
 </script>
 

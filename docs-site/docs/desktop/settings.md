@@ -8,8 +8,8 @@ title: Settings
 A copy of **GNOME Settings 50.3** as Ubuntu 26.04 ships it (`gnome-control-center`). Labels, order, keywords and sizes
 come from its source with Ubuntu's patches. Each page was compared with the real app in light and dark.
 
-Every page is there. While the last details are checked, it opens only on the test address,
-`/desktop/?test-apps`. A normal visitor does not see it (`testOnly` in `apps/registry.ts`).
+Every page is there. It opens from the app grid, the search, Quick Settings, the desktop's menu, and from the apps that
+have a link to one of its pages.
 
 | File | Job |
 | --- | --- |

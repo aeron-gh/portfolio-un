@@ -3,7 +3,7 @@
   // The Overview's search results: search.js, and what each app answers.
   import type { CatalogApp } from '../apps/app-center/catalog';
   import { openPath } from '../apps/opener';
-  import { TEST_MODE, appById, availableApps, isAvailable, type AppEntry, type AppId } from '../apps/registry';
+  import { appById, availableApps, type AppEntry, type AppId } from '../apps/registry';
   import { pageIcon } from '../apps/settings/page-icon';
   import { searchPages } from '../apps/settings/pages';
   import { fsState } from '../fs/fs.svelte';
@@ -25,7 +25,7 @@
 
   const text = $derived(overview.query.trim().split(/\s+/).join(' '));
   const words = $derived(text.split(' '));
-  const on = $derived(asked(prefs).filter((id) => (id === 'settings' ? isAvailable(appById(id)) : appById(id).built || TEST_MODE)));
+  const on = $derived(asked(prefs));
 
   // The two that need code of their own, which comes with the first search.
   let filesSearch = $state.raw<typeof import('../apps/files/shell-search') | null>(null);

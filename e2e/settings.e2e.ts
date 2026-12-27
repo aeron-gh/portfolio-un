@@ -32,12 +32,12 @@ const fading = (page: Page) =>
   page.evaluate(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition-old')));
 const KEYS: Record<string, string> = { down: 'ArrowDown', up: 'ArrowUp', left: 'ArrowLeft', right: 'ArrowRight', tab: 'Tab', back: 'Shift+Tab' };
 
-test('visitors do not see Settings yet', async ({ page }) => {
+test('a visitor opens Settings from the app grid', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await login(page, '');
   await page.getByRole('button', { name: 'Show Apps' }).click();
-  await expect(page.locator('.app-grid .overview-tile').first()).toBeVisible();
-  await expect(page.locator('.app-grid [data-tile="settings"]')).toHaveCount(0);
+  await page.locator('.app-grid [data-tile="settings"]').click();
+  await expect(settings(page).locator('.row.selected')).toHaveText('Wi-Fi');
 });
 
 test('the window opens at its real size on Wi-Fi, and remembers the last page', async ({ page }) => {

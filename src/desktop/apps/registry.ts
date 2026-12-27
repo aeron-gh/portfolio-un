@@ -68,8 +68,7 @@ export const APPS: AppEntry[] = [
   },
   { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', built: false, window: NORMAL },
   {
-    // testOnly until enough of its pages are built.
-    id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', built: true, testOnly: true, single: true,
+    id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', built: true, single: true,
     window: { w: 980, h: 640, minW: 360, minH: 200 }, // cc-window.blp
     load: () => import('./settings/Settings.svelte'),
   },

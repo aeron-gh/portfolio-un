@@ -10,7 +10,6 @@
 <script lang="ts">
   // The top bar's keyboard layout button and its menu (status/keyboard.js, InputSourceIndicator).
   import { untrack } from 'svelte';
-  import { appById, isAvailable } from '../apps/registry';
   import { launch } from '../wm/wm.svelte';
   import { current, followWindow, sources, use, windowInUse } from './input-sources.svelte';
   import type { MenuItem } from './menu';
@@ -37,7 +36,7 @@
   function activate(id: string) {
     if (!id.startsWith('/')) return use(id);
     hideOverview();
-    if (id === '/settings' && isAvailable(appById('settings'))) void launch('settings', { page: 'keyboard' });
+    if (id === '/settings') void launch('settings', { page: 'keyboard' });
   }
 </script>
 
