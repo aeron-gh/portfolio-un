@@ -54,6 +54,8 @@
     missing = title ? title.scrollWidth - title.clientWidth : 0;
   });
 
+  let message = $state(0); // the width the banner asks for
+
   const say = (text: string) => (toast = { text, n: toast.n + 1 });
   /** Looks for the servers behind what was typed: loginflow2_query and goa_mail_client_discover. */
   function search(wait: number, answer: string) {
@@ -111,9 +113,9 @@
 {/snippet}
 {#snippet looking()}<span class="looking">{#if searching}<Spinner size={24} />{/if}</span>{/snippet}
 
-<Dialog title={provider.title} width={provider.size?.[0] ?? 360 + missing} height={provider.size?.[1]} header={provider.groups ? undefined : none} {onclose}>
+<Dialog title={provider.title} width={provider.size?.[0] ?? Math.max(360 + missing, message)} height={provider.size?.[1]} header={provider.groups ? undefined : none} {onclose}>
   <div class="main" bind:this={root}>
-    <div class="bar"><Banner title={error} button="Try Again" suggested={false} shown={failed} onbutton={signIn} /></div>
+    <div class="bar"><Banner title={error} button="Try Again" suggested={false} shown={failed} bind:natural={message} onbutton={signIn} /></div>
     {#if !provider.groups}
       <StatusPage icon={browser} title={provider.title} description="Sign in to {provider.name} with your browser">{@render flow(true)}</StatusPage>
     {:else}
@@ -130,7 +132,7 @@
                   {:else}<EntryRow joined title={f.title} password={f.password} bind:value={typed[f.id]} oninput={() => changed(f.id)} onactivate={signIn} end={(id === 'email' && f.id === 'email') || id === 'owncloud' ? looking : undefined} />{/if}
                 {/each}
               </div>
-              {#if group.note}<p class="note" class:titled={group.title}>{group.note}</p>{/if}
+              {#if group.note}<p class="note" class:titled={group.title || group.description}>{group.note}</p>{/if}
             {/snippet}
             {#if group.title || group.description}<Group title={group.title} description={group.description}>{@render rows()}</Group>{:else}<div>{@render rows()}</div>{/if}
           {/each}

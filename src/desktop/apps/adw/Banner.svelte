@@ -7,12 +7,14 @@
   import './adw.css';
 
   // AdwBanner under a header bar: one line and a button, sliding away when it is no longer needed.
-  let { title, button, suggested = true, shown = true, onbutton, end }: {
+  let { title, button, suggested = true, shown = true, natural = $bindable(0), onbutton, end }: {
     title: string;
     button?: string;
     /** The button-style: the plain one is grey. */
     suggested?: boolean;
     shown?: boolean;
+    /** The width it asks for, to have the title beside its button. */
+    natural?: number;
     onbutton?: () => void;
     /** In place of the button. */
     end?: Snippet;
@@ -21,6 +23,9 @@
   // allocate_content in adw-banner.c: the title in the middle, else at the start, else over its button.
   const [PAD, GAP, GAP_CENTERED, BUTTON] = [6, 6, 36, 84];
   let [room, text, own] = $state([0, 0, 0]);
+  $effect(() => {
+    natural = 2 * PAD + PAD + text + GAP + Math.max(own, BUTTON);
+  });
   const place = $derived.by(() => {
     if (!button || !room) return '';
     const wide = Math.max(own, BUTTON);
