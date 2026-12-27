@@ -41,7 +41,6 @@ See [Apps and the libadwaita kit](./desktop/apps.md#adding-an-app).
 | Super+1 … 9 | Reads the dock pins from saved data | Should read the dock's live copy, so a change made a moment ago is always seen |
 | Files: long names in the path bar | Scroll | Buttons also shrink, cut in the middle, down to 7 characters |
 | Files: previews of PDF files | The file's icon | The first page, from Papers' thumbnailer |
-| Files: folder colours | Orange only | Yaru has a folder set for each accent colour; this waits for Settings |
 | Files: searching inside PDFs | Names only | `localsearch` reads a PDF's text |
 | Files: dropping an image on the icon in Properties | Nothing | Makes it the custom icon |
 | Files: search by a specific type or date range | Greyed out | Dialogs to pick a type, or a range on a calendar |

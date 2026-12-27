@@ -33,7 +33,6 @@ const ICONS = [
   'scalable/status/network-wireless-signal-excellent-symbolic.svg',
   'scalable/status/audio-volume-high-symbolic.svg',
   'scalable/actions/view-app-grid-ubuntu-symbolic.svg',
-  'scalable/ui/window-close-symbolic.svg',
   'scalable/ui/pan-start-symbolic.svg',
   'scalable/ui/pan-end-symbolic.svg',
   'scalable/status/network-wireless-disabled-symbolic.svg',
@@ -49,7 +48,6 @@ const ICONS = [
   'scalable/status/audio-volume-medium-symbolic.svg',
   'scalable/org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
   'scalable/devices/network-wireless-symbolic.svg',
-  'scalable/actions/object-select-symbolic.svg',
   '48x48@2x/status/user-trash-full.png',
   '48x48@2x/mimetypes/application-x-executable.png',
   '48x48@2x/apps/org.gnome.TextEditor.png',
@@ -59,6 +57,7 @@ const ICONS = [
 ];
 /** Drawn by Quick Settings and the Overview's search only. */
 const PANEL_ICONS = [
+  'scalable/actions/object-select-symbolic.svg', 'scalable/ui/window-close-symbolic.svg',
   'scalable/actions/system-lock-screen-symbolic.svg',
   'scalable/actions/system-shutdown-symbolic.svg',
   'scalable/status/bluetooth-active-symbolic.svg',
@@ -287,6 +286,21 @@ for (const rel of [
   await downloadIcon(`256x256/${rel}.png`, `${big}.png`);
   await $`magick ${big}.png -strip -quality 100 -define webp:lossless=true -define webp:method=6 -define webp:exact=true ${big}.webp`;
   rmSync(`${big}.png`);
+}
+// The folders and the Files icon in each accent's own icon theme, but for orange's, which is plain Yaru.
+const ACCENT_THEMES = { blue: 'blue', teal: 'prussiangreen', green: 'olive', yellow: 'yellow', red: 'red', pink: 'magenta', purple: 'purple', slate: 'sage', brown: 'wartybrown' };
+for (const [accent, theme] of Object.entries(ACCENT_THEMES)) {
+  const to = `${OUT}/accents/${accent}`;
+  for (const [size, dir] of [['16', '16x16@2x'], ['24', '24x24@2x'], ['32', '32x32@2x'], ['32@1x', '32x32'], ['48', '48x48@2x'], ['256', '256x256']]) {
+    await downloadIcon(`${dir}/apps/org.gnome.Nautilus.png`, `${to}/${size}/org.gnome.Nautilus.png`, 3, `${YARU}-${theme}`);
+  }
+  for (const name of ['folder', ...['documents', 'download', 'music', 'pictures', 'publicshare', 'templates', 'videos'].map((n) => `folder-${n}`), 'user-home', 'user-desktop']) {
+    await downloadIcon(`48x48@2x/places/${name}.png`, `${to}/48/${name}.png`, 3, `${YARU}-${theme}`);
+    const big = `${to}/256/${name}`;
+    await downloadIcon(`256x256/places/${name}.png`, `${big}.png`, 3, `${YARU}-${theme}`);
+    await $`magick ${big}.png -strip -quality 100 -define webp:lossless=true -define webp:method=6 -define webp:exact=true ${big}.webp`;
+    rmSync(`${big}.png`);
+  }
 }
 for (const rel of [
   'places/user-home-symbolic', 'actions/bookmark-new-symbolic', 'status/info-outline-symbolic', 'actions/view-more-horizontal-symbolic', 'devices/camera-video-symbolic', 'mimetypes/audio-x-generic-symbolic', 'mimetypes/x-office-spreadsheet-symbolic', 'places/user-desktop-symbolic', 'places/folder-publicshare-symbolic', 'places/folder-templates-symbolic', 'status/starred-symbolic', 'org.gnome.Nautilus/network-computer-symbolic', 'places/user-trash-symbolic',

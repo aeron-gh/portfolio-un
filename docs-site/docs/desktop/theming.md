@@ -74,6 +74,12 @@ GNOME's. They are not plain Ubuntu orange (`#E95420`) either. Each accent has a 
 `Desktop.svelte` writes the right one into `--accent`. Everything coloured by the accent (toggles, sliders, focus,
 selection) reads `--accent`.
 
+**Icons follow the accent too.** Ubuntu switches to another icon theme, such as `Yaru-prussiangreen` for teal. Of the
+icons this desktop shows, only the folders and the Files icon differ in it. They are in `assets/accents/<accent>/`, one
+file for each size. `system/accent-icons.ts` loads once an accent other than orange is set. It adds one style sheet that
+swaps the picture of every `<img>` showing such an icon (`content: url(…)`), chosen by `data-accent` on the root element.
+So nothing that draws an icon has to know about accents.
+
 ## Icons
 
 Icons are the real **Yaru** files, downloaded by `scripts/fetch-ubuntu-assets.ts` from a pinned Yaru commit and

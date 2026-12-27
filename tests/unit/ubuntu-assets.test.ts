@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { APPS } from '../../src/desktop/apps/registry';
+import { ACCENTS } from '../../src/desktop/system/settings';
 
 const A = 'src/desktop/assets';
 const S = 'src/desktop/fs/system';
@@ -75,7 +76,6 @@ describe('real Ubuntu assets', () => {
   test('every icon the interaction layer uses is present', () => {
     const needed = [
       'actions/view-app-grid-ubuntu-symbolic.svg', 
-      'ui/window-close-symbolic.svg',
       'status/network-wireless-disabled-symbolic.svg', 'status/network-wireless-no-route-symbolic.svg',
       'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
       'status/night-light-symbolic.svg', 'status/notifications-disabled-symbolic.svg', 'status/airplane-mode-symbolic.svg',
@@ -84,7 +84,6 @@ describe('real Ubuntu assets', () => {
       'status/message-indicator-symbolic.svg',
       'actions/cog-wheel-symbolic.svg',
       'org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
-      'actions/object-select-symbolic.svg',
     ];
     const missing = needed.filter((p) => !existsSync(`${A}/icons/${p}`));
     expect(missing).toEqual([]);
@@ -93,8 +92,8 @@ describe('real Ubuntu assets', () => {
   test('an icon only a later-loaded part draws is kept with it, so the login does not load its address', () => {
     const names = (dir: string) => readdirSync(dir).map((f) => f.replace('-symbolic.svg', '')).sort();
     expect(names('src/desktop/shell/icons')).toEqual([
-      'accessibility-menu', 'application-vnd.snap', 'bluetooth-active', 'bluetooth-disabled', 'check', 'dark-mode', 'display-brightness', 'group-collapse', 'media-playback-pause', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand',
-      'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'record-screen', 'screenshooter', 'system-lock-screen', 'system-log-out', 'system-reboot', 'system-shutdown',
+      'accessibility-menu', 'application-vnd.snap', 'bluetooth-active', 'bluetooth-disabled', 'check', 'dark-mode', 'display-brightness', 'group-collapse', 'media-playback-pause', 'network-wireless', 'network-wireless-encrypted', 'no-notifications', 'notification-expand', 'object-select',
+      'org.gnome.Settings', 'ornament-check', 'ornament-dot-checked', 'ornament-dot-unchecked', 'pan-end', 'pan-start', 'power-profile-balanced', 'preview-close', 'record-screen', 'screenshooter', 'system-lock-screen', 'system-log-out', 'system-reboot', 'system-shutdown', 'window-close',
     ]);
     expect(names('src/desktop/apps/icons')).toEqual([
       'check-outlined', 'document-edit', 'document-open', 'document-open-recent', 'edit-clear', 'edit-copy', 'edit-find', 'edit-find-replace', 'emblem-system', 'go-down', 'go-up', 'info-outline', 'open-menu', 'pan-down', 'tab-new',
@@ -104,6 +103,15 @@ describe('real Ubuntu assets', () => {
     const early = ['TopBar', 'Dock', 'DesktopIcons', 'Session'].map((f) => `shell/${f}`).concat('boot/Login', 'boot/Lock');
     const code = early.map((f) => readFileSync(`src/desktop/${f}.svelte`, 'utf8')).join();
     for (const n of [...names('src/desktop/shell/icons'), ...names('src/desktop/apps/icons')]) expect(code, n).not.toContain(`'${n}-symbolic'`);
+  });
+
+  test('every accent but orange has the same coloured icons, one for each size its orange one is drawn at', () => {
+    const files = (dir: string) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.includes('.')).sort();
+    const coloured = (f: string) => /^(folder|user-(home|desktop))/.test(f);
+    const places = ['48', '256'].flatMap((size) => readdirSync(`src/desktop/apps/files/icons/${size}`).filter(coloured).map((f) => `${size}/${f}`));
+    const app = [...readdirSync('src/desktop/shell/dock-icons'), '48', '32@1x'].map((size) => `${size}/org.gnome.Nautilus.png`);
+    expect(readdirSync(`${A}/accents`).sort()).toEqual(Object.keys(ACCENTS).filter((a) => a !== 'orange').sort());
+    for (const accent of readdirSync(`${A}/accents`)) expect(files(`${A}/accents/${accent}`), accent).toEqual([...places, ...app].sort());
   });
 
   test('every SVG declares the SVG namespace, or a browser cannot draw it', () => {

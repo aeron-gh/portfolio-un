@@ -65,6 +65,8 @@
     const root = document.documentElement;
     root.dataset.style = currentStyle();
     root.style.setProperty('--accent', ACCENTS[settings.accent][currentStyle()]);
+    root.dataset.accent = settings.accent;
+    if (settings.accent !== 'orange') import('./system/accent-icons').catch(() => {});
   });
 
   $effect(() => {
