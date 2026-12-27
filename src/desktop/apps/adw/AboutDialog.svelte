@@ -8,6 +8,7 @@
   import { closesFirst } from '../../wm/window-context';
   import { openUrl } from '../web';
   import Toast from './Toast.svelte';
+  import { focusBack, sheet as motion } from './sheet';
   import external from './assets/adw-external-link-symbolic.svg?url';
   import back from './assets/go-previous-symbolic.svg?url';
   import './adw.css';
@@ -37,7 +38,7 @@
 
   const layer = openLayer();
   closesFirst(() => onclose());
-  const before = document.activeElement as HTMLElement | null;
+  const leave = focusBack();
   let page = $state<'main' | 'credits' | 'legal'>('main');
   let sheet = $state<HTMLElement>();
   const TITLES = { main: '', credits: 'Credits', legal: 'Legal' };
@@ -46,7 +47,7 @@
     sheet?.querySelector<HTMLElement>('button, a')?.focus();
     return () => {
       layer.close();
-      if (before?.isConnected) before.focus();
+      leave(); // gone at once, with its page
     };
   });
 
@@ -75,8 +76,8 @@
 </script>
 
 <div class="dialog-host">
-  <div class="dimming"></div>
-  <div bind:this={sheet} class="sheet" role="dialog" aria-modal="true" aria-label="About" use:trapFocus {onkeydown}>
+  <div class="dimming" in:motion={{ dim: true }} out:motion={{ dim: true }}></div>
+  <div bind:this={sheet} in:motion={{}} out:motion={{ leave }} class="sheet" role="dialog" aria-modal="true" aria-label="About" use:trapFocus {onkeydown}>
     <header class="hb">
       {#if page !== 'main'}
         <button class="adw-button flat image back" aria-label="Back" title="Back" onclick={() => go('main')}><span class="sym" style:--icon={`url(${back})`}></span></button>
@@ -147,7 +148,7 @@
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
   @container (max-width: 450px) or (max-height: 360px) {
     .sheet {
-      align-self: end; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
+      align-self: end; max-width: 100cqw; max-height: calc(100cqh - 30px - max(0px, 100cqh - 720px) / 8);
       border-radius: 15px 15px 0 0;
       outline: none; box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%),
         inset 0 1px var(--line), inset 1px 0 var(--line), inset -1px 0 var(--line);
@@ -156,7 +157,7 @@
     @container (max-width: 360px) { .sheet { box-shadow: 0 0 14px 2px rgb(0 0 6 / 3%), 0 0 5px 2px rgb(0 0 6 / 10%), 0 0 0 1px rgb(0 0 0 / 5%), inset 0 1px var(--line); } }
   }
   /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
-  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
+  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100cqw - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the dialog's own close button. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .back { grid-column: 1; justify-self: start; }

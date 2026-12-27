@@ -392,15 +392,17 @@ test('Markdown is coloured as the Adwaita scheme does, and the colours stay exac
   await page.keyboard.press('Control+End');
   await page.keyboard.type(`${'a long line of words '.repeat(12)}\n`);
   for (let i = 0; i < 40; i++) await page.keyboard.press('Enter');
-  const sizes = await win.evaluate((w) => {
+  const read = () => win.evaluate((w) => {
     const t = w.querySelector('textarea')!;
     const l = w.querySelector<HTMLElement>('.layer')!;
     return { t: t.scrollHeight, l: l.scrollHeight, ts: t.scrollTop, ls: l.scrollTop, tw: t.clientWidth, lw: l.clientWidth };
   });
+  // The layer follows on the scroll event, which comes just before the next picture is drawn.
+  await expect.poll(async () => { const s = await read(); return s.ts - s.ls; }).toBe(0);
+  const sizes = await read();
   expect(sizes.l).toBe(sizes.t);
   expect(sizes.lw).toBe(sizes.tw);
   expect(sizes.ts).toBeGreaterThan(0);
-  expect(sizes.ls).toBe(sizes.ts);
 });
 
 const caret = (page: Page) => editor(page).getByRole('textbox').first().evaluate((t: HTMLTextAreaElement) => [t.selectionStart, t.selectionEnd]);

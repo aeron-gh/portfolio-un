@@ -8,6 +8,7 @@
   import { closesFirst } from '../../wm/window-context';
   import './adw.css';
   import previous from './assets/go-previous-symbolic.svg?url';
+  import { focusBack, sheet as motion } from './sheet';
   import { slide } from './slide';
 
   // AdwDialog (libadwaita 1.9): a floating sheet over its window, under a flat header with its title and a close button.
@@ -37,7 +38,7 @@
 
   const layer = openLayer();
   closesFirst(() => onclose());
-  const before = document.activeElement as HTMLElement | null;
+  const leave = focusBack({ preventScroll: true });
   let sheet = $state<HTMLElement>();
   let [room, tall] = $state([0, 0]);
 
@@ -47,7 +48,7 @@
     first();
     return () => {
       layer.close();
-      if (before?.isConnected) before.focus({ preventScroll: true });
+      leave(); // gone at once, with its page
     };
   });
 
@@ -79,9 +80,9 @@
 <svelte:window onkeydown={(e) => document.activeElement === document.body && onkeydown(e)} />
 
 <div class="dialog-host" bind:clientHeight={room}>
-  <div class="dimming"></div>
+  <div class="dimming" in:motion={{ dim: true }} out:motion={{ dim: true }}></div>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:this={sheet} class="sheet" class:view role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} style:--half={(room - tall) % 2 ? '.5px' : undefined} bind:offsetHeight={tall} use:trapFocus {onkeydown}>
+  <div bind:this={sheet} in:motion={{}} out:motion={{ leave }} class="sheet" class:view role="dialog" aria-modal="true" aria-label={title} style:width="{width}px" style:height={height && `${height}px`} style:--half={(room - tall) % 2 ? '.5px' : undefined} bind:offsetHeight={tall} use:trapFocus {onkeydown}>
     <div class="main" inert={!!page}>
       <header class="hb" class:collapse={bar} class:raised>
         {#if start}<span class="hb-start">{@render start()}</span>{/if}
@@ -120,12 +121,12 @@
   /* adw-dialog.c:24: in a window at most 450px wide or 360px tall the dialog is a bottom sheet (adw-bottom-sheet.c). */
   @container (max-width: 450px) or (max-height: 360px) {
     .sheet {
-      align-self: end; top: 0; max-width: 100%; max-height: calc(100% - 30px - max(0px, 100cqh - 720px) / 8);
+      align-self: end; top: 0; max-width: 100cqw; max-height: calc(100cqh - 30px - max(0px, 100cqh - 720px) / 8);
       border-radius: 15px 15px 0 0;
     }
   }
   /* dialog.bottom-sheet:not(.narrow) sheet: 30px from each side. */
-  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100% - 60px); } }
+  @container (min-width: 451px) and (max-height: 360px) { .sheet { margin: 0 30px; max-width: calc(100cqw - 60px); } }
   /* toolbarview > .top-bar headerbar: flat, 46px; the window button in its small round style. */
   .hb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 46px; padding: 6px; }
   .hb.raised { position: relative; z-index: 1; box-shadow: 0 1px color-mix(in srgb, var(--adw-shade) 75%, transparent), 0 2px 4px color-mix(in srgb, var(--adw-shade) 75%, transparent); }

@@ -20,6 +20,7 @@ Flutter app, so it draws yaru's Flutter look instead. [Firefox](./firefox.md) dr
 | `actions` | `apps/registry.ts` | Optional: the launcher's own actions (`Actions=` in its `.desktop` file), listed in the dock menu |
 | Window frame | `wm/Window.svelte` | Only the frame: border, shadow, rounded corners, resize edges |
 | Header bar | `apps/adw/HeaderBar.svelte` | The app draws its own header bar, as GTK apps do. It gets its window through a Svelte **context** (`wm/window-context.ts`) |
+| Dialogs | `apps/adw/Dialog.svelte`, `apps/adw/sheet.ts` | A window inside the app's window. It opens and closes on libadwaita's own spring (a move that goes a little too far and swings back), and comes from below in a small window |
 | Close check | `guardClose()` in `wm/wm.svelte.ts` | An app with unsaved work can pause a close and ask first |
 | Title and style | `win.title`, `win.style` | The app names its window, and can give it its own light or dark style |
 

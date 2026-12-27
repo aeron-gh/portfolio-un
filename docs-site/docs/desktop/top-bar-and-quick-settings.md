@@ -42,7 +42,7 @@ Settings. The menu has ten switches. They are the same choices as in Settings, A
 - A click on a switch closes the menu. **Space** turns the switch and keeps the menu open.
 - *Large Text* sets the text size to 1.25, or back to 1.
 - **On/Off Shapes** draws a bar or a ring on every switch (`data-status-shapes` on the page's root).
-- **Reduced Motion** fades the pages of an app in place of sliding them (`data-reduced-motion`). As in GNOME 50, the
+- **Reduced Motion** fades the pages and dialogs of an app, which slide or grow without it (`data-reduced-motion`). As in GNOME 50, the
   Shell itself moves as before.
 - **Visual Alerts** flashes the screen, or the window, when the alert sound plays (`system/bell.ts`). It goes dark for 50 ms at
   a time, twice when the last alert is over three seconds old, and not at all within half a second. So nothing flashes more
