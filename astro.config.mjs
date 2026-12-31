@@ -46,7 +46,12 @@ export default defineConfig({
       provider: fontProviders.local(),
       name: 'Ubuntu Sans',
       cssVariable: '--font-ubuntu',
-      options: { variants: [{ src: ['./src/assets/fonts/ubuntu-sans-latin-wght.woff2'], weight: '100 800', style: 'normal' }] }, // Fontsource's latin wght file, no width axis
+      options: {
+        variants: [
+          { src: ['./src/assets/fonts/ubuntu-sans-latin-wght.woff2'], weight: '100 800', style: 'normal' }, // Fontsource's latin wght file, no width axis
+          { src: ['./src/assets/fonts/ubuntu-sans-latin-400-italic.woff2'], weight: 400, style: 'italic' }, // cut from Ubuntu's own file, downloads when used
+        ],
+      },
       fallbacks: ['sans-serif'],
     },
     {

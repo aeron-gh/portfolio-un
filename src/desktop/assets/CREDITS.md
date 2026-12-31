@@ -32,4 +32,4 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | `fs/system/os-release`, `lsb-release`, `issue` | Ubuntu 26.04 `base-files` 14ubuntu6.2 | GPL (base-files) |
 | `fs/system/skel/*` | Ubuntu 26.04 `bash` 5.3-2ubuntu1 (`/etc/skel`) | GPL-3.0 (bash) |
 | Font `shell/fonts/password-balls.woff` | Made for this site: one circle, as large as the Shell's | As the site |
-| Font Ubuntu Sans, Ubuntu Sans Mono | Fontsource | SIL Open Font License 1.1 |
+| Font Ubuntu Sans, Ubuntu Sans Mono (© 2011, 2022, 2023 Canonical Ltd) | Fontsource. The italic: Ubuntu 26.04 `fonts-ubuntu`, its Latin letters at weight 400 | Ubuntu Font Licence 1.0 (`src/assets/fonts/UBUNTU-FONT-LICENCE.txt`) |

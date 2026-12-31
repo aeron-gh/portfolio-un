@@ -106,7 +106,8 @@ generic icon instead of a hole. A unit test (`ubuntu-assets`) checks that every 
 **Ubuntu Sans**, the default font of Ubuntu 26.04, at 11 pt, as GNOME uses. It is one variable file
 (`src/assets/fonts/ubuntu-sans-latin-wght.woff2`, Fontsource's latin weight-only build), so any weight renders. Yaru
 uses 500 for tile titles and menu headers and 550 for the calendar date, which fixed 400/700 files can't draw. The
-site serves it itself, preloaded. No request goes to a font CDN. The homepage uses Geist and Geist Mono, downloaded
+site serves it itself, preloaded. Italic text uses `ubuntu-sans-latin-400-italic.woff2`, cut from the italic file of
+Ubuntu's `fonts-ubuntu` package. It downloads only when something is drawn in italics. No request goes to a font CDN. The homepage uses Geist and Geist Mono, downloaded
 at build time from Fontsource.
 
 **Line height.** GNOME Shell rounds a line's ascent and descent up to whole pixels on their own. For Ubuntu Sans that

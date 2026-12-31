@@ -131,7 +131,7 @@
   .last { margin-bottom: 6px; }
   .inner { margin-left: 24px; }
   .versions { grid-template-columns: max-content minmax(0, 1fr) max-content; }
-  em { grid-column: 2; line-height: 18px; letter-spacing: -.22px; } /* as wide as Ubuntu's own italic, which is not loaded */
+  em { grid-column: 2; line-height: 18px; }
   .second { grid-column: 2; }
   .server { display: flex; }
   .server > .text { width: 263px; }
