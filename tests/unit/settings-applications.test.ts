@@ -10,7 +10,7 @@ const names = (list: AppEntry[]) => list.map(titleOf);
 describe('the list of apps', () => {
   const apps = listed(availableApps(true));
   test('is by the long name, without the test windows', () => {
-    expect(names(apps)).toEqual(['App Center', 'Document Viewer', 'Files', 'Image Viewer', 'Mozilla Firefox', 'Settings', 'Terminal', 'Text Editor']);
+    expect(names(apps)).toEqual(['App Center', 'Document Viewer', 'Files', 'Help', 'Image Viewer', 'Mozilla Firefox', 'Settings', 'Terminal', 'Text Editor']);
   });
   test('is searched from the second letter on, in any part of the name', () => {
     expect(found(apps, 'v')).toHaveLength(apps.length);
@@ -25,7 +25,7 @@ describe('the list of apps', () => {
 });
 
 test('only snaps, Settings and Files have no "not sandboxed" banner', () => {
-  expect(names(listed(availableApps(true)).filter((a) => !sandboxed(a)))).toEqual(['Document Viewer', 'Image Viewer', 'Terminal', 'Text Editor']);
+  expect(names(listed(availableApps(true)).filter((a) => !sandboxed(a)))).toEqual(['Document Viewer', 'Help', 'Image Viewer', 'Terminal', 'Text Editor']);
 });
 test('only Files and Settings have a Search row: the two snaps answer through Shell extensions', () => {
   expect(names(listed(availableApps(true)).filter(answersSearch))).toEqual(['Files', 'Settings']);
