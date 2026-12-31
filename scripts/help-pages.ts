@@ -111,14 +111,14 @@ function rules(text: string): string {
     for (let depth = 1; depth; end++) depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0;
     const [head, body] = [text.slice(i, open).trim().replace(/\s+/g, ' '), text.slice(open + 1, end - 1)];
     i = end;
-    // WebKit keeps line heights in whole pixels
+    // WebKit keeps line heights in whole pixels of the screen
     if (head.startsWith('@media')) {
       const inner = rules(body); // the window is the screen here
       if (inner && !head.includes('print')) out += `@container ${head.replace(/^@media (only screen and )?/, '')}{${inner}}`;
     } else if (head.startsWith('@keyframes')) out += `${head}{${body.replace(/\s+/g, ' ').trim()}}`;
     else {
       const keep = head.split(',').filter(wanted).map((s) => s.trim().replace(/^body\b/, '.body')).join(',');
-      if (keep && body.trim()) out += `${keep}{${body.trim().replace(/\s*\n\s*/g, '').replace(/;$/, '').replaceAll('100vh', '100cqh').replaceAll('monospace,monospace', 'var(--mono)').replace(/line-height:\s*([\d.]+em)/g, 'line-height:round(down,$1,1px)')}}`;
+      if (keep && body.trim()) out += `${keep}{${body.trim().replace(/\s*\n\s*/g, '').replace(/;$/, '').replaceAll('100vh', '100cqh').replaceAll('monospace,monospace', 'var(--mono)').replace(/line-height:\s*([\d.]+em)/g, 'line-height:round(down,$1,1px / var(--zoom))')}}`;
     }
   }
   return out;

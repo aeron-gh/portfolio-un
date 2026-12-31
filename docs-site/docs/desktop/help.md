@@ -49,7 +49,7 @@ scroll bars.
 - **The two searches differ.** The list finds a word anywhere, so `net` finds "network". It looks at titles,
   descriptions and keywords. The results page looks for whole words in the full text. `net*` finds words that begin with
   it, and `"two words"` must stand side by side.
-- **Text size changes the text only.** Pictures stay as they are. The size is shared by all windows and kept.
+- **The text size grows the whole page**, pictures too, as in Yelp. The size is shared by all windows and kept.
 - **Going back** returns to the place where you left the page.
 
 ## Known differences

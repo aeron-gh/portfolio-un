@@ -44,8 +44,8 @@
   onMount(() => {
     const root = host!.attachShadow({ mode: 'open', delegatesFocus: true });
     root.innerHTML = `<style>${style}
-      .view { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; container-type: size; outline: none; user-select: text; cursor: auto; background: var(--view); }
-      .body { font: 400 calc(14px * var(--zoom))/normal 'Help Symbols', var(--font); --mono: 'Help Mono', monospace; text-rendering: geometricPrecision; /* Chromium rounds glyph widths, WebKit does not */ }
+      .view { zoom: var(--zoom); position: absolute; inset: 0; overflow: auto; scrollbar-width: none; container-type: size; outline: none; user-select: text; cursor: auto; background: var(--view); }
+      .body { font: 400 14px/normal 'Help Symbols', var(--font); --mono: 'Help Mono', monospace; text-rendering: geometricPrecision; /* Chromium rounds glyph widths, WebKit does not */ }
       /* ponytail: right at 100 %. With exact widths Chromium draws these sizes 1px higher than WebKit. */
       .hgroup:not(footer *) > h2 .title, h3.title .title, .ex-gnome-top-title, .ex-gnome-tiles-title, a.linkdiv .title { position: relative; top: 1px; }
       ol > li::marker { content: counter(list-item) '.\\a0\\a0'; } /* WebKit's gap after the number */
@@ -110,11 +110,13 @@
       const set = (width: string, columns?: number[]) => {
         Object.assign(table.style, { width, tableLayout: columns ? 'fixed' : '' });
         cells.forEach((cell, i) => (cell.style.width = columns ? `${columns[i]}px` : ''));
-        return cells.map((cell) => cell.getBoundingClientRect().width);
+        return cells.map((cell) => parseFloat(getComputedStyle(cell).width)); // its rectangle is smaller while the window opens
       };
-      const [least, most] = [set('0'), set('max-content')];
+      const least = set('0');
+      let room = table.parentElement!.clientWidth; // now, as a long table stretches its parent
+      const most = set('max-content');
       const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-      let [room, rest] = [table.parentElement!.clientWidth, sum(most)];
+      let rest = sum(most);
       if (rest <= room || sum(least) >= room) {
         set('');
         continue;
@@ -205,7 +207,7 @@
     CSS.highlights.set(`${name}-now`, new Highlight(...(now ? [now] : [])));
     if (!now) return;
     const [r, v] = [now.getBoundingClientRect(), scroller.getBoundingClientRect()];
-    if (r.top < v.top || r.bottom > v.bottom) scroller.scrollTop += r.top - v.top - (v.height - r.height) / 2;
+    if (r.top < v.top || r.bottom > v.bottom) scroller.scrollTop += (r.top - v.top - (v.height - r.height) / 2) / zoom;
   });
 </script>
 

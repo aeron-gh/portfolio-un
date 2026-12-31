@@ -4,14 +4,14 @@
   import { untrack } from 'svelte';
   import { dragToScroll, slider } from '../adw/scrollbar';
 
-  let { target, page }: { target: HTMLElement | undefined; /** Another one shows the bars. */ page: unknown } = $props();
+  let { target, zoom, page }: { target: HTMLElement | undefined; /** The target scrolls in zoomed pixels, its bars are never zoomed. */ zoom: number; /** Another one shows the bars. */ page: unknown } = $props();
   const INSET = 7; // at both ends of the slider, once its length is known
   const AXES = [
     { across: false, at: 'scrollTop', all: 'scrollHeight', seen: 'clientHeight' },
     { across: true, at: 'scrollLeft', all: 'scrollWidth', seen: 'clientWidth' },
   ] as const;
   type Axis = (typeof AXES)[number];
-  const read = (el: HTMLElement, a: Axis) => ({ scrollTop: el[a.at], scrollHeight: el[a.all], clientHeight: el[a.seen] });
+  const read = (el: HTMLElement, a: Axis) => ({ scrollTop: el[a.at] * zoom, scrollHeight: el[a.all] * zoom, clientHeight: el[a.seen] * zoom });
 
   let sizes = $state.raw<ReturnType<typeof read>[]>([]);
   let awake = $state(false);
@@ -64,11 +64,11 @@
     const place = (ev: PointerEvent) => (axis.across ? ev.clientX : ev.clientY);
     const on = place(e) - (axis.across ? box.left : box.top);
     // gtk-primary-button-warps-slider: a press outside the slider jumps there first.
-    if (on < thumb.top || on > thumb.top + thumb.length) el[axis.at] = dragToScroll(el[axis.at], on - thumb.top - thumb.length / 2, m, 0);
-    const start = { on: place(e), at: el[axis.at] };
+    if (on < thumb.top || on > thumb.top + thumb.length) el[axis.at] = dragToScroll(m.scrollTop, on - thumb.top - thumb.length / 2, m, 0) / zoom;
+    const start = { on: place(e), at: el[axis.at] * zoom };
     dragged = axis;
     bar.setPointerCapture(e.pointerId);
-    bar.onpointermove = (ev) => (el[axis.at] = dragToScroll(start.at, place(ev) - start.on, m, 0));
+    bar.onpointermove = (ev) => (el[axis.at] = dragToScroll(start.at, place(ev) - start.on, m, 0) / zoom);
     bar.onlostpointercapture = () => (dragged = bar.onpointermove = null);
   }
 </script>

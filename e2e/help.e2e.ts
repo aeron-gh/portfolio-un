@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function session(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -104,24 +104,27 @@ test('bookmarks are kept, and open their page', async ({ page }) => {
   await expect(page.locator('.mark')).toHaveCount(0);
 });
 
-test('the text size changes the text and not the pictures, for every window', async ({ page }) => {
+test('the text size grows the whole page, for every window, and the scroll bar stays as it is', async ({ page }) => {
   await open(page);
-  const size = () => help(page).last().getByRole('document').locator('.body').evaluate((e) => getComputedStyle(e).fontSize);
-  const icon = help(page).getByRole('document').locator('.ex-gnome-top img, img').first();
-  const before = (await icon.boundingBox())!.width;
+  const wide = async () => (await help(page).last().getByRole('document').locator('.ex-gnome-top, .ex-gnome-tile').getByText('Your desktop', { exact: true }).boundingBox())!.height;
+  const icon = async () => (await help(page).last().getByRole('document').locator('img').first().boundingBox())!.width;
+  const bar = async () => (await help(page).last().locator('.scrollbar .slider').boundingBox())!;
+  const before = { text: await wide(), icon: await icon(), bar: await bar() };
   await page.keyboard.press('F10');
   await page.getByRole('button', { name: 'Enlarge Text' }).click();
   await page.getByRole('button', { name: 'Enlarge Text' }).click();
   await expect(page.getByRole('button', { name: '120%' })).toBeVisible();
-  expect(parseFloat(await size())).toBeCloseTo(16.8, 1);
-  expect((await icon.boundingBox())!.width).toBe(before);
+  expect((await wide()) / before.text).toBeCloseTo(1.2, 1);
+  expect((await icon()) / before.icon).toBeCloseTo(1.2, 1);
+  await expect.poll(async () => (await bar()).height).toBeLessThan(before.bar.height); // the page is longer now
+  expect((await bar()).width).toBe(before.bar.width);
   await page.getByRole('button', { name: '120%' }).click();
-  expect(await size()).toBe('14px');
+  expect(await icon()).toBe(before.icon);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+-');
   await page.keyboard.press('Control+n');
   await expect(help(page)).toHaveCount(2);
-  await expect.poll(async () => parseFloat(await size())).toBeCloseTo(12.6, 1);
+  await expect.poll(async () => (await icon()) / before.icon).toBeCloseTo(0.9, 1);
 });
 
 test('a right-click on a link offers a new window, and on an empty spot nothing', async ({ page }) => {
@@ -158,9 +161,24 @@ test('a table fills the page with columns shared out as in WebKit, also after th
   const full = async () => (await columns()).reduce((a, b) => a + b, 0) - (await room());
   await expect.poll(full).toBeCloseTo(0, 0);
   const before = await columns();
-  expect(before[0] / before[1]).toBeCloseTo(0.91, 1); // as their longest lines, "5353/udp" and "mDNS, Avahi"
+  expect(before[1]).toBeCloseTo(136, 0); // by the longest lines, Chromium's own way gives 141
   await help(page).getByRole('button', { name: 'Maximize' }).click();
   await expect.poll(async () => (await columns())[2]).toBeGreaterThan(before[2]);
+});
+
+test('in a narrow window the title is cut short and never runs under the buttons', async ({ page }) => {
+  await open(page, 'net-wireless-connect');
+  const e = (await help(page).locator('.edge.e').boundingBox())!;
+  await page.mouse.move(e.x + 5, 400);
+  await page.mouse.down();
+  await page.mouse.move(e.x - 565, 400, { steps: 5 });
+  await page.mouse.up();
+  const box = (at: Locator) => at.boundingBox().then((b) => b!);
+  const search = help(page).getByRole('button', { name: 'Search (Ctrl+S)' });
+  await expect.poll(async () => (await box(title(page))).x + (await box(title(page))).width).toBeLessThanOrEqual((await box(search)).x);
+  expect(await title(page).evaluate((t) => t.scrollWidth > t.clientWidth)).toBe(true);
+  const bar = help(page).locator('.headerbar');
+  expect((await box(bar.locator('.title-box'))).x - (await box(bar)).x).toBe(6); // the side without buttons takes no room
 });
 
 test('the scroll bars show when a page opens and fade, and a page that is too wide has one across', async ({ page }) => {

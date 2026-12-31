@@ -29,6 +29,13 @@
   const dark = $derived(currentStyle() === 'dark');
   let width = $state(960);
   const narrow = $derived(width <= 400); // the AdwBreakpoint
+  let heading = $state<HTMLElement>();
+  let titleWidth = $state(0);
+  $effect(() => {
+    if (!heading || !page) return;
+    const lines = heading.querySelectorAll<HTMLElement>('span > span'); // the texts, not cut short yet
+    void document.fonts.ready.then(() => (titleWidth = Math.max(...[...lines].map((line) => line.offsetWidth)) + 24));
+  });
 
   let book = $state.raw<Book>();
   load().then((b) => (book = b), () => {});
@@ -252,16 +259,16 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="app" tabindex="-1" bind:this={app} bind:clientWidth={width} onkeydown={keys} onmousedown={keepFocus} onmouseup={sideButton}>
   <div class="top">
-    <HeaderBar flat>
+    <HeaderBar flat natural={address === null ? titleWidth : Math.floor(width / 2)}>
       {#snippet start()}{#if !narrow}{@render back()}{/if}{/snippet}
       {#snippet title()}
         {#if address !== null}
           <!-- svelte-ignore a11y_autofocus -->
           <input class="address" aria-label="Address" style:width="{Math.floor(width / 2)}px" bind:value={address} use:selectAddress onkeydown={addressKey} />
         {:else}
-          <div class="window-title">
-            <span class="title">{page?.title ?? 'Help'}</span>
-            {#if page && root !== page.title}<span class="subtitle">{root}</span>{/if}
+          <div class="window-title" bind:this={heading}>
+            <span class="title"><span>{page?.title ?? 'Help'}</span></span>
+            {#if page && root !== page.title}<span class="subtitle"><span>{root}</span></span>{/if}
           </div>
         {/if}
       {/snippet}
@@ -304,7 +311,7 @@
   <div class="view">
     {#if book && page}
       <PageView {entry} style={book.style} {dark} zoom={prefs.zoom} {find} label={page.title} name="help-{winId}" bind:scroller onlink={follow} onmenu={(s) => (spot = s)} />
-      <WebBars target={scroller} page={entry} />
+      <WebBars target={scroller} zoom={prefs.zoom} page={entry} />
     {/if}
     {#if finding}
       <div class="find" bind:this={findBar}>
