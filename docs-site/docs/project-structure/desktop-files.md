@@ -124,5 +124,5 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `apps/test-window/` | *Test Window* and *Test Utility*, used by the browser tests. |
 | `theme/tokens.css` | Every colour and size, light and dark, from Yaru and GNOME Shell. |
 | `theme/base.css` | Reset, fonts, symbolic icons (`.sym`), reduced motion. |
-| `assets/icons/` | The shell's Yaru icons (symbolic SVGs and colour PNGs), fetched from a pinned Yaru commit. |
+| `assets/icons/` | The shell's Yaru icons (symbolic SVGs and colour WebPs), fetched from a pinned Yaru commit. |
 | `assets/wallpapers/` | The Ubuntu 26.04 wallpapers as AVIF, each loaded when chosen, plus tiny placeholders for the default one. |
