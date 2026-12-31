@@ -51,19 +51,18 @@ describe('real Ubuntu assets', () => {
   });
 
   test('every app a visitor can open has its own icon, as a real image', () => {
-    const PNG = [0x89, 0x50, 0x4e, 0x47];
     for (const app of APPS.filter((a) => a.load && !a.testOnly)) {
       // Yaru stores some icons as symlinks: fetched raw, the "icon" would be a line of text.
-      const bytes = readFileSync(`${A}/icons/apps/${app.icon}.png`);
-      expect([...bytes.subarray(0, 4)], app.icon).toEqual(PNG);
+      const bytes = readFileSync(`${A}/icons/apps/${app.icon}.webp`);
+      expect(bytes.toString('latin1', 8, 12), app.icon).toBe('WEBP');
     }
   });
 
   test('every icon the shell uses is present', () => {
     const needed = [
-      'places/user-trash.png',
+      'places/user-trash.webp',
       'places/distributor-logo-symbolic.svg',
-      'mimetypes/text-x-generic.png',
+      'mimetypes/text-x-generic.webp',
       'actions/go-next-symbolic.svg',
       'status/network-wireless-signal-excellent-symbolic.svg',
       'status/audio-volume-high-symbolic.svg',
@@ -80,7 +79,7 @@ describe('real Ubuntu assets', () => {
       'status/power-profile-power-saver-symbolic.svg', 'status/power-profile-performance-symbolic.svg',
       'status/night-light-symbolic.svg', 'status/notifications-disabled-symbolic.svg', 'status/airplane-mode-symbolic.svg',
       'status/audio-volume-muted-symbolic.svg', 'status/audio-volume-low-symbolic.svg', 'status/audio-volume-medium-symbolic.svg', 'status/audio-volume-overamplified-symbolic.svg',
-      'status/user-trash-full.png', 'mimetypes/application-x-executable.png',
+      'status/user-trash-full.webp', 'mimetypes/application-x-executable.webp',
       'status/message-indicator-symbolic.svg',
       'actions/cog-wheel-symbolic.svg',
       'org.gnome.Settings/org.gnome.Settings-accessibility-symbolic.svg',
@@ -125,11 +124,11 @@ describe('real Ubuntu assets', () => {
   });
 
   test('every icon is a real image, not a git symlink saved as text', () => {
-    const files = (readdirSync(`${A}/icons`, { recursive: true }) as string[]).filter((f) => /\.(svg|png)$/.test(f));
+    const files = (readdirSync(`${A}/icons`, { recursive: true }) as string[]).filter((f) => /\.(svg|webp)$/.test(f));
     expect(files.length).toBeGreaterThan(30);
     const bad = files.filter((f) => {
-      const head = readFileSync(`${A}/icons/${f}`).subarray(0, 8);
-      return f.endsWith('.png') ? head.toString('latin1') !== '\x89PNG\r\n\x1a\n' : !/^<(\?xml|svg)/.test(head.toString('utf8'));
+      const head = readFileSync(`${A}/icons/${f}`).subarray(0, 12);
+      return f.endsWith('.webp') ? head.toString('latin1', 8) !== 'WEBP' : !/^<(\?xml|svg)/.test(head.toString('utf8'));
     });
     expect(bad).toEqual([]);
   });

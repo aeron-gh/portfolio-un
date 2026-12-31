@@ -59,25 +59,25 @@ test('an accent recolours the folders and the Files icon, and nothing else; Oran
     const url = await img.evaluate((el) => /url\("(.+?)"\)/.exec(getComputedStyle(el).content)?.[1] ?? (el as HTMLImageElement).src);
     return (await (await page.request.get(url)).body()).toString('base64');
   };
-  const file = (path: string) => readFileSync(`src/desktop/assets/${path}.png`).toString('base64');
+  const file = (path: string) => readFileSync(`src/desktop/assets/${path}`).toString('base64');
   const dock = page.getByRole('navigation', { name: 'Dock' });
   const [filesIcon, trash] = ['Files', 'Trash'].map((name) => dock.getByRole('button', { name }).locator('img').first());
   await open(page, 'background');
   await settings(page).getByRole('button', { name: 'Teal', exact: true }).click();
-  await expect.poll(() => shown(filesIcon)).toBe(file('accents/teal/48/org.gnome.Nautilus'));
-  expect(await shown(trash)).toBe(file('icons/places/user-trash'));
+  await expect.poll(() => shown(filesIcon)).toBe(file('accents/teal/48/org.gnome.Nautilus.png'));
+  expect(await shown(trash)).toBe(file('icons/places/user-trash.webp'));
   await page.evaluate(() => (window as unknown as Hooks).ubuntu.launch('files'));
   const folder = (name: string) => page.locator('.window[data-app="files"]').getByRole('option', { name, exact: true }).locator('img').first();
-  expect(await shown(folder('Projects'))).toBe(file('accents/teal/48/folder'));
-  expect(await shown(folder('Music'))).toBe(file('accents/teal/48/folder-music'));
+  expect(await shown(folder('Projects'))).toBe(file('accents/teal/48/folder.png'));
+  expect(await shown(folder('Music'))).toBe(file('accents/teal/48/folder-music.png'));
   await launch(page, 'background');
   await settings(page).getByRole('button', { name: 'Orange', exact: true }).click();
-  await expect.poll(() => shown(filesIcon)).toBe(file('icons/apps/org.gnome.Nautilus'));
-  expect(await shown(folder('Music'))).not.toBe(file('accents/teal/48/folder-music'));
+  await expect.poll(() => shown(filesIcon)).toBe(file('icons/apps/org.gnome.Nautilus.webp'));
+  expect(await shown(folder('Music'))).not.toBe(file('accents/teal/48/folder-music.png'));
   await settings(page).getByRole('button', { name: 'Warty Brown', exact: true }).click();
   await page.reload(); // the saved accent has its icons at the next start too
   await login(page);
-  await expect.poll(() => shown(filesIcon)).toBe(file('accents/brown/48/org.gnome.Nautilus'));
+  await expect.poll(() => shown(filesIcon)).toBe(file('accents/brown/48/org.gnome.Nautilus.png'));
 });
 
 test('there is one Settings window: opening a page again uses it', async ({ page }) => {
