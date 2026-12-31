@@ -4,12 +4,12 @@ import { highlight, nearest, searchActions, searchApps } from '../../src/desktop
 
 describe('overview search', () => {
   // What GLib 2.88 answers for Ubuntu's launchers (Gio.DesktopAppInfo.search).
-  const found = (q: string) => searchApps(APPS.filter((a) => a.built && a.id !== 'test-window' && a.id !== 'test-utility'), q).map((a) => a.id);
+  const found = (q: string) => searchApps(APPS.filter((a) => a.load && a.id !== 'test-window' && a.id !== 'test-utility'), q).map((a) => a.id);
 
   test('the start of a word comes before its middle, then the name before the program and the keywords', () => {
     expect(found('d')).toEqual(['document-viewer', 'files', 'terminal', 'text-editor']);
     expect(found('te')).toEqual(['terminal', 'text-editor', 'app-center', 'settings', 'firefox', 'files']);
-    expect(found('p')).toEqual(['terminal', 'document-viewer', 'settings', 'image-viewer', 'app-center', 'text-editor', 'files', 'firefox']);
+    expect(found('p')).toEqual(['terminal', 'document-viewer', 'settings', 'image-viewer', 'app-center', 'help', 'text-editor', 'files', 'firefox']);
   });
 
   test('every word must match, and signs between words mean nothing', () => {

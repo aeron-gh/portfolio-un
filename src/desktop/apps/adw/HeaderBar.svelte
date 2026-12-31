@@ -27,8 +27,9 @@
   let boxWidth = $state(0);
   const columns = $derived.by(() => {
     if (natural === undefined) return undefined;
-    // 6px of padding each side, and each side keeps a 6px margin toward the title.
-    const { pos, width } = centre(boxWidth - 12, startWidth + 6, endWidth + 6, natural);
+    // 6px of padding each side, and a side that is not empty keeps a 6px margin toward the title.
+    const side = (width: number) => width && width + 6;
+    const { pos, width } = centre(boxWidth - 12, side(startWidth), side(endWidth), natural);
     return `${pos}px ${width}px minmax(0, 1fr)`;
   });
 </script>

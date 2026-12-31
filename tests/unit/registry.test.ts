@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { APPS, PINNED_DEFAULT, appById, availableApps, isAvailable, testModeFrom } from '../../src/desktop/apps/registry';
+import { PINNED_DEFAULT, appById, availableApps, isAvailable, testModeFrom } from '../../src/desktop/apps/registry';
 
 describe('app registry', () => {
   test('a visitor gets the apps that are built, and only those', () => {
-    expect(availableApps(false).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'settings', 'image-viewer', 'document-viewer']);
-    expect(APPS.filter((a) => a.built && !a.testOnly).every((a) => a.load)).toBe(true);
+    expect(availableApps(false).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'help', 'settings', 'image-viewer', 'document-viewer']);
   });
 
   test('the two test apps exist only in test mode', () => {
-    expect(availableApps(true).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'settings', 'image-viewer', 'document-viewer', 'test-window', 'test-utility']);
+    expect(availableApps(true).map((a) => a.id)).toEqual(['firefox', 'files', 'terminal', 'text-editor', 'app-center', 'help', 'settings', 'image-viewer', 'document-viewer', 'test-window', 'test-utility']);
     expect(isAvailable(appById('test-window'), false)).toBe(false);
     expect(appById('test-utility').folder).toBe('Utilities');
   });

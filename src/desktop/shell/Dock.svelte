@@ -57,7 +57,7 @@
       focusedApp,
       windows: (o) => windowsOf(o).length,
       available: (a) => isAvailable(appById(a)),
-      trash: { show: prefs.dockTrash && appById('files').built, full: trashFull },
+      trash: { show: prefs.dockTrash, full: trashFull },
     }),
   );
   const nameOf = (o: Owner) => (o === 'trash' ? 'Trash' : appById(o).name);

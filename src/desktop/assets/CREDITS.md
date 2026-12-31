@@ -24,6 +24,9 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | Country names in `system/zones.ts` | iso-codes, ISO 3166-1 | LGPL-2.1-or-later |
 | `apps/files/icons/` except the next row | Yaru icon theme, commit 7f18973e (the 256px ones repacked as lossless WebP) | CC BY-SA 4.0 |
 | `apps/files/icons/sym/nautilus-folder-search-symbolic.svg`, `nautilus-search-filters-symbolic.svg`, `cut-symbolic.svg`, `cut-large-symbolic.svg`, `quotation-symbolic.svg`, `rich-text-symbolic.svg`, `image-print-symbolic.svg`, `paper-symbolic.svg` | Files (Nautilus) 50.2.2 | GPL-3.0-or-later |
+| `apps/help/icons/` | Yaru icon theme, commit 7f18973e | CC BY-SA 4.0 |
+| The pages and figures in `public/help/` | Ubuntu Desktop Guide: `gnome-user-docs` 50.0 and `ubuntu-docs` 26.04.1, made into HTML. Each page names its authors | CC BY-SA 3.0 |
+| The stylesheet in `public/help/pages.json` | The output of `yelp-xsl` 49.0 (© 2006-2018 Shaun McCance) | LGPL-2.0-or-later, which leaves the output free to share |
 | English stemmer in `apps/files/stem.ts` | Snowball 3.0.1 `english.sbl` (© 2001 Dr Martin Porter, © 2004-2005 Richard Boulton, © 2013 Yoshiki Shibukawa, © 2006-2019 Olly Betts), translated to TypeScript | BSD-3-Clause |
 | Snippet and ranking in `apps/files/search.ts` | SQLite 3.46.1 FTS5 `fts5_aux.c`, translated to TypeScript | Public domain |
 | Markdown rules in `apps/text-editor/markdown.ts` | GtkSourceView 5 `markdown.lang` (© 2011 Jean-Philippe Fleury), translated to JavaScript | LGPL-2.1-or-later |
@@ -31,5 +34,6 @@ Not affiliated with or endorsed by Canonical Ltd. Ubuntu is a trademark of Canon
 | `assets/set-background/*.svg` | xdg-desktop-portal-gnome 50.0, without the drawing program's own data | LGPL-2.1-or-later |
 | `fs/system/os-release`, `lsb-release`, `issue` | Ubuntu 26.04 `base-files` 14ubuntu6.2 | GPL (base-files) |
 | `fs/system/skel/*` | Ubuntu 26.04 `bash` 5.3-2ubuntu1 (`/etc/skel`) | GPL-3.0 (bash) |
+| Fonts `apps/help/fonts/dejavu-*` (© 2003 Bitstream, Inc.) | Ubuntu 26.04 `fonts-dejavu` 2.37, cut down to the characters the guide uses | Bitstream Vera licence (`src/desktop/apps/help/fonts/DEJAVU-LICENCE.txt`) |
 | Font `shell/fonts/password-balls.woff` | Made for this site: one circle, as large as the Shell's | As the site |
 | Font Ubuntu Sans, Ubuntu Sans Mono (© 2011, 2022, 2023 Canonical Ltd) | Fontsource. The italic: Ubuntu 26.04 `fonts-ubuntu`, its Latin letters at weight 400 | Ubuntu Font Licence 1.0 (`src/assets/fonts/UBUNTU-FONT-LICENCE.txt`) |

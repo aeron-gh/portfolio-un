@@ -120,6 +120,7 @@ The desktop is one Svelte app, mounted by `src/pages/desktop/index.astro`. Folde
 | `apps/text-editor/` | [Text Editor](../desktop/text-editor.md). |
 | `apps/files/` | [Files](../desktop/files.md). |
 | `apps/settings/` | [Settings](../desktop/settings.md). |
+| `apps/help/` | [Help](../desktop/help.md). Its pages are in `public/help/`. |
 | `apps/icons.ts`, `apps/icons/` | Yaru icons only the apps draw, so the login does not load their addresses. |
 | `apps/test-window/` | *Test Window* and *Test Utility*, used by the browser tests. |
 | `theme/tokens.css` | Every colour and size, light and dark, from Yaru and GNOME Shell. |

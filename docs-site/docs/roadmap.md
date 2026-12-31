@@ -6,16 +6,16 @@ title: Roadmap
 # Roadmap
 
 The shell is done: boot, login, lock, top bar, Quick Settings, dock, windows, Overview, search, notifications,
-desktop icons. Seven apps are built: **[Text Editor](./desktop/text-editor.md)**, **[Files](./desktop/files.md)**,
+desktop icons. Nine apps are built: **[Text Editor](./desktop/text-editor.md)**, **[Files](./desktop/files.md)**,
 **[Image Viewer](./desktop/image-viewer.md)**, **[Document Viewer](./desktop/document-viewer.md)**,
-**[Terminal](./desktop/terminal.md)**, **[App Center](./desktop/app-center.md)** and **[Firefox](./desktop/firefox.md)**.
-The next work is **[Settings](./desktop/settings.md)** (its window and fifteen pages are built, and it stays hidden
-until more pages are), then Music, Help, About and the screenshot tool.
+**[Terminal](./desktop/terminal.md)**, **[App Center](./desktop/app-center.md)**, **[Firefox](./desktop/firefox.md)**,
+**[Settings](./desktop/settings.md)** and **[Help](./desktop/help.md)**. The next work is Music, then About and the
+screenshot tool.
 
 ## Next: the apps
 
-Every app not built yet is listed in `src/desktop/apps/registry.ts` with `built: false`. That flag keeps an app out of the
-dock, the app grid and search until it works. So the dock order is already right, and once an app works, showing it
+Every app not built yet is listed in `src/desktop/apps/registry.ts` without `load`. That keeps it out of the dock, the
+app grid and search until it works. So the dock order is already right, and once an app works, showing it
 is a small change in one file.
 
 | Phase | Apps | Notes |
@@ -23,7 +23,7 @@ is a small change in one file.
 | 1 | **Text Editor** (done), **Files** (done but the name clash dialog), **Image Viewer** (done: browse, zoom, rotate, Properties, see [Image Viewer](./desktop/image-viewer.md)), **Document Viewer** (done: pages, thumbnails, zoom, Night Mode) | All four work on the [file system](./desktop/file-system.md). Files came in parts: browse and manage; search, Recent, Starred, bookmarks, tabs, typing a path and dragging; then Properties, the file chooser (which turns on Text Editor's Open and Save As…), Move to… and Copy to…. The name clash dialog is the last part |
 | 2 | **Terminal** (done: tabs, pipes, redirections, Tab completion, see [Terminal](./desktop/terminal.md)) | Looks like Ptyxis, the terminal Ubuntu 26.04 ships, and runs `bash`-like commands on the same file system |
 | 3 | **Firefox** (done: tabs, the address bar, New Tab, error pages, see [Firefox](./desktop/firefox.md)) | Looks like the Firefox 162 snap. Sites that refuse frames open in the visitor's own browser |
-| 4 | **Settings** (done: every page, see [Settings](./desktop/settings.md)), **Music**, **Help**, **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store. App Center lists the projects as apps to install. Music plays the Spotify playlist |
+| 4 | **Settings** (done: every page, see [Settings](./desktop/settings.md)), **Music**, **Help** (done: the whole Ubuntu Desktop Guide, see [Help](./desktop/help.md)), **App Center** (done: your projects as apps, see [App Center](./desktop/app-center.md)), **About**, and the screenshot tool | Settings is a window over the settings store. App Center lists the projects as apps to install. Music plays the Spotify playlist |
 
 When an app is built, the greyed-out desktop menu items that need it (Show in Files, Open in Terminal, Properties,
 Change Background…) turn on too. Real Ubuntu has no button that puts everything back to the start, so that one is on the

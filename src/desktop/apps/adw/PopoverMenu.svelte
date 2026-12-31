@@ -141,7 +141,8 @@
   }
   .modelbutton.lit { background-color: color-mix(in srgb, currentColor 10%, transparent); }
   .modelbutton:active { background-color: color-mix(in srgb, currentColor 19%, transparent); }
-  .modelbutton:disabled { opacity: .5; background: none; }
+  .modelbutton:disabled { background: none; }
+  .modelbutton:disabled > :not(.accel) { opacity: .5; }
   .label { flex: 1; }
   img { flex: none; margin-right: 2px; }
   /* popover.menu check(.left): 14px + 2 × 2px, no box, a tick when on. */

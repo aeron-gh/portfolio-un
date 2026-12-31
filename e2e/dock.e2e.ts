@@ -21,7 +21,7 @@ test('a visitor sees the dock with the built apps and Show Apps', async ({ page 
   const box = (await dock.boundingBox())!;
   expect(box.width).toBe(67);
   expect(box.y).toBe(32);
-  await expect(dock.locator('.tile')).toHaveCount(5); // Firefox, Files, App Center, Trash, Show Apps
+  await expect(dock.locator('.tile')).toHaveCount(6); // Firefox, Files, App Center, Help, Trash, Show Apps
   await expect(tile(page, 'firefox')).toBeVisible();
   await expect(tile(page, 'files')).toBeVisible();
   await expect(tile(page, 'app-center')).toBeVisible();

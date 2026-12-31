@@ -65,7 +65,7 @@ The rules are plain TypeScript with unit tests:
 | --- | --- |
 | Sidebar, path bar, Back and Forward (with their right-click lists), Up and Down | **Open With…**, **Compress…** |
 | Grid and list, sorting, zoom, hidden files, image previews | **Captions…**, **Visible Columns…** |
-| Selecting: click, Ctrl, Shift, keys, rubber band | **Preferences**, **Keyboard Shortcuts**, **Help** |
+| Selecting: click, Ctrl, Shift, keys, rubber band | **Preferences**, **Keyboard Shortcuts** |
 | New Folder, rename, cut, copy, paste, Paste Into Folder, Move to…, Copy to… | The filters' **Specific Type** and **Custom Date Range** |
 | Trash, restore, delete, Empty Trash, Undo and Redo | In Properties: changing permissions, **Open in Disks** |
 | Tabs, typing a path, bookmarks, Starred, Recent | |

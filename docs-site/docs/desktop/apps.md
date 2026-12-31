@@ -7,14 +7,14 @@ title: Apps and the libadwaita kit
 
 GNOME apps are built with **libadwaita**, GNOME's set of widgets and styles. Every app here uses a small copy of those
 widgets, in `src/desktop/apps/adw/`. [Text Editor](./text-editor.md), [Files](./files.md),
-[Document Viewer](./document-viewer.md), [Image Viewer](./image-viewer.md) and [Terminal](./terminal.md) use them. [App Center](./app-center.md) is a
+[Document Viewer](./document-viewer.md), [Image Viewer](./image-viewer.md), [Help](./help.md) and [Terminal](./terminal.md) use them. [App Center](./app-center.md) is a
 Flutter app, so it draws yaru's Flutter look instead. [Firefox](./firefox.md) draws its own, in a GTK3 window.
 
 ## How an app plugs in
 
 | Piece | File | Job |
 | --- | --- | --- |
-| Registry entry | `apps/registry.ts` | Name, icon, window size, `built: true`, and `load` (the app's code, loaded on demand) |
+| Registry entry | `apps/registry.ts` | Name, icon, window size, and `load` (the app's code, loaded on demand). Without `load` an app does not show |
 | `open` hook | `apps/registry.ts` | Optional: how the app opens a file when a new window is not always right (Text Editor adds a tab) |
 | `gtk3` | `apps/registry.ts` | Optional: a GTK3 app's window gets Yaru's GTK3 frame, square at the bottom, with GTK3's shadow |
 | `actions` | `apps/registry.ts` | Optional: the launcher's own actions (`Actions=` in its `.desktop` file), listed in the dock menu |
@@ -107,7 +107,7 @@ fetched (see `scripts/fetch-ubuntu-assets.ts`). A unit test checks that every SV
 
 1. Make `src/desktop/apps/<app>/` with a component that takes `AppProps` (`winId`, optional `args`). Start it with
    `<HeaderBar>`.
-2. In `registry.ts`, set `built: true` and `load: () => import('./<app>/<App>.svelte')`.
+2. In `registry.ts`, set `load: () => import('./<app>/<App>.svelte')`.
 3. Write its rules in plain `.ts` files with unit tests, then browser tests and screenshots.
 4. Add its main file to the chunk budget in `e2e/desktop-budget.e2e.ts` (at most 25 KB compressed).
 5. Give its root `onmousedown={keepFocus}`, so a click on its header does not take the keyboard away, and give anything

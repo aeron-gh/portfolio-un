@@ -19,11 +19,11 @@
   import Scrollbar from '../adw/Scrollbar.svelte';
   import SearchEntry from '../adw/SearchEntry.svelte';
   import StatusPage from '../adw/StatusPage.svelte';
-  import type { AppProps } from '../registry';
+  import { appById, type AppProps } from '../registry';
   import appIcon from './icons/org.gnome.Settings.png?url';
   import { pageIcon } from './page-icon';
   import Panel, { providePanes } from './Panel.svelte';
-  import { FOUND, GROUPS, matches, PAGES, sorted, type Page } from './pages';
+  import { FOUND, GROUPS, helpPage, matches, PAGES, sorted, type Page } from './pages';
 
   type Inner = { id: string };
   /** The pages, each in a file of its own. A page may have to open one of its inner pages at once. */
@@ -175,11 +175,12 @@
   let menu = $state(false);
   let about = $state<Promise<typeof import('../adw/AboutDialog.svelte')> | null>(null);
   let shortcuts = $state<Promise<typeof import('../adw/ShortcutsDialog.svelte')> | null>(null);
+  const showHelp = () => void appById('help').open?.(helpPage(page));
   const showShortcuts = () => (shortcuts = import('../adw/ShortcutsDialog.svelte'));
   const sections: MenuSection[] = [
     [
       { label: 'Keyboard Shortcuts', accel: 'Ctrl+?', onactivate: showShortcuts },
-      { label: 'Help', accel: 'F1' },
+      { label: 'Help', accel: 'F1', onactivate: showHelp },
       { label: 'About Settings', onactivate: () => (about = import('../adw/AboutDialog.svelte')) },
     ],
   ];
@@ -210,6 +211,7 @@
     if (ctrl && k.toLowerCase() === 'f') return act(() => openSearch());
     if (ctrl && ['q', 'w'].includes(k.toLowerCase())) return act(() => close(w.win.id));
     if (ctrl && k === '?') return act(showShortcuts);
+    if (k === 'F1') return act(showHelp);
     if (k === 'F10') return act(() => (menu = !menu));
     if (e.altKey && k === 'ArrowLeft') return act(previous);
     if (ctrl || e.altKey) return;

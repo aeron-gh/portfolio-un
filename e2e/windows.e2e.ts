@@ -115,6 +115,17 @@ test('resizing from an edge keeps the minimum size', async ({ page }) => {
   expect((await wins(page))[0].rect.w).toBe(320);
 });
 
+test('resizing a window leaves the keyboard with its app', async ({ page }) => {
+  await session(page);
+  await launch(page, 'files');
+  const files = page.locator('.window[data-app="files"]');
+  await files.getByRole('option').first().click();
+  const e = (await files.locator('.edge.e').boundingBox())!;
+  await dragBy(page, { x: e.x + 5, y: 400 }, { x: e.x + 65, y: 400 });
+  await page.keyboard.press('Control+w');
+  await expect(files).toHaveCount(0);
+});
+
 test('a window shrunk by a smaller browser stays reachable', async ({ page }) => {
   await session(page);
   const id = await launch(page);
