@@ -230,9 +230,17 @@ async function downloadIcon(rel: string, to: string, hops = 3, base = YARU): Pro
   await Bun.write(to, bytes);
 }
 
+/** The same pixels as lossless WebP, about a third smaller. */
+async function pack(png: string) {
+  await $`magick ${png} -strip -quality 100 -define webp:lossless=true -define webp:method=6 ${png.replace(/png$/, 'webp')}`;
+  rmSync(png);
+}
+
 // 3. Yaru icons (CC BY-SA 4.0), pinned commit. Saved without the size folder: icons/<category>/<name>.
 for (const rel of ICONS) {
-  await downloadIcon(rel, `${OUT}/icons/${rel.replace(/^(48x48@2x|scalable)\//, '')}`);
+  const to = `${OUT}/icons/${rel.replace(/^(48x48@2x|scalable)\//, '')}`;
+  await downloadIcon(rel, to);
+  if (to.endsWith('.png')) await pack(to);
 }
 for (const rel of PANEL_ICONS) await downloadIcon(rel, `src/desktop/shell/icons/${rel.slice(rel.lastIndexOf('/') + 1)}`);
 for (const name of ['dark-mode', 'record-screen', ...['high-contrast', 'zoom', 'large-text', 'screen-reader', 'visual-alerts', 'sticky-keys', 'slow-keys', 'bounce-keys', 'mouse-keys', 'menu'].map((n) => `accessibility-${n}`)]) await downloadIcon(`scalable/actions/${name}-symbolic.svg`, `src/desktop/shell/icons/${name}-symbolic.svg`, 3, YARU_SHELL);

@@ -87,8 +87,8 @@ committed under `src/desktop/assets/icons/`. The login loads the address of ever
 later part draws is kept with that part: `apps/icons/` for the apps, `shell/icons/` for the shell's menus, and a folder of
 its own in some apps.
 
-- **Full-colour icons** (apps, folders, file types) are PNGs at 96 px (Yaru's `48x48@2x`), so they stay sharp on
-  high-density screens.
+- **Full-colour icons** (apps, folders, file types) are 96 px wide (Yaru's `48x48@2x`), so they stay sharp on
+  high-density screens. The login's are packed as lossless WebP: the same pixels in fewer bytes.
 - **Symbolic icons** (the small grey ones in the top bar and menus) are SVGs.
 
 GTK recolours symbolic icons to match the text around them. The desktop does the same with CSS: the SVG is used as a
