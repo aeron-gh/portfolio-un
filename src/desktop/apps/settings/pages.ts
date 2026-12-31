@@ -58,6 +58,14 @@ const HARDWARE: readonly Page[] = [
 ];
 export const FOUND: readonly Page[] = [...PAGES, ...INSIDE, ...HARDWARE];
 
+const HELP: Record<string, string> = {
+  wifi: 'net-wireless', network: 'net', bluetooth: 'bluetooth', display: 'prefs-display', sound: 'media#sound', power: 'power', background: 'look-background',
+  notifications: 'shell-notifications', 'online-accounts': 'accounts', sharing: 'prefs-sharing', wellbeing: 'shell-wellbeing', mouse: 'mouse', keyboard: 'keyboard',
+  color: 'color', printers: 'printing', 'universal-access': 'a11y', privacy: 'privacy',
+};
+/** cc_panel_get_help_uri: the guide's page about a panel. ponytail: Location and Screen Lock have their own in the real one */
+export const helpPage = (id: string): string => HELP[id] ?? 'prefs';
+
 /** cc_util_normalize_casefold_and_unaccent. */
 const plain = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 

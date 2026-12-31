@@ -198,7 +198,7 @@
   {#if win.state === 'normal' && !win.alert && !dimmed}
     {#each EDGES as edge (edge)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="edge {edge}" aria-hidden="true" onpointerdown={(e) => startResize(e, edge)}></div>
+      <div class="edge {edge}" aria-hidden="true" onmousedown={(e) => e.preventDefault()} onpointerdown={(e) => startResize(e, edge)}></div>
     {/each}
   {/if}
 </div>

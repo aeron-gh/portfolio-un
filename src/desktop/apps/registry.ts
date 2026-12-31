@@ -1,5 +1,5 @@
-// Every app the desktop knows. Real apps ship later (built: false keeps them out of the dock, the app grid and
-// search). Two hidden test apps exist only with ?test-apps in the URL, so tests can drive real windows.
+// Every app the desktop knows. An app without `load` is not built yet: it stays out of the dock, the app grid and
+// search. Two hidden test apps exist only with ?test-apps in the URL, so tests can drive real windows.
 import type { Component } from 'svelte';
 
 export type AppId =
@@ -13,7 +13,6 @@ export type AppEntry = {
   name: string;
   /** Yaru icon name. */
   icon: string;
-  built: boolean;
   testOnly?: boolean;
   folder?: 'Utilities';
   window: { w: number; h: number; minW: number; minH: number };
@@ -36,7 +35,7 @@ const NORMAL = { w: 900, h: 640, minW: 360, minH: 240 };
 
 export const APPS: AppEntry[] = [
   {
-    id: 'firefox', name: 'Firefox', icon: 'firefox', built: true, gtk3: true, snap: true,
+    id: 'firefox', name: 'Firefox', icon: 'firefox', gtk3: true, snap: true,
     window: { w: 1280, h: 1040, minW: 500, minH: 120 }, // Firefox's first size (browser-init.js), then fitted to the screen
     load: () => import('./firefox/Firefox.svelte'),
     open: (target) => import('./firefox/session.svelte').then((m) => m.open(target)),
@@ -44,54 +43,59 @@ export const APPS: AppEntry[] = [
     actions: [{ id: 'new-window', label: 'New Window' }, { id: 'new-private-window', label: 'New Private Window' }, { id: 'open-profile-manager', label: 'Open Profile Manager' }],
   },
   {
-    id: 'files', name: 'Files', icon: 'org.gnome.Nautilus', built: true,
+    id: 'files', name: 'Files', icon: 'org.gnome.Nautilus',
     window: { w: 890, h: 550, minW: 360, minH: 380 },
     load: () => import('./files/Files.svelte'),
     open: (path) => import('./files/session.svelte').then((m) => m.openLocation(path)),
   },
   {
-    id: 'terminal', name: 'Terminal', icon: 'org.gnome.Ptyxis', built: true,
+    id: 'terminal', name: 'Terminal', icon: 'org.gnome.Ptyxis',
     window: { w: 652, h: 489, minW: 360, minH: 294 }, // 80 × 24 cells of 8 × 18px, so it does not jump when the font arrives
     load: () => import('./terminal/Terminal.svelte'),
   },
   {
-    id: 'text-editor', name: 'Text Editor', icon: 'org.gnome.TextEditor', built: true,
+    id: 'text-editor', name: 'Text Editor', icon: 'org.gnome.TextEditor',
     window: { w: 700, h: 520, minW: 360, minH: 240 }, // editor-window.c's default size, width-request 360
     load: () => import('./text-editor/TextEditor.svelte'),
     open: (path) => import('./text-editor/session.svelte').then((m) => m.openDocument(path)),
   },
-  { id: 'music', name: 'Music', icon: 'spotify-client', built: false, window: NORMAL },
+  { id: 'music', name: 'Music', icon: 'spotify-client', window: NORMAL },
   {
-    id: 'app-center', name: 'App Center', icon: 'snap-store', built: true, snap: true, single: true,
+    id: 'app-center', name: 'App Center', icon: 'snap-store', snap: true, single: true,
     window: { w: 1280, h: 800, minW: 800, minH: 600 }, // my_application.cc, less its 52px of libhandy shadow
     load: () => import('./app-center/AppCenter.svelte'),
   },
-  { id: 'help', name: 'Help', icon: 'org.gnome.Yelp', built: false, window: NORMAL },
   {
-    id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', built: true, single: true,
+    id: 'help', name: 'Help', icon: 'org.gnome.Yelp',
+    window: { w: 960, h: 630, minW: 360, minH: 200 }, // yelp-application.c
+    load: () => import('./help/Help.svelte'),
+    open: (page) => import('./help/session.svelte').then((m) => m.open(page)),
+  },
+  {
+    id: 'settings', name: 'Settings', icon: 'org.gnome.Settings', single: true,
     window: { w: 980, h: 640, minW: 360, minH: 200 }, // cc-window.blp
     load: () => import('./settings/Settings.svelte'),
   },
   {
-    id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe', built: true,
+    id: 'image-viewer', name: 'Image Viewer', icon: 'org.gnome.Loupe',
     folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS
     window: { w: 600, h: 498, minW: 360, minH: 294 }, // window.ui
     load: () => import('./image-viewer/ImageViewer.svelte'),
   },
   {
     // window-width and window-height (1280): the size a document opens at, trimmed to the screen.
-    id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers', built: true,
+    id: 'document-viewer', name: 'Document Viewer', icon: 'org.gnome.Papers',
     folder: 'Utilities', // misc/config.js UTILITIES_FOLDER_APPS
     window: { w: 1280, h: 1280, minW: 360, minH: 360 }, // window-width and -height in its GSettings, at least 360
     empty: { w: 600, h: 600 }, // pps-window.blp's default size
     load: () => import('./document-viewer/DocumentViewer.svelte'),
   },
   {
-    id: 'test-window', name: 'Test Window', icon: 'application-x-executable', built: true, testOnly: true,
+    id: 'test-window', name: 'Test Window', icon: 'application-x-executable', testOnly: true,
     window: { w: 640, h: 420, minW: 320, minH: 200 }, load: () => import('./test-window/TestWindow.svelte'),
   },
   {
-    id: 'test-utility', name: 'Test Utility', icon: 'application-x-executable', built: true, testOnly: true,
+    id: 'test-utility', name: 'Test Utility', icon: 'application-x-executable', testOnly: true,
     folder: 'Utilities', window: { w: 480, h: 360, minW: 320, minH: 200 }, load: () => import('./test-window/TestUtility.svelte'),
   },
 ];
@@ -110,7 +114,7 @@ export function appById(id: AppId): AppEntry {
 }
 
 export function isAvailable(app: AppEntry, testMode: boolean = TEST_MODE): boolean {
-  return app.built && (!app.testOnly || testMode);
+  return !!app.load && (!app.testOnly || testMode);
 }
 
 export function availableApps(testMode: boolean = TEST_MODE): AppEntry[] {

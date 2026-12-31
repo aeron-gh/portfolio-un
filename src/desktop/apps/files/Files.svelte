@@ -807,7 +807,7 @@
     [
       { label: 'Preferences', accel: 'Ctrl+,' },
       { label: 'Keyboard Shortcuts', accel: 'Ctrl+?' },
-      { label: 'Help', accel: 'F1' },
+      { label: 'Help', accel: 'F1', onactivate: showHelp },
       { label: 'About Files', onactivate: () => (about = import('./AboutFiles.svelte')) },
     ],
   ]);
@@ -883,8 +883,10 @@
     menu = { kind: chosen.length ? 'selection' : 'background', anchor: el, point: { x: r.left + r.width / 2, y: r.top + r.height / 2 } };
   }
 
+  const showHelp = () => void appById('help').open?.('files'); // app.help
   function keys(e: KeyboardEvent) {
     const typing = (e.target as HTMLElement).closest('input, textarea');
+    if (e.key === 'F1') return (e.preventDefault(), showHelp());
     if (e.key === 'F9') {
       if (collapsed) sidebarOpen = !sidebarOpen; // win.toggle-sidebar is enabled only when collapsed
       return e.preventDefault();

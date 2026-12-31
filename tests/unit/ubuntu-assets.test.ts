@@ -52,7 +52,7 @@ describe('real Ubuntu assets', () => {
 
   test('every app a visitor can open has its own icon, as a real image', () => {
     const PNG = [0x89, 0x50, 0x4e, 0x47];
-    for (const app of APPS.filter((a) => a.built && !a.testOnly)) {
+    for (const app of APPS.filter((a) => a.load && !a.testOnly)) {
       // Yaru stores some icons as symlinks: fetched raw, the "icon" would be a line of text.
       const bytes = readFileSync(`${A}/icons/apps/${app.icon}.png`);
       expect([...bytes.subarray(0, 4)], app.icon).toEqual(PNG);

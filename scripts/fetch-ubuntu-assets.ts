@@ -45,6 +45,7 @@ const ICONS = [
   '48x48@2x/status/user-trash-full.png',
   '48x48@2x/mimetypes/application-x-executable.png',
   '48x48@2x/apps/org.gnome.TextEditor.png',
+  '48x48@2x/apps/org.gnome.Yelp.png',
   '48x48@2x/apps/org.gnome.Nautilus.png',
   '48x48@2x/apps/org.gnome.Settings.png',
   ...BATTERY,
@@ -241,7 +242,7 @@ const DOT = 'src/desktop/shell/icons/accessibility-bounce-keys-symbolic.svg';
 writeFileSync(DOT, readFileSync(DOT, 'utf8').replace('fill:none;fill-opacity:1', 'fill:#808080;fill-opacity:1'));
 // The dock's icons at its other sizes: Yaru draws each one anew.
 for (const [size, dir] of [['16', '16x16@2x'], ['24', '24x24@2x'], ['32', '32x32@2x'], ['256', '256x256']]) {
-  for (const rel of ['apps/org.gnome.Loupe', 'apps/org.gnome.Nautilus', 'apps/org.gnome.Papers', 'apps/org.gnome.Ptyxis', 'apps/org.gnome.Settings', 'apps/org.gnome.TextEditor', 'places/user-trash', 'status/user-trash-full']) {
+  for (const rel of ['apps/org.gnome.Loupe', 'apps/org.gnome.Nautilus', 'apps/org.gnome.Papers', 'apps/org.gnome.Ptyxis', 'apps/org.gnome.Settings', 'apps/org.gnome.TextEditor', 'apps/org.gnome.Yelp', 'places/user-trash', 'status/user-trash-full']) {
     await downloadIcon(`${dir}/${rel}.png`, `src/desktop/shell/dock-icons/${size}/${rel.slice(rel.indexOf('/') + 1)}.png`);
   }
 }
@@ -269,6 +270,10 @@ for (const [url, to] of [
 }
 // In Yaru this one is a link to filemanager-app.png, which downloadIcon follows.
 await downloadIcon('256x256/apps/org.gnome.Nautilus.png', 'src/desktop/apps/files/icons/org.gnome.Nautilus.png');
+// Help: what its window draws, and the kinds of pages.
+for (const rel of ['actions/go-next', 'actions/go-previous', 'actions/edit-delete', 'places/user-bookmarks', 'status/computer-fail', 'status/dialog-question', 'status/yelp-page', 'status/yelp-page-problem', 'status/yelp-page-task', 'categories/yelp-page-tip', 'actions/yelp-page-ui', 'emblems/yelp-page-video']) {
+  await downloadIcon(`scalable/${rel}-symbolic.svg`, `src/desktop/apps/help/icons/${rel.slice(rel.indexOf('/') + 1)}-symbolic.svg`);
+}
 // Files: every file icon at both sizes it can be drawn at, and the symbolic icons only its window uses.
 const FILES = 'src/desktop/apps/files/icons';
 for (const rel of [

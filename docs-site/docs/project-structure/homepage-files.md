@@ -84,4 +84,4 @@ The homepage renders these in order: `Header`, `Hero`, `Machine`, `Now`, `OpenSo
 | `src/data/codeforces.snapshot.json` | The same for Codeforces. Refresh with `bun run codeforces:snapshot`. |
 | `src/layouts/Base.astro` | The HTML shell: `<head>`, fonts, theme bootstrap, skip link. |
 | `src/styles/` | `tokens.css` (colours, spacing), `base.css` (reset and type), `blocks.css` (shared section blocks). |
-| `public/` | Copied as is: `favicon.svg`. |
+| `public/` | Copied as is: `favicon.svg`, and the pages of the desktop's [Help](../desktop/help.md) in `help/`. |

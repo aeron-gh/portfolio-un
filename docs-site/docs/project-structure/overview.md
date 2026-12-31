@@ -14,7 +14,7 @@ portfolio-un/
 ├── e2e/                       Playwright browser tests (+ screenshot baselines)
 ├── package.json               Scripts and dependencies
 ├── playwright.config.ts       Browser test setup (port 4399, reduced motion)
-├── public/                    Files copied as they are (favicon)
+├── public/                    Files copied as they are (favicon, the pages of Help)
 ├── scripts/                   One-off and helper scripts
 ├── src/
 │   ├── components/            Homepage sections (.astro)

@@ -2,11 +2,13 @@
   import { icon } from '../icons';
 
   // GtkSearchEntry (GTK 4.22): a find icon, the text, and a clear icon once there is text.
-  let { value = $bindable(''), chars, placeholder = 'Search', oninput, onkeydown }: {
+  let { value = $bindable(''), chars, placeholder = 'Search', clear = true, oninput, onkeydown }: {
     value?: string;
     /** width-chars: the text's natural width, at Pango's 8px approximate char width in Ubuntu Sans 11pt. */
     chars: number;
     placeholder?: string;
+    /** false: a plain GtkEntry with a find icon. */
+    clear?: boolean;
     oninput?: () => void;
     onkeydown?: (e: KeyboardEvent) => void;
   } = $props();
@@ -16,9 +18,9 @@
   <span class="sym" style:--icon={`url(${icon('edit-find-symbolic')})`}></span>
   <input type="text" role="searchbox" style:width="{chars * 8}px" bind:value {placeholder} aria-label={placeholder} spellcheck="false" autocomplete="off" {oninput} {onkeydown} />
   <!-- The clear icon keeps its room while hidden. -->
-  <button class="clear" class:gone={!value} tabindex="-1" aria-label="Clear Entry" title="Clear Entry" onmousedown={(e) => e.preventDefault()} onclick={() => ((value = ''), oninput?.())}>
+  {#if clear}<button class="clear" class:gone={!value} tabindex="-1" aria-label="Clear Entry" title="Clear Entry" onmousedown={(e) => e.preventDefault()} onclick={() => ((value = ''), oninput?.())}>
     <span class="sym" style:--icon={`url(${icon('edit-clear-symbolic')})`}></span>
-  </button>
+  </button>{/if}
 </label>
 
 <style>
